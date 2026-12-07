@@ -218,7 +218,9 @@ function stufenknoepfe(inp){
   inp.parentNode.insertBefore(box, inp);
   zustand();
 }
-Array.prototype.forEach.call(document.querySelectorAll('input.d6-range'), stufenknoepfe);
+if (document.querySelectorAll){
+  Array.prototype.forEach.call(document.querySelectorAll('input.d6-range'), stufenknoepfe);
+}
 
 MB.d6 = {
   clean: clean,
