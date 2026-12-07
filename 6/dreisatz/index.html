@@ -70,6 +70,7 @@ function genBeruf(stufe){
       bild: function(){
         return D.dsSvg('Min', 'Teile', [[String(m1), String(m1 * je)], ['1', String(je)], [String(m2), String(erg)]], [': ' + m1, '· ' + m2], [': ' + m1, '· ' + m2]);
       },
+      tipp: 'Wie viele Teile schafft die Maschine in 1 Minute? Teilen Sie durch ' + m1 + '.',
       weg: [
         'Pro Minute: ' + (m1 * je) + ' : ' + m1 + ' = ' + je + ' Teile.',
         'In ' + m2 + ' Minuten: ' + je + ' · ' + m2 + ' = ' + erg + ' Teile.'
@@ -77,7 +78,7 @@ function genBeruf(stufe){
     };
   }
   if (typ === 1){
-    var l1 = r(4, 8), kmProL = r(12, 18), l2 = l1;
+    var l1 = r(4, 8), kmProL = r(8, 12), l2 = l1;
     while (l2 === l1) l2 = r(5, 12);
     var km1 = l1 * kmProL, erg2 = l2 * kmProL;
     return {
@@ -85,6 +86,7 @@ function genBeruf(stufe){
       satz: 'Ein Lieferwagen fährt mit ' + l1 + ' Litern Treibstoff ' + km1 + ' km weit. Wie weit kommt er mit ' + l2 + ' Litern?',
       frage: [z(l2), w('l'), w('→'), '?', w('km')],
       antwort: erg2,
+      tipp: 'Wie weit kommt er mit 1 Liter? Teilen Sie durch ' + l1 + '.',
       weg: [
         'Mit 1 Liter: ' + km1 + ' : ' + l1 + ' = ' + kmProL + ' km.',
         'Mit ' + l2 + ' Litern: ' + kmProL + ' · ' + l2 + ' = ' + erg2 + ' km.'

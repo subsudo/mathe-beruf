@@ -87,6 +87,7 @@ function genBeruf(stufe){
       satz: 'In ' + h1 + ' Stunden verdient ein Lernender CHF ' + D.chf(w1) + '. Wie viel verdient er in ' + h2 + ' Stunden?',
       frage: [z(h2), w('h'), w('='), w('CHF'), '?'],
       antwort: erg,
+      tipp: 'Rechnen Sie zuerst den Lohn für 1 Stunde aus (durch ' + h1 + ' teilen).',
       weg: [
         'Pro Stunde: ' + D.geld(w1) + ' : ' + h1 + ' = CHF ' + D.chf(lohn1) + '.',
         'Für ' + h2 + ' Stunden: ' + D.geld(lohn1) + ' · ' + h2 + ' = CHF ' + D.chf(erg) + '.'
@@ -102,6 +103,7 @@ function genBeruf(stufe){
       satz: 'In ' + p1 + ' Schachteln liegen zusammen ' + g1 + ' Schrauben. Wie viele Schrauben sind in ' + p2 + ' Schachteln?',
       frage: [z(p2), w('Schachteln'), w('='), '?', w('Schrauben')],
       antwort: erg2,
+      tipp: 'Wie viele Schrauben sind in 1 Schachtel? Teilen Sie durch ' + p1 + '.',
       weg: [
         '1 Schachtel: ' + g1 + ' : ' + p1 + ' = ' + je + ' Schrauben.',
         p2 + ' Schachteln: ' + je + ' · ' + p2 + ' = ' + erg2 + ' Schrauben.'

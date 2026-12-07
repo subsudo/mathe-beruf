@@ -38,7 +38,7 @@ function genZwischenwert(stufe){
   var waren = wahl([['Hefte', 'Stück'], ['Bretter', 'Stück'], ['Flaschen', 'Flaschen'], ['Meter Kabel', 'm']]);
   return {
     art: 'Zwischenwert',
-    satz: a + ' ' + waren[1] + ' kosten CHF ' + D.chf(wa) + '. Wie viel kosten ' + b + ' ' + waren[1] + '? (Tipp: über ' + zw + ' rechnen!)',
+    satz: a + ' ' + waren[1] + ' kosten CHF ' + D.chf(wa) + '. Wie viel kosten ' + b + ' ' + waren[1] + '?' + (stufe === 1 ? ' (Tipp: über ' + zw + ' rechnen.)' : ''),
     frage: [z(b), w(waren[1]), w('='), w('CHF'), '?'],
     antwort: wb,
     oben: D.dsSvg(waren[1], 'CHF', [[String(a), D.chf(wa)], [String(zw), '?'], [String(b), '?']], [': ' + t, '· ' + m], [': ' + t, '· ' + m]),
@@ -47,7 +47,7 @@ function genZwischenwert(stufe){
       'Auf ' + zw + ': ' + D.geld(wa) + ' : ' + t + ' = CHF ' + D.chf(preisZw) + '.',
       'Auf ' + b + ': ' + D.geld(preisZw) + ' · ' + m + ' = CHF ' + D.chf(wb) + '.'
     ],
-    tipp: 'Teile beide Seiten durch ' + t + ' auf ' + zw + ', dann mal ' + m + '.'
+    tipp: 'Teilen Sie beide Seiten durch ' + t + ' (auf ' + zw + '), dann mal ' + m + '.'
   };
 }
 
@@ -60,6 +60,7 @@ function genSchnell(stufe){
     satz: a + ' Personen bezahlen zusammen CHF ' + D.chf(wa) + '. Wie viel bezahlen ' + b + ' Personen bei gleichem Tarif?',
     frage: [z(b), w('Pers.'), w('='), w('CHF'), '?'],
     antwort: wb,
+    tipp: 'Wievielmal mehr Personen sind es? Mit dieser Zahl multiplizieren Sie auch den Betrag.',
     weg: [
       b + ' sind genau ' + fak + '-mal so viele Personen wie ' + a + '.',
       'Direkt mal ' + fak + ': ' + D.geld(wa) + ' · ' + fak + ' = CHF ' + D.chf(wb) + '.'
@@ -81,6 +82,7 @@ function genAlltag(stufe){
     frage: [z(grammB), w('g'), w('='), w('CHF'), '?'],
     antwort: wb,
     komma: wb % 1 !== 0,
+    tipp: 'Wievielmal mehr Käse ist es? Teilen Sie ' + grammB + ' durch ' + grammA + '.',
     weg: [
       grammB + ' g sind das ' + (grammB / grammA) + '-Fache von ' + grammA + ' g.',
       D.geld(wa) + ' · ' + (grammB / grammA) + ' = CHF ' + D.chf(wb) + '.'

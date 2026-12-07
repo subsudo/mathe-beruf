@@ -34,6 +34,7 @@
 <main class="wrap wz">
  <div class="run"><span>Mini-Spiel · S. 13</span></div>
  <h1 class="tt">Dreisatz-Memory</h1>
+ <p class="lead" style="margin-bottom:8px">Zwei Karten sind ein Paar, wenn sie dasselbe sagen: Rechnen Sie auf 1 Einheit, dann sehen Sie, welche Karten zusammengehören.</p>
 
  <div class="seg groesse" role="group" aria-label="Spielfeldgrösse" id="groessen">
   <button type="button" data-n="12" aria-pressed="true">12 Karten</button>
@@ -68,16 +69,17 @@
 var D = MB.d6;
 
 var PAARE = [
-  { id: 1, art: 'Proportional', a: '2 kg Äpfel = CHF 6.–', b: '5 kg Äpfel = CHF 15.–' },
-  { id: 2, art: 'Proportional', a: '3 m Kabel = CHF 12.–', b: '7 m Kabel = CHF 28.–' },
-  { id: 3, art: 'Proportional', a: '4 h Arbeit = CHF 100.–', b: '6 h Arbeit = CHF 150.–' },
-  { id: 4, art: 'Umgekehrt', a: '2 Pumpen = 6 Stunden', b: '4 Pumpen = 3 Stunden' },
-  { id: 5, art: 'Umgekehrt', a: '3 Maler = 8 Stunden', b: '6 Maler = 4 Stunden' },
-  { id: 6, art: 'Proportional', a: '5 Brötchen = CHF 7.50', b: '2 Brötchen = CHF 3.–' },
-  { id: 7, art: 'Umgekehrt', a: '60 km/h = 3 Stunden', b: '90 km/h = 2 Stunden' },
-  { id: 8, art: 'Verhältnis', a: 'Sirup 1 : 4 (10 l total)', b: '2 l Sirup + 8 l Wasser' },
-  { id: 9, art: 'Proportional', a: '6 Hefte = CHF 10.–', b: '9 Hefte = CHF 15.–' },
-  { id: 10, art: 'Umgekehrt', a: '12 Gäste = 5 Tage Vorrat', b: '10 Gäste = 6 Tage Vorrat' }
+  /* Paar = Situation + Wert für 1 Einheit. Man findet das Paar nur durch Rechnen (Review 2026-12-07). */
+  { id: 1, art: 'Proportional', a: '2 kg Äpfel kosten CHF 6.–', b: 'CHF 3.– pro kg' },
+  { id: 2, art: 'Proportional', a: '3 m Kabel kosten CHF 12.–', b: 'CHF 4.– pro m' },
+  { id: 3, art: 'Proportional', a: '4 h Arbeit ergeben CHF 100.–', b: 'CHF 25.– pro h' },
+  { id: 4, art: 'Umgekehrt', a: '2 Pumpen brauchen 6 h', b: '1 Pumpe allein: 12 h' },
+  { id: 5, art: 'Umgekehrt', a: '3 Pumpen brauchen 8 h', b: '1 Pumpe allein: 24 h' },
+  { id: 6, art: 'Proportional', a: '5 Brötchen kosten CHF 7.50', b: 'CHF 1.50 pro Stück' },
+  { id: 7, art: 'Umgekehrt', a: 'Mit 60 km/h dauert es 3 h', b: 'Mit 90 km/h dauert es 2 h' },
+  { id: 8, art: 'Verhältnis', a: 'Sirup 1 : 4, total 10 l', b: '1 Teil = 2 l' },
+  { id: 9, art: 'Proportional', a: '4 Hefte kosten CHF 10.–', b: 'CHF 2.50 pro Stück' },
+  { id: 10, art: 'Umgekehrt', a: '12 Gäste: Vorrat für 5 Tage', b: '1 Gast: Vorrat für 60 Tage' }
 ];
 
 var nKarten = 12;

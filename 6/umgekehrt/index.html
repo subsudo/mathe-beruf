@@ -72,6 +72,7 @@ function genTeam(stufe){
     bild: function(){
       return D.dsSvg('Personen', 'Zeit (h)', [[String(a), fmt(da)], ['1', fmt(prod)], [String(b), fmt(db)]], [': ' + a, '· ' + b], ['· ' + a, ': ' + b], { umgekehrt: true });
     },
+    tipp: 'Wie lange bräuchte 1 Person allein? Rechnen Sie ' + a + ' · ' + fmt(da) + '.',
     weg: [
       'Gesamtarbeit: ' + a + ' · ' + da + ' = ' + fmt(prod) + ' Arbeitsstunden.',
       'Auf ' + b + ' Personen aufgeteilt: ' + fmt(prod) + ' : ' + b + ' = ' + db + ' Stunden.'
@@ -98,6 +99,7 @@ function genTempo(stufe){
       satz: 'Mit ' + v1 + ' km/h dauert eine Fahrt ' + fmt(t1) + ' Stunden. Wie viele Stunden dauert dieselbe Strecke mit ' + v2 + ' km/h?',
       frage: [z(v2), w('km/h'), w('→'), '?', w('h')],
       antwort: t2,
+      tipp: 'Berechnen Sie zuerst die Strecke: ' + v1 + ' km/h · ' + fmt(t1) + ' h.',
       weg: [
         'Strecke = ' + v1 + ' · ' + fmt(t1) + ' = ' + strecke + ' km.',
         'Dauer bei ' + v2 + ' km/h: ' + strecke + ' : ' + v2 + ' = ' + fmt(t2) + ' h.'
@@ -115,6 +117,7 @@ function genTempo(stufe){
     satz: 'Ein Vorrat reicht für ' + p1 + ' Personen genau ' + fmt(d1) + ' Tage. Wie viele Tage reicht er für ' + p2 + ' Personen?',
     frage: [z(p2), w('Pers.'), w('→'), '?', w('Tage')],
     antwort: d2,
+    tipp: 'Wie lange würde der Vorrat für 1 Person reichen? Rechnen Sie ' + p1 + ' · ' + fmt(d1) + '.',
     weg: [
       'Gesamtportionen: ' + p1 + ' · ' + fmt(d1) + ' = ' + gesTage + ' Tagesrationen.',
       'Für ' + p2 + ' Personen: ' + gesTage + ' : ' + p2 + ' = ' + fmt(d2) + ' Tage.'
@@ -123,10 +126,10 @@ function genTempo(stufe){
 }
 
 function genKomma(stufe){
-  var prod = stufe === 1 ? 6 : wahl([6, 9, 10, 12, 15, 18]);
-  var a = wahl([2, 3, 4, 5, 6].filter(function(x){ return x < prod; }));
+  var prod = stufe === 1 ? wahl([6, 12]) : wahl([6, 9, 10, 12, 15, 18]);
+  var a = wahl([2, 3, 4, 5, 6].filter(function(x){ return x < prod && (prod * 100) % x === 0; }));
   var b = a;
-  while (b === a) b = wahl([2, 4, 5].filter(function(x){ return x <= 6; }));
+  while (b === a) b = wahl([2, 4, 5].filter(function(x){ return (prod * 100) % x === 0; }));
   var wa = D.clean(prod / a);
   var wb = D.clean(prod / b);
   return {
@@ -135,6 +138,7 @@ function genKomma(stufe){
     frage: [z(b), w('Masch.'), w('→'), '?', w('h')],
     antwort: wb,
     komma: true,
+    tipp: 'Wie lange bräuchte 1 Maschine allein? Rechnen Sie ' + a + ' · ' + fmt(wa) + '.',
     weg: [
       'Gesamtzeit für 1 Maschine: ' + a + ' · ' + fmt(wa) + ' = ' + fmt(prod) + ' h.',
       'Für ' + b + ' Maschinen: ' + fmt(prod) + ' : ' + b + ' = ' + fmt(wb) + ' h.'

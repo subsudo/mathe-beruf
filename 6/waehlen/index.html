@@ -37,7 +37,7 @@ function mkProp(stufe){
   var ein = stufe === 3 ? wahl([2.5, 3.5, 4.5, 6]) : r(2, 8);
   var wa = D.clean(a * ein), wb = D.clean(b * ein);
   return {
-    art: 'Proportional',
+    art: 'Erst entscheiden',
     satz: a + ' ' + waren[1] + ' ' + waren[0] + ' kosten CHF ' + D.chf(wa) + '. Wie viel kosten ' + b + ' ' + waren[1] + '?',
     frage: [z(b), w(waren[1]), w('='), w('CHF'), '?'],
     antwort: wb,
@@ -52,6 +52,7 @@ function mkProp(stufe){
         return 'Denken Sie an die Menge: Doppelt so viel ' + waren[0] + ' kostet doppelt so viel, also proportional.';
       }
     },
+    tipp: 'Rechnen Sie zuerst den Preis für 1 ' + waren[1] + ' aus (durch ' + a + ' teilen).',
     weg: [
       'Proportional (je mehr, desto mehr):',
       '1 ' + waren[1] + ': ' + D.geld(wa) + ' : ' + a + ' = CHF ' + D.chf(ein) + '.',
@@ -77,7 +78,7 @@ function mkUmg(stufe){
   var ding = roll === 0 ? 'Pumpen' : 'Gärtner';
   var aktion = roll === 0 ? 'leeren einen Teich in' : 'schaffen ein Beet in';
   return {
-    art: 'Umgekehrt',
+    art: 'Erst entscheiden',
     satz: a + ' ' + ding + ' ' + aktion + ' ' + ta + ' Stunden. Wie viele Stunden brauchen ' + b + ' ' + ding + '?',
     frage: [z(b), w(ding), w('→'), '?', w('h')],
     antwort: tb,
@@ -91,6 +92,7 @@ function mkUmg(stufe){
         return 'Wenn doppelt so viele ' + ding + ' anpacken, halbiert sich die Zeit, also umgekehrt proportional.';
       }
     },
+    tipp: 'Wie lange bräuchte ' + (ding === 'Pumpen' ? '1 Pumpe' : '1 Gärtner') + ' allein? Rechnen Sie ' + a + ' · ' + ta + '.',
     weg: [
       'Umgekehrt proportional (Produkt bleibt konstant = ' + prod + '):',
       'Für ' + b + ' ' + ding + ': ' + prod + ' : ' + b + ' = ' + tb + ' Stunden.'
@@ -111,10 +113,11 @@ function genMix(stufe){
 function genBeruf(stufe){
   var typ = r(0, 2);
   if (typ === 0){
-    var h1 = r(3, 5), f = r(2, 4), h2 = h1 * f;
-    var km1 = h1 * wahl([60, 70, 80]), erg = km1 * f;
+    var h1 = r(2, 3), v = wahl([60, 70, 80]), h2 = h1;
+    while (h2 === h1) h2 = r(2, 5);
+    var km1 = h1 * v, erg = h2 * v;
     return {
-      art: 'Proportional',
+      art: 'Erst entscheiden',
       satz: 'Ein Lieferwagen legt bei gleichem Tempo in ' + h1 + ' Stunden ' + km1 + ' km zurück. Wie weit fährt er in ' + h2 + ' Stunden?',
       frage: [z(h2), w('h'), w('→'), '?', w('km')],
       antwort: erg,
@@ -126,18 +129,19 @@ function genBeruf(stufe){
         optionen: VORSTUFE_OPTS,
         hinweis: function(){ return 'Je länger man mit demselben Tempo fährt, desto weiter kommt man: proportional.'; }
       },
+      tipp: 'Wie weit fährt er in 1 Stunde? Teilen Sie durch ' + h1 + '.',
       weg: [
-        'Proportional: ' + h2 + ' h ist das ' + f + '-Fache von ' + h1 + ' h.',
-        km1 + ' · ' + f + ' = ' + erg + ' km.'
+        'Proportional. In 1 Stunde: ' + km1 + ' : ' + h1 + ' = ' + v + ' km.',
+        'In ' + h2 + ' Stunden: ' + v + ' · ' + h2 + ' = ' + erg + ' km.'
       ]
     };
   }
   if (typ === 1){
-    var prod = wahl([24, 36, 40]);
+    var prod = wahl([24, 36, 48]);
     var p1 = wahl([4, 6]), p2 = wahl([3, 8, 12].filter(function(x){ return prod % x === 0 && x !== p1; }));
     var d1 = prod / p1, d2 = prod / p2;
     return {
-      art: 'Umgekehrt',
+      art: 'Erst entscheiden',
       satz: 'Ein Futtervorrat reicht für ' + p1 + ' Pferde ' + d1 + ' Tage. Wie viele Tage reicht er für ' + p2 + ' Pferde?',
       frage: [z(p2), w('Pferde'), w('→'), '?', w('Tage')],
       antwort: d2,
@@ -149,6 +153,7 @@ function genBeruf(stufe){
         optionen: VORSTUFE_OPTS,
         hinweis: function(){ return 'Gleicher Vorrat: je mehr Tiere, desto kürzer reicht das Futter: umgekehrt proportional.'; }
       },
+      tipp: 'Wie lange würde der Vorrat für 1 Pferd reichen? Rechnen Sie ' + p1 + ' · ' + d1 + '.',
       weg: [
         'Umgekehrt proportional: ' + p1 + ' · ' + d1 + ' = ' + prod + ' Futtertage.',
         prod + ' : ' + p2 + ' = ' + d2 + ' Tage.'
@@ -164,12 +169,11 @@ MB.Trainer({
   kopf: '<span>Weiter üben · S. 17</span>',
   lead: 'Erst die Zuordnung prüfen (proportional oder umgekehrt?), dann sicher berechnen.',
   komma: true,
+  gemischt: false,
   weiter: { url: 'sortieren/', art: 'Ausprobieren', titel: 'Sortierspiel: Welcher Dreisatz? (S. 16)' },
   bereiche: [
-    { id: 'prop', name: 'Proportional üben', info: 'Mit Vor-Entscheidung direkt berechnen.', gen: mkProp },
-    { id: 'umg', name: 'Umgekehrt üben', info: 'Mit Vor-Entscheidung umgekehrt rechnen.', gen: mkUmg },
-    { id: 'mix', name: 'Gemischt erkennen', info: 'Jede Aufgabe neu entscheiden.', gen: genMix },
-    { id: 'beruf', name: 'Beruf & Alltag', info: 'Fahrt, Vorrat, Lohn und Maschinen.', gen: genBeruf }
+    { id: 'einkauf', name: 'Einkauf und Arbeit', info: 'Preise, Pumpen, Gärtner: jede Aufgabe neu entscheiden.', gen: genMix },
+    { id: 'beruf', name: 'Beruf & Alltag', info: 'Fahrten, Futtervorrat und mehr: erst entscheiden, dann rechnen.', gen: genBeruf }
   ]
 });
 })();

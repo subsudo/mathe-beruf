@@ -115,6 +115,7 @@ function genAlltag(stufe){
       frage: [z(h2), w('h'), w('→'), w('CHF'), '?'],
       antwort: erg,
       oben: D.dsSvg('Stunden', 'CHF', [[String(stunden), D.chf(lohnA)], [String(h2), '?']], ['· ' + fak], ['· ' + fak]),
+      tipp: 'Wievielmal mehr Stunden sind es? Mit dieser Zahl multiplizieren Sie auch den Lohn.',
       weg: [
         h2 + ' h sind ' + fak + '-mal so viel wie ' + stunden + ' h.',
         D.geld(lohnA) + ' · ' + fak + ' = CHF ' + D.chf(erg) + '.'
@@ -129,6 +130,7 @@ function genAlltag(stufe){
       satz: 'Ein Drucker druckt in ' + m1 + ' Minuten ' + k1 + ' Seiten. Wie viele Seiten schafft er in ' + m2 + ' Minuten?',
       frage: [z(m2), w('Min'), w('→'), '?', w('Seiten')],
       antwort: erg2,
+      tipp: 'Wievielmal länger ist ' + m2 + ' Minuten als ' + m1 + ' Minuten? So viel mal mehr Seiten.',
       weg: [
         'In der ' + f + '-fachen Zeit schafft er ' + f + '-mal so viele Seiten.',
         k1 + ' · ' + f + ' = ' + erg2 + ' Seiten.'

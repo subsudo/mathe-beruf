@@ -58,6 +58,7 @@ function genAZuB(stufe){
     satz: 'Für ' + ges + ' ' + m[2] + ' Mischung gelten ' + a + ' Teile ' + m[0] + ' zu ' + b + ' Teilen ' + m[1] + '. Wie viele ' + m[2] + ' ' + name + ' sind darin?',
     frage: [w(name), w('(' + teile + ' Teile)'), w('='), '?', w(m[2])],
     antwort: erg,
+    tipp: 'Zählen Sie zuerst alle Teile zusammen (' + a + ' + ' + b + '). Wie viel ist 1 Teil?',
     weg: [
       'Gesamtteile: ' + a + ' + ' + b + ' = ' + sum + ' Teile.',
       '1 Teil: ' + ges + ' : ' + sum + ' = ' + pro + ' ' + m[2] + '.',
@@ -67,7 +68,7 @@ function genAZuB(stufe){
 }
 
 function genKosten(stufe){
-  var a = r(2, 4), b = r(3, 6), sum = a + b;
+  var ab = wahl([[2, 3], [3, 2], [2, 5], [3, 4], [4, 3], [3, 5], [4, 5], [5, 4]]), a = ab[0], b = ab[1], sum = a + b;
   var pro = stufe === 3 ? wahl([2.5, 3.5, 4.5, 5]) : r(3, 9);
   var ges = D.clean(sum * pro);
   var suchA = r(0, 1) === 0;
@@ -80,6 +81,7 @@ function genKosten(stufe){
     frage: [w(wer), w('='), w('CHF'), '?'],
     antwort: erg,
     komma: erg % 1 !== 0,
+    tipp: 'Zählen Sie die Anteile zusammen (' + a + ' + ' + b + ') und berechnen Sie zuerst 1 Anteil.',
     weg: [
       'Summe der Anteile: ' + a + ' + ' + b + ' = ' + sum + '.',
       '1 Anteil: ' + D.geld(ges) + ' : ' + sum + ' = CHF ' + D.chf(pro) + '.',
