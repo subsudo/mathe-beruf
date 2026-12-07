@@ -99,24 +99,38 @@ function genQuadrat(stufe){
 }
 
 function genBeruf(stufe){
-  var t = stufe === 1 ? [3,4,5] : wahl([[6,8,10], [5,12,13], [9,12,15]]);
-  var a = t[0], b = t[1], c = t[2];
-  if (Math.random() < 0.55){
+  /* Mehr Situationen und Zahlen (Review 2026-12-07: grösserer Vorrat). h: gesucht ist die Hypotenuse, k: eine Kathete */
+  var t = wahl(stufe === 1 ? [[3,4,5], [4,3,5], [6,8,10], [8,6,10]] : stufe === 2 ? TRIPEL2.concat([[5,12,13], [12,5,13]]) : TRIPEL3.concat([[9,12,15], [12,9,15]]));
+  var a = Math.min(t[0], t[1]), b = Math.max(t[0], t[1])  /* a = kurze Seite: Leiter steht nah an der Wand */, c = t[2], q = function(x){ return clean(x * x); };
+  /* Realistische Masse: Grosse Tripel in Metern werden zu Dezimalzahlen (: 10), z. B. 1,6 / 3 / 3,4 m */
+  var gross = c > 15;
+  function m(x){ return gross ? clean(x / 10) : x; }
+  var FAELLE = [
+    { h: true,  e: 'm', sk: true, s: '<b>Bau · Maler:</b> Eine Leiter steht ' + fmt(m(a)) + ' m von der Wand weg und lehnt ' + fmt(m(b)) + ' m hoch an der Wand. Wie lang ist die Leiter?', f: 'Leiter:', n: 'Leiter', tipp: 'Die Leiter ist die Schräge (längste Seite) → a² + b² = c².' },
+    { h: true,  e: 'm',  s: '<b>Gartenbau:</b> Ein rechteckiges Beet ist ' + fmt(a) + ' m breit und ' + fmt(b) + ' m lang. Wie lang ist der Weg quer über die Diagonale?', f: 'Diagonale:', n: 'Diagonale', tipp: 'Die Diagonale teilt das Rechteck in zwei rechtwinklige Dreiecke. Sie ist die längste Seite.' },
+    { h: true,  e: 'dm', s: '<b>Schreinerei:</b> Ein Rahmen ist ' + fmt(a) + ' dm breit und ' + fmt(b) + ' dm hoch. Wie lang muss die Querlatte (Diagonale) sein?', f: 'Latte:', n: 'Querlatte', tipp: 'Die Querlatte verbindet zwei Ecken: Sie ist die Hypotenuse.' },
+    { h: false, e: 'm', sk: true, s: '<b>Zimmerei:</b> Eine Dachstrebe ist ' + fmt(m(c)) + ' m lang und deckt waagrecht ' + fmt(m(a)) + ' m ab. Wie hoch ist der Dachstock?', f: 'Höhe:', n: 'Höhe', tipp: 'Die Strebe (' + fmt(m(c)) + ' m) ist am längsten → c² minus a².' },
+    { h: false, e: 'm', sk: true, s: '<b>Veranstaltung:</b> Ein Spannseil ist ' + fmt(m(c)) + ' m lang. Es ist ' + fmt(m(a)) + ' m vom Mast entfernt im Boden befestigt. Wie hoch oben am Mast ist es festgemacht?', f: 'Höhe:', n: 'Höhe', tipp: 'Das Seil ist die Schräge (' + fmt(m(c)) + ' m) → c² minus a².' },
+    { h: false, e: 'm', sk: true, s: '<b>Bau · Maler:</b> Eine ' + fmt(m(c)) + ' m lange Leiter steht ' + fmt(m(a)) + ' m von der Wand weg. Wie hoch reicht sie an der Wand?', f: 'Höhe:', n: 'Höhe', tipp: 'Die Leiter (' + fmt(m(c)) + ' m) ist am längsten → c² minus a².' }
+  ];
+  var z = wahl(FAELLE), e = z.e;
+  if (z.sk && gross){ a = m(a); b = m(b); c = m(c); }
+  if (z.h){
     return {
-      satz: '<b>Bau · Maler:</b> Eine Leiter steht ' + a + ' m von der Wand weg und lehnt ' + b + ' m hoch an der Wand. Wie lang ist die Leiter?',
-      frage: ['Leiter:', '?', wort('m')],
-      antwort: c, art: 'Im Beruf',
-      weg: ['Leiter = längste Seite (Hypotenuse c)', a + '² + ' + b + '² = ' + (a*a) + ' + ' + (b*b) + ' = ' + (c*c), '√' + (c*c) + ' = <b>' + c + ' m</b>'],
+      satz: z.s,
+      frage: [z.f, '?', wort(e)],
+      antwort: c, komma: c % 1 !== 0, art: 'Im Beruf',
+      weg: [z.n + ' = längste Seite (Hypotenuse c)', fmt(a) + '² + ' + fmt(b) + '² = ' + fmt(q(a)) + ' + ' + fmt(q(b)) + ' = ' + fmt(q(c)), '√' + fmt(q(c)) + ' = <b>' + fmt(c) + ' ' + e + '</b>'],
       bild: function(){ return D.pythagorasSvg(3, 4, 5, { mode: 'alle' }); },
-      tipp: 'Die Leiter ist die Schräge (längste Seite) → a² + b² = c².'
+      tipp: z.tipp
     };
   }
   return {
-    satz: '<b>Zimmerei:</b> Eine Dachstrebe ist ' + c + ' m lang und deckt waagrecht ' + a + ' m ab. Wie hoch ist der Dachstock?',
-    frage: ['Höhe:', '?', wort('m')],
-    antwort: b, art: 'Im Beruf',
-    weg: ['Höhe = kurze Seite (Kathete) → minus!', c + '² − ' + a + '² = ' + (c*c) + ' − ' + (a*a) + ' = ' + (b*b), '√' + (b*b) + ' = <b>' + b + ' m</b>'],
-    tipp: 'Die Strebe (' + c + ' m) ist am längsten → c² minus a².'
+    satz: z.s,
+    frage: [z.f, '?', wort(e)],
+    antwort: b, komma: b % 1 !== 0, art: 'Im Beruf',
+    weg: ['Gesucht ist eine kurze Seite (Kathete) → minus!', fmt(c) + '² − ' + fmt(a) + '² = ' + fmt(q(c)) + ' − ' + fmt(q(a)) + ' = ' + fmt(q(b)), '√' + fmt(q(b)) + ' = <b>' + fmt(b) + ' ' + e + '</b>'],
+    tipp: z.tipp
   };
 }
 

@@ -90,24 +90,41 @@ function genFlaeche(stufe){
 }
 
 function genBeruf(stufe){
+  /* Mehr Situationen und Zahlen (Review 2026-12-07: grösserer Vorrat) */
   if (Math.random() < 0.5){
-    var d = stufe === 1 ? wahl([20, 40, 50]) : wahl([30, 60, 80]), u = clean(3.14 * d);
+    var U = wahl([
+      { e: 'cm', s: function(d){ return '<b>Schreinerei:</b> Eine runde Tischplatte hat Durchmesser d = ' + fmt(d) + ' cm. Wie lang ist das Kantenband (Umfang)?'; }, f: 'Band:', t: 'Kantenband rundherum = Umfang (3,14 · d).' },
+      { e: 'cm', s: function(d){ return '<b>Velowerkstatt:</b> Ein Velorad hat Durchmesser d = ' + fmt(d) + ' cm. Wie weit rollt es bei einer Umdrehung?'; }, f: 'Weg:', t: 'Eine Umdrehung = einmal der Umfang (3,14 · d).' },
+      { e: 'm', s: function(d){ return '<b>Gartenbau:</b> Um einen runden Teich mit Durchmesser d = ' + fmt(d) + ' m kommt ein Zaun. Wie lang wird der Zaun?'; }, f: 'Zaun:', t: 'Zaun rundherum = Umfang (3,14 · d).' },
+      { e: 'cm', s: function(d){ return '<b>Bäckerei:</b> Um eine Torte mit Durchmesser d = ' + fmt(d) + ' cm kommt ein Tortenband. Wie lang ist das Band mindestens?'; }, f: 'Band:', t: 'Band rundherum = Umfang (3,14 · d).' }
+    ]);
+    var d = U.e === 'm' ? wahl(stufe === 1 ? [2, 3, 4, 5, 10] : stufe === 2 ? [6, 8, 12, 15] : [1.5, 2.5, 3.5, 7.5])
+                        : wahl(stufe === 1 ? [10, 20, 30, 40, 50] : stufe === 2 ? [24, 26, 28, 60, 70, 80] : [18, 22, 45, 65, 75, 120]);
+    var u = clean(3.14 * d);
     return {
-      satz: '<b>Schreinerei:</b> Eine runde Tischplatte hat Durchmesser d = ' + d + ' cm. Wie lang ist das Kantenband (Umfang)?',
-      frage: ['Band:', '?', wort('cm')],
+      satz: U.s(d),
+      frage: [U.f, '?', wort(U.e)],
       antwort: u, komma: true, art: 'Im Beruf',
-      weg: ['u = 3,14 · d', '3,14 · ' + d + ' = <b>' + fmt(u) + ' cm</b>'],
-      bild: function(){ return D.kreisSvg(d, { mode: 'abrollen', einh: 'cm', schritt: 3.14 }); },
-      tipp: 'Kantenband rundherum = Umfang (3,14 · d).'
+      weg: ['u = 3,14 · d', '3,14 · ' + fmt(d) + ' = <b>' + fmt(u) + ' ' + U.e + '</b>'],
+      bild: function(){ return D.kreisSvg(d, { mode: 'abrollen', einh: U.e, schritt: 3.14 }); },
+      tipp: U.t
     };
   }
-  var rv = stufe === 1 ? wahl([2, 5, 10]) : wahl([3, 4, 6, 15]), A = clean(3.14 * rv * rv);
+  var F = wahl([
+    { e: 'm', s: function(r){ return '<b>Gartenbau:</b> Ein rundes Beet hat Radius r = ' + fmt(r) + ' m. Wie gross ist die Fläche?'; } },
+    { e: 'cm', s: function(r){ return '<b>Küche:</b> Eine runde Backform hat Radius r = ' + fmt(r) + ' cm. Wie gross ist die Bodenfläche?'; } },
+    { e: 'm', s: function(r){ return '<b>Maler:</b> Ein runder Platz mit Radius r = ' + fmt(r) + ' m wird gestrichen. Wie gross ist die Fläche?'; } },
+    { e: 'cm', s: function(r){ return '<b>Schreinerei:</b> Ein runder Hocker hat Radius r = ' + fmt(r) + ' cm. Wie gross ist die Sitzfläche?'; } }
+  ]);
+  var rv = F.e === 'm' ? wahl(stufe === 1 ? [1, 2, 3, 5, 10] : stufe === 2 ? [4, 6, 7, 8, 15] : [1.5, 2.5, 3.5, 12])
+                       : wahl(stufe === 1 ? [10, 20, 5] : stufe === 2 ? [11, 12, 13, 14, 15, 16] : [9, 18, 17, 2.5, 7.5]);
+  var A = clean(3.14 * rv * rv);
   return {
-    satz: '<b>Gartenbau · Küche:</b> Eine runde Fläche (Beet oder Backform) hat Radius r = ' + rv + ' m. Fläche?',
-    frage: ['Fläche:', '?', wort('m²')],
+    satz: F.s(rv),
+    frage: ['Fläche:', '?', wort(F.e + '²')],
     antwort: A, komma: true, art: 'Im Beruf',
-    weg: ['A = 3,14 · r · r', '3,14 · ' + rv + ' · ' + rv + ' = <b>' + fmt(A) + ' m²</b>'],
-    bild: function(){ return D.kreisSvg(2 * rv, { mode: 'flaeche', einh: 'm' }); },
+    weg: ['A = 3,14 · r · r', '3,14 · ' + fmt(rv) + ' · ' + fmt(rv) + ' = <b>' + fmt(A) + ' ' + F.e + '²</b>'],
+    bild: function(){ return D.kreisSvg(2 * rv, { mode: 'flaeche', einh: F.e }); },
     tipp: 'A = 3,14 · r · r.'
   };
 }

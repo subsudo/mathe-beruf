@@ -41,6 +41,13 @@ function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>
 function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
 var BILD = '<a href="balken/">Grundwert am Balken ausprobieren</a>';
 function r2(x){ return Math.round(x * 100) / 100; }
+/* Zufälliger Grundwert G zu p %, sodass der Prozentwert P ganz ist (Review 2026-12-07: grössere Vorräte) */
+function ggT(a, b){ return b ? ggT(b, a % b) : a; }
+function grund(p, min, max){
+  var st = 100 / ggT(p, 100), m = [];
+  for (var G = st; G <= max; G += st) if (G >= min) m.push(G);
+  return wahl(m);
+}
 
 function diagBasis(w, P, p, G){
   var dez = Math.round(p * 1000) / 100000;
@@ -58,12 +65,9 @@ function diagBasis(w, P, p, G){
 
 /* ---------------- 1. Im Kopf ---------------- */
 function kopfAufg(stufe){
-  var paare = stufe === 1
-    ? [[50, 18], [50, 24], [50, 45], [25, 12], [25, 15], [10, 7], [10, 14], [1, 6], [1, 4]]
-    : stufe === 2
-    ? [[20, 9], [20, 14], [5, 4], [5, 12], [75, 30], [75, 45], [40, 24], [40, 32]]
-    : [[15, 45], [15, 60], [30, 45], [30, 18], [60, 48], [8, 24], [12, 36]];
-  var c = wahl(paare), p = c[0], P = c[1];
+  var p = wahl(stufe === 1 ? [50, 25, 10, 1] : stufe === 2 ? [20, 5, 75, 40] : [15, 30, 60, 8, 12]);
+  var G = stufe === 1 ? grund(p, p === 1 ? 200 : 10, p === 1 ? 900 : p === 10 ? 200 : 100) : grund(p, 20, stufe === 2 ? 200 : 400);
+  var P = p * G / 100;
   var G = Math.round(P * 100 / p);
   return {
     frage: [H(p + '\u00a0%', p + ' %'), wort('sind'), P, '→', wort('100\u00a0%:'), '?'],
@@ -81,12 +85,11 @@ function kopfAufg(stufe){
 
 /* ---------------- 2. Mit Tabelle (p % -> 1 % -> 100 %) ---------------- */
 function tabAufg(stufe){
-  var paare = stufe === 1
-    ? [[8, 32, 'g', 'Gewicht'], [12, 36, 'CHF', 'Preis'], [7, 21, 'm', 'Länge'], [15, 45, 'm²', 'Fläche'], [25, 15, 'kg', 'Gewicht']]
-    : stufe === 2
-    ? [[18, 36, 'CHF', 'Preis'], [15, 60, 'l', 'Inhalt'], [12, 48, 'm', 'Länge'], [35, 70, 'CHF', 'Preis'], [45, 18, 'm²', 'Fläche']]
-    : [[12, 18, 'CHF', 'Preis'], [8, 20, 'CHF', 'Preis'], [16, 24, 'm', 'Länge'], [15, 24, 'CHF', 'Preis']];
-  var c = wahl(paare), p = c[0], P = c[1], e = c[2], lbl = c[3];
+  var EINH = [['g', 'Gewicht'], ['CHF', 'Preis'], ['m', 'Länge'], ['m²', 'Fläche'], ['kg', 'Gewicht'], ['l', 'Inhalt']];
+  var u = wahl(EINH), e = u[0], lbl = u[1];
+  var p = wahl(stufe === 1 ? [5, 8, 12, 15, 25, 30] : stufe === 2 ? [15, 18, 35, 45, 12] : [12, 8, 16, 15, 35]);
+  var G = stufe === 1 ? 100 * wahl([1, 2, 3, 4, 5, 6]) : grund(p, 40, stufe === 2 ? 500 : 400);
+  var P = p * G / 100, e1 = r2(P / p);
   var G = Math.round(P * 100 / p), e1 = r2(P / p);
   var pTxt = e === 'CHF' ? chf(P) : P + '\u00a0' + e;
   var gTxt = e === 'CHF' ? chf(G) : G + '\u00a0' + e;
@@ -113,12 +116,9 @@ function tabAufg(stufe){
 
 /* ---------------- 3. Kurzweg (G = P : Dezimalzahl) ---------------- */
 function kurzAufg(stufe){
-  var faelle = stufe === 1
-    ? [[50, 28, ''], [25, 10, ''], [20, 16, ''], [10, 14, ''], [50, 34, 'CHF'], [25, 18, 'CHF']]
-    : stufe === 2
-    ? [[15, 30, ''], [8, 24, ''], [12, 36, 'CHF'], [7, 21, 'm'], [18, 36, 'CHF'], [5, 12, '']]
-    : [[15, 27, 'CHF'], [12, 42, 'CHF'], [35, 28, 'CHF'], [24, 36, 'CHF'], [8, 36, 'CHF']];
-  var c = wahl(faelle), p = c[0], P = c[1], e = c[2];
+  var p = wahl(stufe === 1 ? [50, 25, 20, 10] : stufe === 2 ? [15, 8, 12, 5, 30, 40] : [15, 12, 35, 24, 8, 45]);
+  var e = stufe === 3 ? 'CHF' : wahl(['', '', 'CHF']);
+  var G = grund(p, 20, stufe === 1 ? 200 : stufe === 2 ? 300 : 400), P = p * G / 100, dez = p / 100;
   var dez = p / 100, G = Math.round(P / dez);
   var pTxt = e === 'CHF' ? chf(P) : String(P);
   var gTxt = e === 'CHF' ? chf(G) : String(G);
@@ -139,13 +139,18 @@ function kurzAufg(stufe){
 /* ---------------- 4. Nach Rabatt & Beruf (inkl. Rabatt-Falle & MWST heraus ***) ---------------- */
 function rabattBerufAufg(stufe){
   if (stufe === 1){
-    var f1 = [
-      { s: 'Kita: 12 Kinder essen am Mittag. Das sind 60\u00a0% der Gruppe. Wie viele Kinder sind in der Gruppe?', p: 60, P: 12, e: 'Kinder' },
-      { s: 'Handy-Akku: 15\u00a0min geladen sind 30\u00a0% der Ladezeit. Wie lange dauert eine volle Ladung?', p: 30, P: 15, e: 'min' },
-      { s: 'Gipser: 18\u00a0m² sind verputzt. Das sind 45\u00a0% der Wand. Wie gross ist die ganze Wand?', p: 45, P: 18, e: 'm²' },
-      { s: 'Bau: 60\u00a0m Randsteine sind gesetzt. Das sind 15\u00a0% der Strecke. Ganze Strecke?', p: 15, P: 60, e: 'm' }
+    var V1 = [
+      { g: [20, 24, 25, 30], p: [40, 50, 60, 75, 80], e: 'Kinder', s: function(P, p){ return 'Kita: ' + P + ' Kinder essen am Mittag. Das sind ' + p + ' % der Gruppe. Wie viele Kinder sind in der Gruppe?'; } },
+      { g: [40, 50, 60, 80, 90, 120], p: [20, 25, 30, 50, 75], e: 'min', s: function(P, p){ return 'Handy-Akku: ' + P + ' min geladen sind ' + p + ' % der Ladezeit. Wie lange dauert eine volle Ladung?'; } },
+      { g: [20, 30, 40, 50, 60, 80], p: [25, 40, 45, 60, 75], e: 'm²', s: function(P, p){ return 'Gipser: ' + P + ' m² sind verputzt. Das sind ' + p + ' % der Wand. Wie gross ist die ganze Wand?'; } },
+      { g: [200, 300, 400, 500, 800], p: [15, 20, 25, 40], e: 'm', s: function(P, p){ return 'Bau: ' + P + ' m Randsteine sind gesetzt. Das sind ' + p + ' % der Strecke. Wie lang ist die ganze Strecke?'; } },
+      { g: [40, 60, 80, 120, 160], p: [25, 50, 75, 30], e: 'Kisten', s: function(P, p){ return 'Lager: ' + P + ' Kisten sind ausgeliefert. Das sind ' + p + ' % der Lieferung. Wie viele Kisten sind es total?'; } },
+      { g: [50, 80, 120, 150, 200], p: [10, 20, 30, 40], e: 'Gäste', s: function(P, p){ return 'Restaurant: ' + P + ' Gäste haben reserviert. Das sind ' + p + ' % aller Plätze. Wie viele Plätze hat das Restaurant?'; } }
     ];
-    var c = wahl(f1), G = Math.round(c.P * 100 / c.p), dez = c.p / 100;
+    var v = wahl(V1), cp, cG, k = 0;
+    do { cp = wahl(v.p); cG = wahl(v.g); k++; } while ((cp * cG) % 100 !== 0 && k < 60);
+    var c = { s: v.s(cp * cG / 100, cp), p: cp, P: cp * cG / 100, e: v.e };
+    var G = cG, dez = c.p / 100;
     return {
       satz: c.s,
       frage: ['?', wort(c.e)],
@@ -161,10 +166,9 @@ function rabattBerufAufg(stufe){
     };
   }
   if (stufe === 2 || (stufe === 3 && Math.random() < 0.65)){
-    var faelleRab = [
-      [20, 64], [25, 60], [15, 170], [10, 90], [30, 105], [20, 120], [40, 48], [25, 150]
-    ];
-    var cr = wahl(faelleRab), rab = cr[0], neu = cr[1], restP = 100 - rab, restDez = restP / 100;
+    var rab, alt, kk = 0;
+    do { rab = wahl([10, 15, 20, 25, 30, 40]); alt = wahl([60, 80, 90, 100, 120, 140, 150, 160, 180, 200, 240, 250]); kk++; } while ((rab * alt) % 100 !== 0 && kk < 60);
+    var neu = alt - rab * alt / 100, restP = 100 - rab, restDez = restP / 100;
     var alt = Math.round(neu / restDez);
     var falle = r5(neu * (1 + rab / 100));
     return {

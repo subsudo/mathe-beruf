@@ -109,7 +109,7 @@ function tabAufg(stufe){
     'Mal ' + f(p) + ': ' + mengeTxt(e1, e) + ' · ' + f(p) + ' = <b>' + mengeTxt(ant, e) + '</b>'
   ];
   if (e === 'CHF' && Math.abs(ant - roh) > 1e-6){
-    weg[1] = 'Mal ' + f(p) + ': ' + mengeTxt(e1, e) + ' · ' + f(p) + ' = CHF\u00a0' + f(Math.round(roh * 1000) / 1000) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+    weg[1] = 'Mal ' + f(p) + ': ' + mengeTxt(e1, e) + ' · ' + f(p) + ' = CHF\u00a0' + String(Math.round(roh * 1000) / 1000) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
   }
   return {
     oben: svg,

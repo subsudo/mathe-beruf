@@ -101,14 +101,14 @@ function genMasse(stufe){
 function genBeruf(stufe){
   var bspe = stufe === 1 ? [
     function(){ var p = wahl([1.2, 2.5, 3.8, 0.9]); return {
-      satz: 'Detailhandel: 1 Heft kostet CHF ' + fmt(p) + '. Wie viel kosten 10 Hefte?',
+      satz: 'Detailhandel: 1 Heft kostet CHF ' + p.toFixed(2) + '. Wie viel kosten 10 Hefte?',
       frage: ['CHF', '?'], a: clean(p * 10), x: p, k: 1 }; },
     function(){ var kg = wahl([15, 24, 38]); return {
       satz: 'Lager: 10 Pakete wiegen zusammen ' + kg + ' kg.',
       frage: ['1 Paket:', '?', wort('kg')], a: clean(kg / 10), x: kg, k: -1 }; }
   ] : stufe === 2 ? [
     function(){ var p = wahl([0.45, 0.85, 1.35]); return {
-      satz: 'Elektro: 1 Klemme kostet CHF ' + fmt(p) + '. Sie bestellen 100 Stück.',
+      satz: 'Elektro: 1 Klemme kostet CHF ' + p.toFixed(2) + '. Sie bestellen 100 Stück.',
       frage: ['CHF', '?'], a: clean(p * 100), x: p, k: 2 }; },
     function(){ var g = wahl([250, 480, 75]); return {
       satz: 'Küche: 100 Servietten wiegen ' + g + ' g.',

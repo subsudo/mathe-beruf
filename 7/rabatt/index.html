@@ -57,7 +57,7 @@ function rabattAufg(stufe){
   var ant = r5(roh);
   var neuP = 100 - p, fak = Math.round(neuP * 1000) / 100000;
   var w2 = chf(G) + ' · ' + f(fak) + ' = <b>' + chf(ant) + '</b>';
-  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + f(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + String(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
   return {
     satz: 'Alter Preis: ' + chf(G) + ', Rabatt: ' + p + '\u00a0%. Wie viel kostet es neu?',
     frage: [wort('CHF'), '?'],
@@ -102,7 +102,7 @@ function zuschlagAufg(stufe){
   var ant = r5(roh);
   var neuP = 100 + p, fak = Math.round(neuP * 1000) / 100000;
   var w2 = chf(G) + ' · ' + f(fak) + ' = <b>' + chf(ant) + '</b>';
-  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + f(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + String(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
   return {
     satz: 'Alter Preis: ' + chf(G) + ', Zuschlag: ' + p + '\u00a0%. Wie viel kostet es neu?',
     frage: [wort('CHF'), '?'],
@@ -148,7 +148,7 @@ function mwstAufg(stufe){
   var neuP = r3(100 + p), fak = Math.round(neuP * 1000) / 100000;
   var altP = istRed ? 8.1 : 2.6;
   var w2 = chf(G) + ' · ' + f(fak) + ' = <b>' + chf(ant) + '</b>';
-  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + f(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + String(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
   return {
     satz: ware + ' netto ' + chf(G) + ', dazu ' + f(p) + '\u00a0% MWST. Preis mit MWST?',
     frage: [wort('CHF'), '?'],
@@ -177,20 +177,27 @@ function mwstAufg(stufe){
 
 /* ---------------- 4. Im Beruf (Kasse, Offerte, Aktion) ---------------- */
 function berufAufg(stufe){
-  var faelle = stufe === 1 ? [
-    function(){ return { s: 'Kassenzettel Lebensmittel: netto CHF\u00a050.– plus 2,6\u00a0% MWST. Betrag?', G: 50, p: 2.6, mode: '+' }; },
-    function(){ return { s: 'Ausverkauf: Eine Winterjacke kostet CHF\u00a0150.–, heute 30\u00a0% Rabatt. Neuer Preis?', G: 150, p: 30, mode: '-' }; },
-    function(){ return { s: 'Offerte Elektro: Ein Messgerät kostet netto CHF\u00a0200.– plus 8,1\u00a0% MWST. Mit MWST?', G: 200, p: 8.1, mode: '+' }; }
-  ] : stufe === 2 ? [
-    function(){ var G = wahl([160, 240, 320]); return { s: 'Detailhandel: Ein Rucksack kostet ' + chf(G) + '. Heute gibt es 15\u00a0% Rabatt. Neuer Preis?', G: G, p: 15, mode: '-' }; },
-    function(){ var G = wahl([250, 500]); return { s: 'Offerte Catering: netto ' + chf(G) + ', dazu kommen 8,1\u00a0% MWST. Preis mit MWST?', G: G, p: 8.1, mode: '+' }; },
-    function(){ var G = wahl([120, 300]); return { s: 'Materialzuschlag: Ein Rohr kostet ' + chf(G) + ' und wird um 10\u00a0% teurer. Neuer Preis?', G: G, p: 10, mode: '+' }; }
-  ] : [
-    function(){ var G = wahl([85, 135, 220]); return { s: 'Buchhandlung: Fachbücher kosten netto ' + chf(G) + '. Plus 2,6\u00a0% MWST?', G: G, p: 2.6, mode: '+' }; },
-    function(){ var G = wahl([95, 145, 290]); return { s: 'Sportshop: Wanderschuhe kosten ' + chf(G) + '. Mit 15\u00a0% Rabatt: neuer Preis?', G: G, p: 15, mode: '-' }; },
-    function(){ var G = wahl([180, 260, 420]); return { s: 'Rechnung Werkzeug: netto ' + chf(G) + ' plus 8,1\u00a0% MWST. Betrag mit MWST?', G: G, p: 8.1, mode: '+' }; }
+  /* Vorlagen mit zufälligen Preisen und Sätzen (Review 2026-12-07: grösserer Vorrat) */
+  var NB = ' ';
+  var VORL = [
+    { m: '-', t: function(G, p){ return 'Ausverkauf: Eine Winterjacke kostet ' + chf(G) + ', heute ' + p + NB + '% Rabatt. Neuer Preis?'; } },
+    { m: '-', t: function(G, p){ return 'Detailhandel: Ein Rucksack kostet ' + chf(G) + '. Heute gibt es ' + p + NB + '% Rabatt. Neuer Preis?'; } },
+    { m: '-', t: function(G, p){ return 'Sportshop: Wanderschuhe kosten ' + chf(G) + '. Mit ' + p + NB + '% Rabatt: neuer Preis?'; } },
+    { m: '-', t: function(G, p){ return 'Velowerkstatt: Ein Velohelm kostet ' + chf(G) + '. Lernende erhalten ' + p + NB + '% Rabatt. Wie viel bezahlen sie?'; } },
+    { m: '+', t: function(G, p){ return 'Materialzuschlag: Ein Rohr kostet ' + chf(G) + ' und wird um ' + p + NB + '% teurer. Neuer Preis?'; } },
+    { m: '+', t: function(G, p){ return 'Transport: Eine Lieferung kostet ' + chf(G) + '. Für Expressversand kommen ' + p + NB + '% Zuschlag dazu. Preis?'; } },
+    { m: 'mw', t: function(G){ return 'Offerte Elektro: Ein Messgerät kostet netto ' + chf(G) + ' plus 8,1' + NB + '% MWST. Mit MWST?'; } },
+    { m: 'mw', t: function(G){ return 'Offerte Catering: netto ' + chf(G) + ', dazu kommen 8,1' + NB + '% MWST. Preis mit MWST?'; } },
+    { m: 'mw', t: function(G){ return 'Rechnung Werkzeug: netto ' + chf(G) + ' plus 8,1' + NB + '% MWST. Betrag mit MWST?'; } },
+    { m: 'mr', t: function(G){ return 'Kassenzettel Lebensmittel: netto ' + chf(G) + ' plus 2,6' + NB + '% MWST. Betrag?'; } },
+    { m: 'mr', t: function(G){ return 'Buchhandlung: Fachbücher kosten netto ' + chf(G) + '. Plus 2,6' + NB + '% MWST?'; } }
   ];
-  var c = wahl(faelle)(), istRab = c.mode === '-';
+  var v = wahl(VORL);
+  var G = wahl(stufe === 1 ? [40, 50, 60, 80, 100, 120, 150, 200] : stufe === 2 ? [120, 160, 180, 240, 250, 320, 500] : [85, 95, 135, 145, 180, 220, 260, 290, 420]);
+  var pz = v.m === 'mw' ? 8.1 : v.m === 'mr' ? 2.6
+         : v.m === '-' ? wahl(stufe === 1 ? [10, 20, 25, 30, 50] : stufe === 2 ? [15, 20, 25, 30, 40] : [12, 15, 18, 35])
+         : wahl(stufe === 1 ? [10, 20] : stufe === 2 ? [5, 10, 15] : [7, 12, 15]);
+  var c = { s: v.t(G, pz), G: G, p: pz, mode: v.m === '-' ? '-' : '+' }, istRab = c.mode === '-';
   var diffRoh = c.G * c.p / 100;
   var roh = istRab ? c.G - diffRoh : c.G + diffRoh;
   var ant = r5(roh);

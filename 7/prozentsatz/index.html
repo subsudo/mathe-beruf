@@ -42,6 +42,12 @@ function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
 var PROZ = H('<span class="einh">%</span>', '%');
 var BILD = '<a href="balken/">Am Prozentbalken ausprobieren</a>';
 function r3(x){ return Math.round(x * 1000) / 1000; }
+/* Teil P zu einem Ganzen G so wählen, dass der Prozentsatz «schön» ist (Raster in %). Grössere Vorräte (Review 2026-12-07). */
+function teilZu(G, raster){
+  var moegl = [];
+  for (var P = 1; P < G; P++){ var p = P / G * 100; if (Math.abs(p / raster - Math.round(p / raster)) < 1e-9) moegl.push(P); }
+  return wahl(moegl);
+}
 
 function diagnoseProzent(w, P, G, ant){
   var dez = r3(P / G);
@@ -85,12 +91,10 @@ function kopfAufg(stufe){
 
 /* ---------------- 2. Mit Tabelle (Dreisatz G -> 1 -> P) ---------------- */
 function tabAufg(stufe){
-  var paare = stufe === 1
-    ? [[7, 20, 'g', 'Gewicht'], [15, 50, 'm', 'Länge'], [9, 25, 'l', 'Inhalt'], [12, 40, '', 'Anzahl'], [6, 20, 'kg', 'Gewicht']]
-    : stufe === 2
-    ? [[9, 30, '', 'Anzahl'], [14, 40, 'l', 'Inhalt'], [18, 80, 'm', 'Länge'], [36, 80, 'CHF', 'Preis'], [27, 60, 'kg', 'Gewicht']]
-    : [[3, 8, 'kg', 'Gewicht'], [5, 8, 'l', 'Inhalt'], [18, 25, 'm', 'Länge'], [24, 16, '', 'Anzahl']];
-  var c = wahl(paare), P = c[0], G = c[1], e = c[2], lbl = c[3];
+  var EINH = [['g', 'Gewicht'], ['m', 'Länge'], ['l', 'Inhalt'], ['', 'Anzahl'], ['kg', 'Gewicht'], ['CHF', 'Preis']];
+  var G = wahl(stufe === 1 ? [20, 25, 50] : stufe === 2 ? [40, 80, 20, 25] : [8, 16, 40, 80]);
+  var P = teilZu(G, stufe === 3 ? 0.5 : 1);
+  var u = wahl(EINH), e = u[0], lbl = u[1];
   var ant = r3(P / G * 100), e1 = r3(100 / G);
   var pTxt = e === 'CHF' ? chf(P) : f(P) + (e ? '\u00a0' + e : '');
   var gTxt = e === 'CHF' ? chf(G) : f(G) + (e ? '\u00a0' + e : '');
@@ -120,12 +124,12 @@ function tabAufg(stufe){
 
 /* ---------------- 3. Preissenkung % (Rabatt berechnen) ---------------- */
 function senkAufg(stufe){
-  var faelle = stufe === 1
-    ? [[50, 40], [100, 75], [200, 170], [80, 60], [40, 30], [100, 80]]
-    : stufe === 2
-    ? [[40, 32], [80, 48], [60, 45], [120, 102], [200, 160], [150, 120]]
-    : [[160, 136], [240, 204], [80, 70], [120, 105], [200, 175]];
-  var c = wahl(faelle), alt = c[0], neu = c[1], rab = alt - neu;
+  var PROZ_S = stufe === 1 ? [10, 20, 25, 50] : stufe === 2 ? [15, 20, 30, 40, 35] : [12.5, 15, 35, 45, 7.5];
+  var alt, pr, rab, n = 0;
+  do {
+    alt = wahl([40, 50, 60, 80, 100, 120, 150, 160, 200, 240, 250, 300]); pr = wahl(PROZ_S); rab = alt * pr / 100; n++;
+  } while (rab % 1 !== 0 && n < 50);
+  var neu = alt - rab;
   var ant = r3(rab / alt * 100), dez = r3(rab / alt);
   return {
     satz: 'Alter Preis: ' + chf(alt) + ', neuer Preis: ' + chf(neu) + '. Wie viel Prozent Rabatt sind das?',
@@ -148,20 +152,22 @@ function senkAufg(stufe){
 
 /* ---------------- 4. Im Beruf (BERUFE.md) ---------------- */
 function berufAufg(stufe){
-  var faelle = stufe === 1 ? [
-    function(){ return { s: 'Prüfung: Von 25 Lernenden haben 17 bestanden. Wie viel Prozent sind das?', P: 17, G: 25 }; },
-    function(){ return { s: 'Liefereingang: Von 10 Kartons sind 2 eingedrückt. Wie viel Prozent sind beschädigt?', P: 2, G: 10 }; },
-    function(){ return { s: 'Coiffeur: Von 20 Flaschen Shampoo sind 12 angebrochen. Wie viel Prozent?', P: 12, G: 20 }; }
-  ] : stufe === 2 ? [
-    function(){ return { s: 'Pflege: Auf der Station sind 18 von 24 Zimmern bereit. Wie viel Prozent sind bereit?', P: 18, G: 24 }; },
-    function(){ return { s: 'Veloweg: Von 40 Lernenden kommen 12 mit dem Velo. Wie viel Prozent sind das?', P: 12, G: 40 }; },
-    function(){ return { s: 'Schlussverkauf: Schuhe kosten statt CHF\u00a080.– jetzt CHF\u00a060.–. Wie viel Prozent Rabatt?', P: 20, G: 80 }; }
-  ] : [
-    function(){ return { s: 'Metallbau: Ein Stahlprofil kostet statt CHF\u00a0150.– noch CHF\u00a0120.–. Wie viel Prozent Rabatt?', P: 30, G: 150 }; },
-    function(){ return { s: 'Gärtnerei: Von 80 Blumen sind 28 verkauft. Wie viel Prozent sind verkauft?', P: 28, G: 80 }; },
-    function(){ return { s: 'Qualitätskontrolle: Von 200 Werkstücken haben 7 einen Kratzer. Wie viel Prozent?', P: 7, G: 200 }; }
+  /* Vorlagen mit zufälligen Zahlen: P von G, Prozentsatz immer ganz (Stufe 3: auch ,5) */
+  var VORL = [
+    function(G, P){ return 'Prüfung: Von ' + G + ' Lernenden haben ' + P + ' bestanden. Wie viel Prozent sind das?'; },
+    function(G, P){ return 'Liefereingang: Von ' + G + ' Kartons sind ' + P + ' eingedrückt. Wie viel Prozent sind beschädigt?'; },
+    function(G, P){ return 'Coiffeur: Von ' + G + ' Flaschen Shampoo sind ' + P + ' angebrochen. Wie viel Prozent sind das?'; },
+    function(G, P){ return 'Pflege: Auf der Station sind ' + P + ' von ' + G + ' Betten belegt. Wie viel Prozent sind belegt?'; },
+    function(G, P){ return 'Berufsschule: Von ' + G + ' Lernenden kommen ' + P + ' mit dem Velo. Wie viel Prozent sind das?'; },
+    function(G, P){ return 'Gärtnerei: Von ' + G + ' Setzlingen sind ' + P + ' verkauft. Wie viel Prozent sind verkauft?'; },
+    function(G, P){ return 'Qualitätskontrolle: Von ' + G + ' Werkstücken haben ' + P + ' einen Kratzer. Wie viel Prozent sind das?'; },
+    function(G, P){ return 'Lager: Von ' + G + ' Paletten sind ' + P + ' schon verladen. Wie viel Prozent sind verladen?'; },
+    function(G, P){ return 'Schlussverkauf: Schuhe kosten statt ' + chf(G) + ' jetzt ' + chf(G - P) + '. Wie viel Prozent Rabatt sind das?'; }
   ];
-  var c = wahl(faelle)(), ant = r3(c.P / c.G * 100), dez = r3(c.P / c.G);
+  var G = wahl(stufe === 1 ? [10, 20, 25, 50] : stufe === 2 ? [40, 60, 80, 120, 200] : [8, 16, 40, 80, 120, 160, 200]);
+  var P = teilZu(G, stufe === 3 ? 0.5 : stufe === 2 ? 1 : 5);
+  var c = { s: wahl(VORL)(G, P), P: P, G: G };
+  var ant = r3(c.P / c.G * 100), dez = r3(c.P / c.G);
   return {
     satz: c.s,
     frage: ['?', PROZ],

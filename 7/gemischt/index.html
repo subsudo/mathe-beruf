@@ -195,18 +195,27 @@ function rabattAufg(stufe){
 
 /* ---------------- 3. Im Beruf (BERUFE.md gemischt) ---------------- */
 function berufAufg(stufe){
-  var aufgaben = [
-    { typ: 'P', s: 'Logistik: Von 160 Paketen sind 35\u00a0% für Bern bestimmt. Wie viele Pakete gehen nach Bern?', P: 56, G: 160, p: 35, e: 'Pakete' },
-    { typ: 'P', s: 'Gärtnerei: Von 50 Rosen sind 40\u00a0% schon verkauft. Wie viele Rosen sind verkauft?', P: 20, G: 50, p: 40, e: 'Rosen' },
-    { typ: 'P', s: 'Polymechanik: Von 250 Werkstücken sind 8\u00a0% Ausschuss. Wie viele Stücke sind fehlerhaft?', P: 20, G: 250, p: 8, e: 'Stück' },
-    { typ: 'p', s: 'Pflege: Auf der Station sind 18 von 24 Zimmern frisch vorbereitet. Wie viel Prozent sind bereit?', P: 18, G: 24, p: 75, e: '%' },
-    { typ: 'p', s: 'Coiffeur: Im Regal stehen 30 Flaschen Shampoo. 12 sind angebrochen. Wie viel Prozent?', P: 12, G: 30, p: 40, e: '%' },
-    { typ: 'G', s: 'Bau: Auf einer Baustelle sind 60\u00a0m Randsteine gesetzt. Das sind 15\u00a0% der Strecke. Ganze Strecke?', P: 60, G: 400, p: 15, e: 'm' },
-    { typ: 'G', s: 'Gebäudetechnik: 18 Solarmodule sind montiert. Das sind 45\u00a0% der Anlage. Ganze Anlage?', P: 18, G: 40, p: 45, e: 'Module' },
-    { typ: 'G', s: 'Sanitär: 45\u00a0m Rohr sind verlegt. Das sind 30\u00a0% der Leitung. Wie lang ist die ganze Leitung?', P: 45, G: 150, p: 30, e: 'm' }
+  /* Vorlagen mit zufälligen Zahlen, Ergebnis immer ganz (Review 2026-12-07: grösserer Vorrat) */
+  var NB = ' ';
+  var VORL = [
+    { typ: 'P', e: 'Pakete', g: [80, 120, 160, 200, 240], p: [15, 25, 35, 40], t: function(P, G, p){ return 'Logistik: Von ' + G + ' Paketen sind ' + p + NB + '% für Bern bestimmt. Wie viele Pakete gehen nach Bern?'; } },
+    { typ: 'P', e: 'Rosen', g: [40, 50, 60, 80], p: [20, 40, 60, 75], t: function(P, G, p){ return 'Gärtnerei: Von ' + G + ' Rosen sind ' + p + NB + '% schon verkauft. Wie viele Rosen sind verkauft?'; } },
+    { typ: 'P', e: 'Stück', g: [150, 200, 250, 300, 500], p: [2, 4, 6, 8], t: function(P, G, p){ return 'Polymechanik: Von ' + G + ' Werkstücken sind ' + p + NB + '% Ausschuss. Wie viele Stücke sind fehlerhaft?'; } },
+    { typ: 'p', e: '%', g: [20, 24, 25, 40], t: function(P, G){ return 'Pflege: Auf der Station sind ' + P + ' von ' + G + ' Zimmern frisch vorbereitet. Wie viel Prozent sind bereit?'; } },
+    { typ: 'p', e: '%', g: [20, 25, 30, 40, 50], t: function(P, G){ return 'Coiffeur: Im Regal stehen ' + G + ' Flaschen Shampoo. ' + P + ' sind angebrochen. Wie viel Prozent sind das?'; } },
+    { typ: 'G', e: 'm', g: [200, 300, 400, 500, 600], p: [15, 20, 25, 30], t: function(P, G, p){ return 'Bau: Auf einer Baustelle sind ' + P + NB + 'm Randsteine gesetzt. Das sind ' + p + NB + '% der Strecke. Wie lang ist die ganze Strecke?'; } },
+    { typ: 'G', e: 'Module', g: [20, 40, 60, 80], p: [25, 45, 50, 75], t: function(P, G, p){ return 'Gebäudetechnik: ' + P + ' Solarmodule sind montiert. Das sind ' + p + NB + '% der Anlage. Wie viele Module hat die ganze Anlage?'; } },
+    { typ: 'G', e: 'm', g: [50, 100, 150, 200], p: [30, 40, 60], t: function(P, G, p){ return 'Sanitär: ' + P + NB + 'm Rohr sind verlegt. Das sind ' + p + NB + '% der Leitung. Wie lang ist die ganze Leitung?'; } }
   ];
-  var pool = stufe === 1 ? aufgaben.slice(0, 5) : aufgaben;
-  var a = wahl(pool);
+  var pool = stufe === 1 ? VORL.slice(0, 5) : VORL;
+  var v = wahl(pool), G, pz, P, k = 0;
+  do {
+    G = wahl(v.g);
+    if (v.typ === 'p'){ P = 1 + Math.floor(Math.random() * (G - 1)); pz = P * 100 / G; }
+    else { pz = wahl(v.p); P = G * pz / 100; }
+    k++;
+  } while ((P % 1 !== 0 || pz % (v.typ === 'p' && stufe === 1 ? 5 : 1) !== 0) && k < 200);
+  var a = { typ: v.typ, s: v.t(P, G, pz), P: P, G: G, p: pz, e: v.e };
   var ant = a.typ === 'P' ? a.P : a.typ === 'p' ? a.p : a.G;
   var weg = a.typ === 'P'
     ? ['Gesucht: Prozentwert P (Teil).', a.G + ' · ' + f(a.p / 100) + ' = <b>' + ant + '\u00a0' + a.e + '</b>.']
