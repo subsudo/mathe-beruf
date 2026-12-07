@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Potenzen und Wurzeln · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 1 «Ganze Zahlen», Seite 18–20: Quadratzahlen, hoch 3, Quadratwurzeln und Schätzen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<style>
+.kachel{min-height:64px;padding:8px 12px}
+.kachel b{font-size:18px}
+.kachel span{font-size:14px}
+h1{margin-top:10px;font-size:24px}
+.frage{font-size:32px;gap:4px 8px}
+.satz+.frage{font-size:28px}
+.weg svg{max-height:112px;display:block;margin:6px auto 2px;overflow:visible}
+@media (min-height:720px){
+ .satz{font-size:19px}
+ .frage{font-size:36px}
+ .tasten button{min-height:54px}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, fmt = MB.fmt;
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+
+function sqSvg(n){
+  var u = Math.min(18, 96 / Math.max(n, 2)), W = n * u, o = [];
+  for (var row = 0; row < n; row++){
+    for (var col = 0; col < n; col++){
+      o.push('<rect x="' + (col * u).toFixed(1) + '" y="' + (row * u).toFixed(1) + '" width="' + u.toFixed(1) + '" height="' + u.toFixed(1) + '" fill="var(--t)" stroke="var(--a)" stroke-width="1"/>');
+    }
+  }
+  o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + W.toFixed(1) + '" fill="none" stroke="#222" stroke-width="1.5"/>');
+  o.push('<text x="' + (W / 2).toFixed(1) + '" y="' + (W + 15).toFixed(1) + '" text-anchor="middle" font-size="12.5" font-weight="800">' + n + ' · ' + n + ' = ' + (n * n) + '</text>');
+  return '<svg viewBox="-8 -4 ' + (W + 16).toFixed(1) + ' ' + (W + 24).toFixed(1) + '" role="img" aria-label="Quadrat ' + n + ' mal ' + n + '">' + o.join('') + '</svg>';
+}
+
+function genQuadrat(stufe){
+  var n = stufe === 1 ? r(2, 10) : stufe === 2 ? r(6, 15) : r(11, 20);
+  var ans = n * n;
+  return {
+    satz: 'Quadratzahl berechnen:',
+    frage: [H(n + '<sup>2</sup>', n + ' hoch 2'), '=', '?'],
+    antwort: ans, art: 'Quadratzahlen',
+    weg: [n + '² bedeutet <b>' + n + ' · ' + n + '</b> (nicht ' + n + ' · 2!)', n + ' · ' + n + ' = <b>' + ans + '</b>'],
+    bild: n <= 12 ? function(){ return sqSvg(n); } : null,
+    tipp: n + '² heisst ' + n + ' mal sich selbst.',
+    diagnose: function(v){ return v === 2 * n ? 'Falle: ' + n + '² ist ' + n + ' · ' + n + ', nicht ' + n + ' · 2!' : ''; }
+  };
+}
+
+function genHoch3(stufe){
+  if (stufe === 1 || Math.random() < 0.55){
+    var n = stufe === 1 ? r(2, 5) : r(3, 10), ans = n * n * n;
+    return {
+      satz: 'Hoch 3 (Würfelzahl) berechnen:',
+      frage: [H(n + '<sup>3</sup>', n + ' hoch 3'), '=', '?'],
+      antwort: ans, art: 'Hoch 3',
+      weg: [n + '³ bedeutet ' + n + ' · ' + n + ' · ' + n, (n * n) + ' · ' + n + ' = <b>' + fmt(ans) + '</b>'],
+      tipp: 'Drei gleiche Faktoren malnehmen: ' + n + ' · ' + n + ' · ' + n + '.',
+      diagnose: function(v){
+        if (v === 3 * n) return 'Falle: ' + n + '³ ist ' + n + ' · ' + n + ' · ' + n + ', nicht ' + n + ' · 3!';
+        if (v === n * n) return 'Das ist erst ' + n + '². Noch einmal mal ' + n + ' nehmen!';
+        return '';
+      }
+    };
+  }
+  var ops = [
+    function(){ var a = r(2, 5), b = r(2, 5); return { t: a + '² + ' + b + '²', a: a*a + b*b, w: [(a*a) + ' + ' + (b*b) + ' = <b>' + (a*a + b*b) + '</b>'] }; },
+    function(){ var a = r(2, 6), k = r(2, 4); return { t: k + ' · ' + a + '²', a: k*a*a, w: ['Potenz zuerst: ' + a + '² = ' + (a*a), k + ' · ' + (a*a) + ' = <b>' + (k*a*a) + '</b>'] }; },
+    function(){ var a = r(2, 4), b = r(2, 4); return { t: '(' + a + ' + ' + b + ')²', a: (a+b)*(a+b), w: ['Klammer zuerst: ' + (a+b) + '² = <b>' + ((a+b)*(a+b)) + '</b>'] }; }
+  ];
+  var c = wahl(ops)();
+  return {
+    satz: 'Potenzen zuerst, dann Punkt, dann Strich:',
+    frage: [H(c.t, c.t), '=', '?'],
+    antwort: c.a, art: 'Potenz-Rechenregel',
+    weg: c.w,
+    tipp: 'Immer zuerst die Klammer, dann die Potenz, dann Punkt vor Strich.'
+  };
+}
+
+function genWurzel(stufe){
+  var n = stufe === 1 ? r(2, 10) : stufe === 2 ? r(6, 15) : r(11, 20);
+  var sq = n * n;
+  return {
+    satz: 'Quadratwurzel ziehen:',
+    frage: [H('√' + sq, 'Wurzel aus ' + sq), '=', '?'],
+    antwort: n, art: 'Wurzel',
+    weg: ['Welche Zahl mal sich selbst gibt ' + sq + '?', n + ' · ' + n + ' = ' + sq + ' → <b>' + n + '</b>'],
+    bild: n <= 12 ? function(){ return sqSvg(n); } : null,
+    tipp: 'Fragen Sie: ? · ? = ' + sq + '.',
+    diagnose: function(v){ return v === sq / 2 ? 'Nicht durch 2 teilen! Welche Zahl MAL SICH SELBST gibt ' + sq + '?' : ''; }
+  };
+}
+
+function genSchaetzen(stufe){
+  if (stufe > 1 && Math.random() < 0.55){
+    var sch = [[10, 3], [20, 4], [30, 5], [50, 7], [90, 9], [110, 10], [150, 12], [200, 14]];
+    var p = wahl(sch), a = p[0], near = p[1];
+    return {
+      satz: 'Schätzen: Welche <b>ganze Zahl</b> liegt am nächsten bei √' + a + '?',
+      frage: [H('√' + a + ' ≈', 'Wurzel aus ' + a + ' ungefähr'), '?'],
+      antwort: near, art: 'Wurzel schätzen',
+      weg: [near + '² = ' + (near * near) + ' liegt am nächsten bei ' + a, '√' + a + ' ≈ <b>' + near + '</b>'],
+      tipp: 'Vergleichen Sie mit den nächsten Quadratzahlen (' + near + '² = ' + (near * near) + ').'
+    };
+  }
+  if (Math.random() < 0.5){
+    var s = stufe === 1 ? r(4, 8) : r(6, 12), fl = s * s;
+    return {
+      satz: '<b>Gartenbau:</b> Ein quadratischer Pausenplatz hat ' + fl + ' m² Fläche. Wie lang ist eine Seite?',
+      frage: ['Seite:', '?', H('<span>m</span>', 'm')],
+      antwort: s, art: 'Im Beruf',
+      weg: ['√' + fl + ' = <b>' + s + ' m</b> (denn ' + s + ' · ' + s + ' = ' + fl + ')'],
+      tipp: 'Fläche eines Quadrats → Wurzel ziehen!'
+    };
+  }
+  var k = stufe === 1 ? r(2, 4) : r(3, 5), vol = k * k * k;
+  return {
+    satz: '<b>Lager:</b> Kartons stehen als Würfel gestapelt: ' + k + ' lang, ' + k + ' breit und ' + k + ' hoch. Wie viele Kartons sind es?',
+    frage: ['Kartons:', '?'],
+    antwort: vol, art: 'Im Beruf',
+    weg: [k + '³ = ' + k + ' · ' + k + ' · ' + k + ' = <b>' + vol + '</b>'],
+    tipp: k + ' hoch 3 rechnen!'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd1-potenzen',
+  titel: 'Trainer Potenzen und Wurzeln',
+  kopf: '<span>Dossier 1 · Weiter üben · S. 18–20</span><span>Potenzen &amp; Wurzeln</span>',
+  lead: 'Quadratzahlen, hoch 3, Wurzeln und Schätzen im Kopf.',
+  bereiche: [
+    { id: 'q', name: 'Quadratzahlen n²', info: 'bis 20²', gen: genQuadrat },
+    { id: 'h3', name: 'Hoch 3 & Rechnen', info: 'n³ und Punkt vor Strich', gen: genHoch3 },
+    { id: 'w', name: 'Wurzeln √', info: 'hoch 2 rückwärts', gen: genWurzel },
+    { id: 'beruf', name: 'Schätzen & Beruf', info: '√50 ≈ 7, Würfel-Stapel', gen: genSchaetzen }
+  ]
+});
+})();
+</script>
+</body>
+</html>

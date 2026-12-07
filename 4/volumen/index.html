@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Volumen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 4 «Grössen», Seite 16–17: Kubikmeter, Kubikdezimeter, Kubikzentimeter und die Liter-Brücke.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d4, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+var EINH = ['m³', 'dm³', 'cm³'], FAK = [1000, 1000];
+var REGEL = 'Bei Volumen ist jeder Schritt <b>1000</b> (m³ ·1000 dm³ ·1000 cm³). Merkbrücke: <b>1 dm³ = 1 Liter</b>!';
+
+function genRaum(stufe){
+  var paare = stufe === 1 ? [[0,1,[2,3,5,8]], [1,2,[2,4,6]], [1,0,[2000,4000,7000]], [2,1,[3000,5000]]]
+    : stufe === 2 ? [[0,1,[1.5,2.4,0.8]], [1,2,[1.5,0.5,2.8]], [1,0,[1500,2500,600]], [2,1,[1500,250,4500]]]
+    : [[0,1,[0.25,1.08,3.45]], [1,2,[0.35,0.08,1.25]], [1,0,[45,250,80]], [2,1,[75,450,120]]];
+  var p = wahl(paare), von = p[0], bis = p[1], x = wahl(p[2]), mal = bis > von, ans = clean(mal ? x * 1000 : x / 1000);
+  return {
+    frage: [tok(x), wort(EINH[von]), '=', '?', wort(EINH[bis])],
+    antwort: ans, komma: true, art: 'm³ ↔ dm³ ↔ cm³',
+    weg: [
+      'Von <b>' + EINH[von] + '</b> nach <b>' + EINH[bis] + '</b>: ' + (mal ? '· 1000' : ': 1000'),
+      '<span class="zahl">' + fmt(x) + (mal ? ' · 1000 = ' : ' : 1000 = ') + '<b>' + fmt(ans) + ' ' + EINH[bis] + '</b></span>'
+    ],
+    bild: function(){ return D.leisteSvg(EINH, FAK, { von: von, bis: bis }); },
+    regel: REGEL, tipp: 'Volumen = Faktor 1000 pro Schritt (nicht 10 oder 100!).',
+    diagnose: function(v){
+      if (Math.abs(v - clean(mal ? x * 100 : x / 100)) < 1e-9 || Math.abs(v - clean(mal ? x * 10 : x / 10)) < 1e-9) return 'Achtung Falle: Bei Volumen gilt Faktor 1000, nicht 10 oder 100!';
+      if (Math.abs(v - clean(mal ? x / 1000 : x * 1000)) < 1e-9) return 'Falsche Richtung: ' + (mal ? 'mal 1000' : 'durch 1000') + '.';
+      return '';
+    }
+  };
+}
+
+function genLiter(stufe){
+  var bspe = stufe === 1 ? [
+    function(){ var dm = r(3, 18); return { q: [dm, wort('dm³'), '=', '?', wort('l')], a: dm, w: ['1 dm³ ist genau 1 Liter', dm + ' dm³ = <b>' + dm + ' l</b>'], v: 1, z: 1 }; },
+    function(){ var cm = wahl([2000,3000,5000]); return { q: [cm, wort('cm³'), '=', '?', wort('l')], a: cm / 1000, w: ['1000 cm³ = 1 dm³ = 1 l', cm + ' : 1000 = <b>' + (cm / 1000) + ' l</b>'], v: 2, z: 1 }; },
+    function(){ var l = r(2, 8); return { q: [l, wort('l'), '=', '?', wort('cm³')], a: l * 1000, w: [l + ' l = ' + l + ' dm³', l + ' · 1000 = <b>' + (l * 1000) + ' cm³</b>'], v: 1, z: 2 }; }
+  ] : stufe === 2 ? [
+    function(){ var m = wahl([1.5, 2, 3.5]); return { q: [tok(m), wort('m³'), '=', '?', wort('l')], a: clean(m * 1000), w: ['1 m³ = 1000 dm³ = 1000 l', fmt(m) + ' · 1000 = <b>' + fmt(m * 1000) + ' l</b>'], v: 0, z: 1 }; },
+    function(){ var cm = wahl([500, 1500, 2500]); return { q: [cm, wort('cm³'), '=', '?', wort('l')], a: clean(cm / 1000), w: [cm + ' cm³ : 1000 = ' + fmt(cm / 1000) + ' dm³ = <b>' + fmt(cm / 1000) + ' l</b>'], v: 2, z: 1 }; }
+  ] : [
+    function(){ var l = wahl([450, 750, 1250]); return { q: [l, wort('l'), '=', '?', wort('m³')], a: clean(l / 1000), w: [l + ' l = ' + l + ' dm³', l + ' : 1000 = <b>' + fmt(l / 1000) + ' m³</b>'], v: 1, z: 0 }; },
+    function(){ var cm = wahl([250, 750, 80]); return { q: [cm, wort('cm³'), '=', '?', wort('l')], a: clean(cm / 1000), w: ['1000 cm³ = 1 l', cm + ' : 1000 = <b>' + fmt(cm / 1000) + ' l</b>'], v: 2, z: 1 }; }
+  ];
+  var c = wahl(bspe)();
+  return {
+    frage: c.q, antwort: c.a, komma: true, art: 'Liter-Brücke (1 dm³ = 1 l)',
+    weg: c.w, bild: function(){ return D.leisteSvg(EINH, FAK, { von: c.v, bis: c.z, hervor: ['dm³'] }); },
+    regel: REGEL, tipp: 'Merke: 1 dm³ = 1 Liter, 1 m³ = 1000 Liter, 1000 cm³ = 1 Liter.'
+  };
+}
+
+function genGemischt(stufe){
+  var bspe = stufe === 1 ? [[2, 500, 'l'], [1, 300, 'dm³'], [4, 250, 'l']]
+    : [[1.5, 500, 'l'], [2.4, 600, 'dm³'], [0.5, 750, 'l']];
+  var t = wahl(bspe), ans = clean(t[0] * 1000 + t[1]);
+  return {
+    frage: [tok(t[0]), wort('m³'), '+', t[1], wort('l'), '=', '?', wort(t[2])],
+    antwort: ans, komma: true, art: 'Gemischt (m³ + Liter)',
+    weg: [fmt(t[0]) + ' m³ = ' + fmt(t[0] * 1000) + ' dm³ (l)', fmt(t[0] * 1000) + ' + ' + t[1] + ' = <b>' + fmt(ans) + ' ' + t[2] + '</b>'],
+    bild: function(){ return D.leisteSvg(EINH, FAK, { von: 0, bis: 1 }); },
+    regel: REGEL, tipp: 'Zuerst m³ in dm³ (= Liter) umrechnen (· 1000).'
+  };
+}
+
+function genBeruf(stufe){
+  var c = stufe === 1 ? function(){
+    var l = wahl([20, 40, 60]), n = r(2, 5);
+    return { satz: 'Logistik: ' + n + ' Kunststoffboxen fassen je ' + l + ' dm³.', q: ['Total:', '?', wort('l')], a: n * l, v: 1, z: 1, w: ['1 dm³ = 1 l', n + ' · ' + l + ' = <b>' + (n * l) + ' l</b>'] };
+  }() : stufe === 2 ? function(){
+    var m3 = wahl([1.5, 2.4, 3.2]);
+    return { satz: 'Gartenbau · Hochbeet: Ein Beet fasst ' + fmt(m3) + ' m³ Erde.', q: ['In Litern:', '?', wort('l')], a: clean(m3 * 1000), v: 0, z: 1, w: ['1 m³ = 1000 l', fmt(m3) + ' · 1000 = <b>' + fmt(m3 * 1000) + ' l</b>'] };
+  }() : function(){
+    var l = wahl([250, 400, 750]), e = wahl([10, 20, 50]);
+    return { satz: 'Bau · Wasser: Ein Tank hat ' + fmt(l) + ' Liter Wasser. Sie füllen ' + e + ' l nach.', q: ['In m³:', '?', wort('m³')], a: clean((l + e) / 1000), v: 1, z: 0, w: [l + ' + ' + e + ' = ' + (l + e) + ' l (= dm³)', (l + e) + ' : 1000 = <b>' + fmt((l + e) / 1000) + ' m³</b>'] };
+  }();
+  return {
+    satz: c.satz, frage: c.q, antwort: c.a, komma: true, art: 'Im Beruf',
+    weg: c.w, bild: function(){ return D.leisteSvg(EINH, FAK, { von: c.v, bis: c.z }); },
+    regel: REGEL, tipp: '1 dm³ = 1 Liter; 1 m³ = 1000 Liter.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd4-volumen',
+  titel: 'Trainer Volumen',
+  kopf: '<span>Dossier 4 · Weiter üben · S. 16–17</span><span>Volumen</span>',
+  lead: 'm³ · dm³ · cm³ mit Faktor 1000 und der Liter-Brücke.',
+  bereiche: [
+    { id: 'raum', name: 'm³ ↔ dm³ ↔ cm³', info: 'Faktor 1000 pro Schritt', gen: genRaum },
+    { id: 'liter', name: 'Liter-Brücke', info: '1 dm³ = 1 l', gen: genLiter },
+    { id: 'gemischt', name: 'Gemischt (m³ + l)', info: 'erst gleich machen', gen: genGemischt },
+    { id: 'beruf', name: 'Im Beruf', info: 'Boxen, Hochbeet, Tanks', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer kürzen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 2 «Brüche», Seite 8 und 9: Brüche erweitern und so weit wie möglich kürzen, mit Lösungsweg wie im Heft.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d2.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+.frage .fr{font-size:.8em}
+.satz .fr,.weg .fr{font-size:.95em}
+.weg li{font-size:18px}
+.weg a{color:var(--a-dunkel);font-weight:700}
+.weg .k{color:var(--a-dunkel);font-weight:700;font-size:.9em}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var f = MB.fmt, r = MB.zufall, wahl = MB.wahl, ggt = MB.ggt, NB = ' ';
+var BILD = '<a href="erweitern/">Mit Bruchstreifen ansehen</a>';
+
+function fr(z, n){ return MB.fr(z, n); }
+function frx(o, u){ return '<span class="fr"><span class="fz">' + o + '</span><span class="fn">' + u + '</span></span>'; }
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+/* gekürzter echter Bruch mit Nenner aus der Liste */
+function grund(nListe){ var n, z; do { n = wahl(nListe); z = r(1, n - 1); } while (ggt(z, n) !== 1); return [z, n]; }
+var PRIM = [2, 3, 5, 7];
+/* Pizza-Vergleich für den Lösungsweg (nur bis 24 Stücke, sonst zu fein) */
+var PZ_MAX = 24;
+function figur(svg, z, n, rot){ return '<figure>' + svg + '<figcaption' + (rot ? ' class="rot"' : '') + '>' + fr(z, n) + '</figcaption></figure>'; }
+function pizzaBild(a, b, satz){
+  /* a links (Aufgabe), b rechts (Ergebnis, mit feinen Schnitten); gibt bild(w) für MB.Trainer zurück */
+  return function(w){
+    var soll = a.z / a.n, mitW = w && !w.g && w.n > 0 && w.n <= PZ_MAX && w.wert > 0 && w.wert <= 1 && Math.abs(w.wert - soll) > 1e-9;
+    var h = '<div class="pzreihe' + (mitW ? ' drei' : '') + '">' + figur(MB.pizza(a.z, a.n, { grob: a.n }), a.z, a.n) + '<span class="gl">=</span>'
+      + figur(MB.pizza(b.z, b.n, { grob: b.grob, fein: b.fein, art: b.art }), b.z, b.n);
+    if (mitW) h += '<span class="gl">≠</span>' + figur(MB.pizza(w.z, w.n, { grob: w.n, rot: true }), w.z, w.n, true);
+    h += '</div><p class="pzsatz">' + (mitW ? '<span class="rot">Ihre Antwort</span> ist ' + (w.wert > soll ? 'mehr' : 'weniger') + ' Pizza.' : satz) + '</p>';
+    return h;
+  };
+}
+/* Kürzen-Kette wie im Heft: 12/18 → (: 2) 6/9 → (: 3) 2/3 */
+function kette(z, n){
+  var teile = [fr(z, n)], schritte = [], g;
+  while ((g = ggt(z, n)) > 1){
+    var p = g % 10 === 0 ? 10 : PRIM.filter(function(q){ return g % q === 0; })[0];
+    z /= p; n /= p; schritte.push(p);
+    teile.push('<span class="k">→ : ' + p + ' →</span> ' + fr(z, n));
+  }
+  return { html: teile.join(' '), schritte: schritte, z: z, n: n };
+}
+
+/* ---------------- Erweitern ---------------- */
+function erweitern(stufe){
+  var g, k, N, zielZaehler = stufe === 3 && Math.random() < .45;
+  do {
+    g = grund(stufe === 1 ? [2, 3, 4, 5, 10] : [2, 3, 4, 5, 6, 8, 10, 12]);
+    k = stufe === 1 ? wahl([2, 3, 5, 10]) : r(2, 10);
+    N = g[1] * k;
+  } while (N > (stufe === 1 ? 30 : 60) || N < 6);
+  var z = g[0], n = g[1], Z = z * k;
+  var auf = zielZaehler ? 'Erweitern Sie so, dass der <b>Zähler ' + Z + '</b> ist.'
+    : 'Erweitern Sie auf den <b>Nenner ' + N + '</b>' + (MB.nennerWort(N, 2) && N !== 2 ? ' (' + MB.nennerWort(N, 2) + ')' : '') + '.';
+  return { satz: auf, frage: [H(fr(z, n)), '=', '?'], antwort: { z: Z, n: N }, genau: true, art: 'Erweitern',
+    genauHinweis: zielZaehler ? 'Der Wert stimmt. Der Zähler soll aber ' + Z + ' sein.' : null,
+    weg: [(zielZaehler ? 'Oben mal ' + k + ', also unten auch' : 'Unten mal ' + k + ', also oben auch') + ' mal ' + k + ':', fr(z, n) + ' = ' + frx(z + ' · ' + k, n + ' · ' + k) + ' = <b>' + fr(Z, N) + '</b>'],
+    regel: N <= PZ_MAX ? BILD : 'Zähler und Nenner mit der gleichen Zahl malnehmen. Die Teile werden feiner, der Wert bleibt. ' + BILD,
+    bild: N <= PZ_MAX ? pizzaBild({ z: z, n: n }, { z: Z, n: N, grob: n, fein: N, art: 'ein' }, 'Mehr Stücke, gleich viel Pizza.') : null,
+    tipp: zielZaehler ? 'Wie oft passt ' + z + ' in ' + Z + '? So oft auch den Nenner nehmen.' : 'Von ' + n + ' bis ' + N + ' ist mal wie viel?',
+    diagnose: function(w){
+      if (!zielZaehler && w.n === N && w.z === z + N - n) return 'Nicht plus: Zähler und Nenner mit der gleichen Zahl malnehmen.';
+      if (zielZaehler && w.z === Z && w.n === n + Z - z) return 'Nicht plus: Zähler und Nenner mit der gleichen Zahl malnehmen.';
+      return ''; } };
+}
+
+/* ---------------- Kürzen ---------------- */
+function kuerzen(stufe){
+  var g, k;
+  if (stufe === 1){ g = grund([2, 3, 4, 5, 6, 7, 8, 9, 10]); k = wahl([2, 5, 10]); }
+  else if (stufe === 2){ do { g = grund([2, 3, 4, 5, 6, 7, 8, 9, 10, 12]); k = wahl([4, 6, 8, 9, 12, 15]); } while (g[1] * k > 72); }
+  else { do { g = grund([3, 4, 5, 6, 7, 8, 9, 10, 12]); k = wahl([6, 8, 9, 12, 14, 15, 16, 18, 20]); } while (g[1] * k > 120 || g[1] * k < 30); }
+  var z = g[0] * k, n = g[1] * k, K = kette(z, n);
+  var weg = [K.html];
+  if (K.schritte.length > 1) weg.push('Zuerst durch ' + K.schritte.slice(0, -1).join(', dann durch ') + ', dann durch ' + K.schritte[K.schritte.length - 1] + '. Oder direkt durch ' + k + '.');
+  weg.push('So weit wie möglich gekürzt: <b>' + fr(g[0], g[1]) + '</b>');
+  return { frage: [H(fr(z, n)), '=', '?'], antwort: { z: g[0], n: g[1] }, art: 'Kürzen',
+    bild: n <= PZ_MAX ? pizzaBild({ z: z, n: n }, { z: g[0], n: g[1], grob: g[1], fein: n, art: 'aus' }, 'Weniger Stücke, gleich viel Pizza.') : null,
+    weg: weg,
+    regel: n <= PZ_MAX ? BILD : 'Zähler und Nenner durch die gleiche Zahl teilen. Kürzen, bis keine Zahl mehr in beide passt. Probieren Sie 2, 3, 5 und 10. ' + BILD,
+    tipp: 'Probieren Sie 2, 3, 5 und 10: Welche Zahl passt in ' + z + ' und in ' + n + '?',
+    diagnose: function(w){
+      if (w.n === n && w.z !== z || w.z === z && w.n !== n) return 'Zähler und Nenner durch die gleiche Zahl teilen.';
+      return 'Der Wert hat sich verändert. Zähler und Nenner durch die gleiche Zahl teilen.'; } };
+}
+
+/* ---------------- Bruchteil aus einem Satz ---------------- */
+var SATZ = {
+  1: [
+    { t: 24, s: function(a, t){ return a + ' von ' + t + ' Paletten sind schon im Lastwagen.'; }, q: 'Welcher Bruchteil ist verladen?' },
+    { t: 20, s: function(a, t){ return a + ' von ' + t + ' Lernenden kommen mit dem Velo.'; }, q: 'Welcher Bruchteil kommt mit dem Velo?' },
+    { t: 12, s: function(a, t){ return 'Von ' + t + ' Eiern sind ' + a + ' zerbrochen.'; }, q: 'Welcher Bruchteil ist zerbrochen?' },
+    { t: 16, s: function(a, t){ return 'Das Regal hat ' + t + ' Fächer. ' + a + ' Fächer sind voll.'; }, q: 'Welcher Bruchteil ist voll?' }
+  ],
+  2: [
+    { t: 60, s: function(a, t){ return 'Sie haben ' + a + ' von ' + t + ' Punkten.'; }, q: 'Welcher Bruchteil der Punkte ist das?' },
+    { t: 30, s: function(a, t){ return 'Die Wände haben ' + t + ' m². ' + a + ' m² sind gestrichen.'; }, q: 'Welcher Bruchteil ist gestrichen?' },
+    { t: 40, s: function(a, t){ return 'Im Lager sind ' + t + ' Kisten. ' + a + ' davon sind schon ausgeliefert.'; }, q: 'Welcher Bruchteil ist ausgeliefert?' },
+    { t: 36, s: function(a, t){ return 'Die Klasse hat ' + t + ' Lektionen pro Woche. ' + a + ' davon sind Mathematik und Deutsch.'; }, q: 'Welcher Bruchteil ist das?' }
+  ],
+  3: [
+    { t: 60, s: function(a){ return 'Die Pause dauert ' + a + ' Minuten.'; }, q: 'Welcher Bruchteil einer Stunde ist das?' },
+    { t: 400, s: function(a, t){ return 'In der Klassenkasse sind CHF ' + t + '.–. Davon sind CHF ' + a + '.– für Getränke.'; }, q: 'Welcher Bruchteil ist für Getränke?' },
+    { t: 1000, s: function(a){ return 'Im Rezept stehen ' + a + ' g Mehl. Die Packung hat 1 kg = 1000 g.'; }, q: 'Welcher Bruchteil der Packung ist das?' },
+    { t: 120, s: function(a, t){ return 'Die Lieferung hat ' + t + ' Kartons. ' + a + ' sind schon ausgepackt.'; }, q: 'Welcher Bruchteil ist ausgepackt?' }
+  ]
+};
+function bruchteil(stufe){
+  var v, a, g;
+  do { v = wahl(SATZ[stufe]); a = stufe === 3 && v.t >= 400 ? r(1, v.t / 50 - 1) * 50 : r(1, v.t - 1); g = ggt(a, v.t); } while (g === 1 || (stufe === 3 && v.t === 60 && a % 5));
+  var t = v.t, K = kette(a, t);
+  return { satz: v.s(a, t) + ' <b>' + v.q + '</b> Kürzen Sie.', frage: ['?'], antwort: { z: K.z, n: K.n }, art: 'Bruchteil aus einem Satz',
+    weg: ['Der Teil kommt oben, das Ganze unten. Dann kürzen:', K.html, 'So weit wie möglich gekürzt: <b>' + fr(K.z, K.n) + '</b>'],
+    regel: 'Teil oben, Ganzes unten. Dann so weit wie möglich kürzen.',
+    tipp: 'Schreiben Sie zuerst ' + a + ' von ' + t + ' als Bruch. Dann kürzen.',
+    diagnose: function(w){
+      if (w.wert * t === t - a) return 'Das ist der andere Teil. Gesucht: ' + a + ' von ' + t + '.';
+      if (w.wert > 1) return 'Der Teil kommt oben, das Ganze unten.';
+      return ''; } };
+}
+
+MB.Trainer({
+  schluessel: 'd2-kuerzen',
+  kopf: '<span>Dossier 2 · Brüche</span><span>Üben · S. 8–9</span>',
+  titel: 'Trainer kürzen',
+  lead: 'Immer 10 Aufgaben, jede mit Lösungsweg. Resultate so weit wie möglich kürzen.',
+  bereiche: [
+    { id: 'erweitern', name: 'Erweitern', info: fr(2, 3) + ' = ' + fr(8, 12), gen: erweitern },
+    { id: 'kuerzen', name: 'Kürzen', info: fr(12, 18) + ' = ' + fr(2, 3), gen: kuerzen },
+    { id: 'satz', name: 'Bruchteil aus einem Satz', info: '18 von 24 Paletten', gen: bruchteil, breit: true }
+  ]
+});
+})();
+</script>
+</body>
+</html>

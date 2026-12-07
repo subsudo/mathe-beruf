@@ -1,0 +1,311 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Quadrat und Würfel bauen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 1 «Ganze Zahlen», Seite 18: hoch 2 als Quadrat aus Plättchen, hoch 3 als Würfel aus Würfelchen selbst bauen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../kopfrechnen/rechenstrich.css">
+<style>
+/* Quadrat und Würfel: Bausteine wie Rechenstrich (rechenstrich.css), dazu Potenz und Seitenlänge */
+.pot{font:800 40px/1 var(--ti)}
+.pot sup{font-size:.55em;vertical-align:.75em;line-height:0;color:var(--a-dunkel)}
+.seite{display:flex;justify-content:center;align-items:center;gap:10px;margin:6px 0 0;font-size:15px;color:var(--k60)}
+.seite .wert{font:800 24px var(--ti);color:var(--k);min-width:1.6em;text-align:center;font-variant-numeric:tabular-nums}
+.seite button{width:48px;height:48px;border:2px solid var(--a);border-radius:10px;background:var(--t);font:800 26px/1 var(--ti);color:var(--a-dunkel);cursor:pointer;padding:0}
+.seite button:disabled{opacity:.35;cursor:default}
+.regel.hinweis{color:var(--a-dunkel);font-weight:700}
+.regel.falle{color:var(--falsch);font-weight:700}
+.stage svg{cursor:pointer}
+.stage.fertig svg{cursor:default}
+</style>
+</head>
+<body>
+<main class="wrap rs">
+ <div class="run"><span>Quadrat und Würfel</span><span>Ausprobieren · S. 18</span></div>
+
+ <section class="karte" aria-label="Aufgabe">
+  <div class="gl" id="gl"></div>
+  <div class="kopf" id="kopf"></div>
+  <div class="seite"><span>Seitenlänge</span>
+   <button type="button" id="minus" aria-label="Seitenlänge kleiner">−</button>
+   <span class="wert" id="wert" aria-live="polite"></span>
+   <button type="button" id="plus" aria-label="Seitenlänge grösser">+</button>
+  </div>
+ </section>
+
+ <div class="seg wege" role="group" aria-label="Form" id="wege">
+  <button type="button" data-weg="quadrat" aria-pressed="true">Quadrat (hoch 2)</button>
+  <button type="button" data-weg="wuerfel" aria-pressed="false">Würfel (hoch 3)</button>
+ </div>
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="stage"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim gross" id="weiter">Weiter</button>
+   <button type="button" class="btn hidden" id="falle">Warum nicht 3 · 2?</button>
+   <button type="button" class="btn" id="alle">Alle</button>
+   <button type="button" class="btn" id="nochmals">Nochmals</button>
+  </div>
+ </div>
+
+ <ol class="schritte" id="schritte" aria-live="polite"></ol>
+ <p class="resultat hidden" id="resultat" aria-live="polite"></p>
+
+ <!-- Link «Weiterüben: Trainer Potenzen und Wurzeln» (../) folgt, sobald der Trainer gebaut ist -->
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+
+<script src="../../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var fmt = MB.fmt;
+var ROT = '#b3261e', AKZENT = '#c8553d';
+var $ = function(id){ return document.getElementById(id); };
+var stage = $('stage');
+var DUR = MB.reduziert ? 0 : 1, TEMPO = 1;
+var MAX = { quadrat: 15, wuerfel: 10 };
+
+var st = { weg: 'quadrat', n: 3, phase: 0, busy: false, falle: false };
+function start(){ return st.weg === 'wuerfel' ? 1 : 0; }   // Würfel: die Bodenschicht liegt schon
+function fertig(){ return st.phase >= st.n; }
+function wert(){ return st.weg === 'quadrat' ? st.n * st.n : st.n * st.n * st.n; }
+function hoch(){ return st.weg === 'quadrat' ? 2 : 3; }
+function falleMoeglich(){ return st.weg === 'quadrat' ? st.n >= 3 : st.n >= 2; }
+
+/* ---------- Zeichnen ---------- */
+var H = 240, geo = {};
+function masse(){
+  var W = Math.max(300, Math.round(stage.clientWidth)), n = st.n;
+  geo.W = W;
+  if (st.weg === 'quadrat'){
+    var c = Math.min(40, 196 / n), s = c * n;
+    geo.c = c; geo.x0 = (W - s) / 2 + 8; geo.y0 = 30 + (196 - s) / 2;
+  } else {
+    var u = Math.min(30, 196 / (2 * n), (W - 60) / (1.732 * n));
+    geo.u = u; geo.a = .866 * u; geo.b = .5 * u;
+    geo.ox = W / 2; geo.oy = 122;   // Ecke (0,0,0); der Würfel reicht von oy − n·u bis oy + n·u
+  }
+}
+function txt(x, y, s, size, weight, fill, extra){ return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" font-size="' + size + '" font-weight="' + weight + '" fill="' + (fill || '#111') + '"' + (extra || '') + '>' + s + '</text>'; }
+function line(x1, y1, x2, y2, c, sw, extra){ return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + c + '" stroke-width="' + sw + '"' + (extra || '') + '/>'; }
+
+function zeichne(){
+  masse();
+  var o = ['<svg viewBox="0 0 ' + geo.W + ' ' + H + '" width="' + geo.W + '" height="' + H + '" role="img">'];
+  o.push(st.weg === 'quadrat' ? bildQuadrat() : bildWuerfel());
+  o.push('</svg>');
+  stage.innerHTML = o.join('');
+  stage.firstChild.setAttribute('aria-label', st.weg === 'quadrat'
+    ? 'Quadrat ' + st.n + ' mal ' + st.n + ', ' + st.phase + ' Reihen gelegt, ' + (st.phase * st.n) + ' Plättchen.'
+    : 'Würfel ' + st.n + ' mal ' + st.n + ' mal ' + st.n + ', ' + st.phase + ' Schichten, ' + (st.phase * st.n * st.n) + ' Würfelchen.');
+  stage.classList.toggle('fertig', fertig());
+}
+function plaettchen(x, y, c, extra){
+  var g = c > 8 ? 1.2 : .6;
+  return '<rect x="' + (x + g).toFixed(1) + '" y="' + (y + g).toFixed(1) + '" width="' + (c - 2 * g).toFixed(1) + '" height="' + (c - 2 * g).toFixed(1) + '" rx="' + Math.min(4, c * .12).toFixed(1) + '" fill="#f2c9bb" stroke="' + AKZENT + '" stroke-width="' + (c > 12 ? 1.2 : .7) + '"' + (extra || '') + '/>';
+}
+function bildQuadrat(){
+  var n = st.n, c = geo.c, x0 = geo.x0, y0 = geo.y0, s = c * n, o = [], i, j;
+  // Ziel: leeres Quadrat mit feinem Raster
+  o.push('<rect x="' + x0.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + s.toFixed(1) + '" fill="#fff" stroke="#bbb" stroke-width="1.2" stroke-dasharray="4 3"/>');
+  if (c >= 6) for (i = 1; i < n; i++){ o.push(line(x0 + i * c, y0, x0 + i * c, y0 + s, '#e2e2e2', .8), line(x0, y0 + i * c, x0 + s, y0 + i * c, '#e2e2e2', .8)); }
+  for (j = 0; j < st.phase; j++) for (i = 0; i < n; i++) o.push(plaettchen(x0 + i * c, y0 + j * c, c));
+  o.push('<g id="neu"></g>');
+  o.push(txt(x0 + s / 2, y0 - 10, fmt(n), 18, 800));
+  o.push(txt(x0 - 14, y0 + s / 2 + 6, fmt(n), 18, 800));
+  if (st.falle){
+    // Falle: 3 · 2 = 6 Plättchen als rotes Rechteck
+    o.push('<rect x="' + x0.toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + s.toFixed(1) + '" height="' + (2 * c).toFixed(1) + '" fill="' + ROT + '" fill-opacity=".16" stroke="' + ROT + '" stroke-width="2.6" stroke-dasharray="6 4"/>');
+    o.push(txt(x0 + s + 6 + 22, y0 + c + 6, fmt(n) + ' · 2', 15, 800, ROT));
+    o.push(txt(x0 + s + 6 + 22, y0 + c + 24, '= ' + fmt(2 * n), 15, 800, ROT));
+  }
+  return o.join('');
+}
+/* Würfel schräg von vorne, wie im Heft: x nach rechts unten, y nach links unten, z nach oben */
+function P(x, y, z){ return [geo.ox + (x - y) * geo.a, geo.oy + (x + y) * geo.b - z * geo.u]; }
+function pts(l, dy){ return l.map(function(q){ var p = P(q[0], q[1], q[2]); return p[0].toFixed(1) + ',' + (p[1] + (dy || 0)).toFixed(1); }).join(' '); }
+function schicht(z, extra, dy){
+  // eine Schicht n × n × 1 von z bis z+1
+  var n = st.n, o = [], i, d = dy || 0, z1 = z + 1, fein = geo.u >= 6;
+  var poly = function(l, f){ return '<polygon points="' + pts(l, d) + '" fill="' + f + '" stroke="#333" stroke-width=".9" stroke-linejoin="round"/>'; };
+  var ln = function(a, b){ var p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]); return line(p[0], p[1] + d, q[0], q[1] + d, '#777', .6); };
+  o.push(poly([[0, 0, z1], [n, 0, z1], [n, n, z1], [0, n, z1]], '#ebebeb'));
+  o.push(poly([[n, 0, z], [n, n, z], [n, n, z1], [n, 0, z1]], '#bdbdbd'));
+  o.push(poly([[0, n, z], [n, n, z], [n, n, z1], [0, n, z1]], '#d6d6d6'));
+  if (fein) for (i = 1; i < n; i++){
+    o.push(ln([i, 0, z1], [i, n, z1]), ln([0, i, z1], [n, i, z1]), ln([n, i, z], [n, i, z1]), ln([i, n, z], [i, n, z1]));
+  }
+  return '<g' + (extra || '') + '>' + o.join('') + '</g>';
+}
+function bildWuerfel(){
+  var n = st.n, o = [], z;
+  // Umriss des ganzen Würfels gestrichelt: so gross wird er
+  var L = function(a, b){ var p = P(a[0], a[1], a[2]), q = P(b[0], b[1], b[2]); return line(p[0], p[1], q[0], q[1], '#bbb', 1.2, ' stroke-dasharray="4 3"'); };
+  o.push(L([0, 0, n], [n, 0, n]), L([n, 0, n], [n, n, n]), L([n, n, n], [0, n, n]), L([0, n, n], [0, 0, n]), L([n, 0, 0], [n, 0, n]), L([n, n, 0], [n, n, n]), L([0, n, 0], [0, n, n]));
+  for (z = 0; z < st.phase; z++) o.push(schicht(z));
+  o.push('<g id="neu"></g>');
+  var vorne = P(n, n, 0), rechts = P(n, 0, 0), links = P(0, n, 0);
+  o.push(txt((vorne[0] + rechts[0]) / 2 + 12, (vorne[1] + rechts[1]) / 2 + 16, fmt(n), 17, 800));
+  o.push(txt((vorne[0] + links[0]) / 2 - 12, (vorne[1] + links[1]) / 2 + 16, fmt(n), 17, 800));
+  var oben = P(n, 0, n);
+  o.push(txt(rechts[0] + 14, (rechts[1] + oben[1]) / 2 + 6, fmt(n), 17, 800));
+  if (st.falle){
+    // Falle: 3 · 3 = 9 ist nur die Bodenschicht
+    var l = [[n, 0, 1], [n, 0, 0], [n, n, 0], [0, n, 0], [0, n, 1], [n, n, 1]];   // sichtbare Vorderseiten der Bodenschicht
+    o.push('<polygon points="' + pts(l) + '" fill="' + ROT + '" fill-opacity=".18" stroke="' + ROT + '" stroke-width="2.6" stroke-dasharray="6 4" stroke-linejoin="round"/>');
+    var t = P(0, n, .5), lab = fmt(n) + ' · ' + fmt(n) + ' = ' + fmt(n * n), breit = lab.length * 8.2;
+    // neben der Schicht, sonst oben links (grosser Würfel)
+    if (t[0] - 8 - breit >= 4) o.push('<text x="' + (t[0] - 8).toFixed(1) + '" y="' + (t[1] + 5).toFixed(1) + '" text-anchor="end" font-size="15" font-weight="800" fill="' + ROT + '">' + lab + '</text>');
+    else o.push('<text x="8" y="20" font-size="15" font-weight="800" fill="' + ROT + '">Rot: ' + lab + '</text>');
+  }
+  return o.join('');
+}
+
+/* ---------- Animation (rAF mit Sicherung, falls die Seite im Hintergrund läuft) ---------- */
+function tween(ms, fn){
+  ms = ms * DUR * TEMPO;
+  return new Promise(function(fertig){
+    if (!ms){ fn(1); fertig(); return; }
+    var t0 = null, ende = false;
+    function fin(){ if (ende) return; ende = true; fn(1); fertig(); }
+    setTimeout(fin, ms + 250);
+    function f(ts){
+      if (ende) return;
+      if (t0 === null) t0 = ts;
+      var t = Math.min(1, (ts - t0) / ms);
+      if (t < 1){ fn(t); requestAnimationFrame(f); } else fin();
+    }
+    requestAnimationFrame(f);
+  });
+}
+function ease(t){ return 1 - Math.pow(1 - t, 3); }
+
+function reihe(j){
+  // Reihe j: n Plättchen fallen nacheinander von oben an ihren Platz
+  var n = st.n, c = geo.c, g = $('neu'), D = 360, V = Math.min(60, 480 / n), T = D + (n - 1) * V, h = [];
+  for (var i = 0; i < n; i++) h.push(plaettchen(geo.x0 + i * c, geo.y0 + j * c, c, ' id="t' + i + '" opacity="0"'));
+  g.innerHTML = h.join('');
+  var hoehe = geo.y0 + j * c + c;
+  return tween(T, function(t){
+    for (var i = 0; i < n; i++){
+      var u = Math.max(0, Math.min(1, (t * T - i * V) / D)), el = $('t' + i);
+      el.setAttribute('opacity', Math.min(1, u * 3).toFixed(2));
+      el.setAttribute('transform', 'translate(0,' + (-(1 - ease(u)) * Math.min(80, hoehe)).toFixed(1) + ')');
+    }
+  });
+}
+function schichtFallen(z){
+  var g = $('neu');
+  g.innerHTML = schicht(z, ' id="sch" opacity="0"');
+  var el = $('sch');
+  return tween(520, function(t){
+    el.setAttribute('opacity', Math.min(1, t * 2.5).toFixed(2));
+    el.setAttribute('transform', 'translate(0,' + (-(1 - ease(t)) * 60).toFixed(1) + ')');
+  });
+}
+
+/* ---------- Texte ---------- */
+function texte(){
+  var ok = fertig(), n = st.n, ph = st.phase, k = hoch(), w = wert(), q = n * n;
+  $('gl').innerHTML = '<span class="pot">' + fmt(n) + '<sup>' + k + '</sup></span><span class="op">=</span>' + (ok ? '<span class="erg">' + fmt(w) + '</span>' : '<span class="erg offen">?</span>');
+  $('wert').textContent = fmt(n);
+  $('minus').disabled = st.busy || n <= 1;
+  $('plus').disabled = st.busy || n >= MAX[st.weg];
+  var kopf = '';
+  if (st.weg === 'quadrat'){ if (ph) kopf = ph + (ph === 1 ? ' Reihe' : ' Reihen') + ' zu ' + fmt(n) + ' = ' + fmt(ph * n); }
+  else kopf = ph + (ph === 1 ? ' Schicht' : ' Schichten') + ' zu ' + fmt(q) + ' = ' + fmt(ph * q);
+  $('kopf').textContent = kopf;
+
+  var rg = $('regel'), cls = '';
+  var regel = st.weg === 'quadrat'
+    ? fmt(n) + (n === 1 ? ' Reihe' : ' Reihen') + ' mit je ' + fmt(n) + (n === 1 ? ' Plättchen.' : ' Plättchen.')
+    : fmt(n) + (n === 1 ? ' Schicht' : ' Schichten') + ' mit je ' + fmt(q) + ' Würfelchen (' + fmt(n) + ' · ' + fmt(n) + ').';
+  if (ok){
+    if (st.falle){
+      cls = 'falle';
+      regel = st.weg === 'quadrat'
+        ? fmt(n) + ' · 2 = ' + fmt(2 * n) + ' Plättchen: kein Quadrat. Hoch 2 heisst: ' + fmt(n) + ' mal sich selbst.'
+        : fmt(n) + ' · ' + fmt(n) + ' = ' + fmt(q) + ' ist nur eine Schicht. Hoch 3 heisst: ' + fmt(n) + ' · ' + fmt(n) + ' · ' + fmt(n) + ' = ' + fmt(w) + '.';
+    } else if (n === 10){ cls = 'hinweis'; regel = '10<sup>' + k + '</sup> = ' + fmt(w) + ': Die Hochzahl zählt die Nullen.'; }
+    else if (n === 1){ cls = 'hinweis'; regel = st.weg === 'quadrat' ? '1² = 1: ein einziges Plättchen.' : '1³ = 1: ein einziges Würfelchen.'; }
+  }
+  rg.innerHTML = regel;
+  rg.className = 'regel' + (cls ? ' ' + cls : '');
+
+  var li = [];
+  if (ok){
+    if (st.weg === 'quadrat'){
+      li.push(fmt(n) + '² = ' + fmt(n) + ' · ' + fmt(n) + ' = <b>' + fmt(w) + '</b>');
+      li.push('Fläche: ' + fmt(n) + ' m · ' + fmt(n) + ' m = ' + fmt(w) + ' m²');
+    } else {
+      li.push(fmt(n) + '³ = ' + fmt(n) + ' · ' + fmt(n) + ' · ' + fmt(n) + ' = <b>' + fmt(w) + '</b>');
+      li.push('Volumen: ' + fmt(n) + ' m · ' + fmt(n) + ' m · ' + fmt(n) + ' m = ' + fmt(w) + ' m³');
+    }
+  }
+  $('schritte').innerHTML = li.map(function(s, i){ return '<li data-n="' + (i + 1) + '">' + s + '</li>'; }).join('');
+  var re = $('resultat');
+  if (ok){ re.innerHTML = fmt(n) + '<sup>' + k + '</sup> = <b>' + fmt(w) + '</b>'; re.classList.remove('hidden'); } else re.classList.add('hidden');
+
+  var b = $('weiter');
+  b.textContent = st.weg === 'quadrat' ? (ph === 0 ? 'Erste Reihe legen' : 'Nächste Reihe') : 'Nächste Schicht';
+  b.disabled = st.busy; b.classList.toggle('hidden', ok);
+  $('alle').classList.toggle('hidden', ok || st.n - ph < 2);
+  $('alle').disabled = st.busy;
+  var f = $('falle');
+  f.classList.toggle('hidden', !ok || !falleMoeglich());
+  f.textContent = st.falle ? 'Falle ausblenden' : (st.weg === 'quadrat' ? 'Warum nicht ' + fmt(n) + ' · 2?' : 'Warum nicht ' + fmt(n) + ' · ' + fmt(n) + '?');
+  $('nochmals').classList.toggle('prim', ok && !falleMoeglich());
+  $('nochmals').disabled = st.busy;
+  document.querySelectorAll('#wege button').forEach(function(x){ x.disabled = st.busy; x.setAttribute('aria-pressed', x.dataset.weg === st.weg); });
+}
+
+/* ---------- Ablauf ---------- */
+function neu(){ st.phase = start(); st.busy = false; st.falle = false; TEMPO = 1; zeichne(); texte(); }
+function weiter(){
+  if (st.busy || fertig()) return Promise.resolve();
+  st.busy = true;
+  var p = st.weg === 'quadrat' ? reihe(st.phase) : schichtFallen(st.phase);
+  texte();
+  return p.then(function(){ st.phase++; st.busy = false; zeichne(); texte(); });
+}
+function alle(){
+  if (st.busy || fertig()) return;
+  TEMPO = st.n > 8 ? .4 : st.n > 4 ? .6 : .85;
+  (function schritt(){
+    if (fertig()){ TEMPO = 1; return; }
+    weiter().then(function(){ setTimeout(schritt, 60 * DUR * TEMPO); });
+  })();
+}
+function setzeN(n){
+  if (st.busy) return;
+  st.n = Math.max(1, Math.min(MAX[st.weg], n)); neu();
+}
+$('minus').addEventListener('click', function(){ setzeN(st.n - 1); });
+$('plus').addEventListener('click', function(){ setzeN(st.n + 1); });
+$('wege').addEventListener('click', function(e){
+  var b = e.target.closest('[data-weg]'); if (!b || st.busy || b.dataset.weg === st.weg) return;
+  st.weg = b.dataset.weg; st.n = Math.min(st.n, MAX[st.weg]); neu();   // Seitenlänge bleibt, Würfel höchstens 10
+});
+$('weiter').addEventListener('click', weiter);
+$('alle').addEventListener('click', alle);
+$('falle').addEventListener('click', function(){ if (st.busy) return; st.falle = !st.falle; zeichne(); texte(); });
+$('nochmals').addEventListener('click', function(){ if (!st.busy) neu(); });
+stage.addEventListener('click', function(){ if (!st.busy && !fertig()) weiter(); });
+
+var rt;
+window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ if (!st.busy) zeichne(); }, 120); });
+
+// Für Tests: Zustand lesbar, Animation abschaltbar
+window.QW = { st: st, weiter: weiter, neu: neu, setzeN: setzeN, fertig: fertig, schnell: function(){ DUR = 0; } };
+
+neu();
+})();
+</script>
+</body>
+</html>

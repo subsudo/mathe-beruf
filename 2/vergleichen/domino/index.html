@@ -1,0 +1,253 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Bruch-Domino · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 2 «Brüche», Seite 11: Gleichwertige Brüche und Pizzabilder zur geschlossenen Kette legen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.stufe-bar{margin-top:6px}
+.stufe-bar button{min-height:44px;font-size:14.5px;padding:4px 6px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 6px;padding:7px 10px;background:var(--t);border-radius:var(--r);font:600 14px/1.2 var(--ti);font-variant-numeric:tabular-nums;color:var(--k80)}
+.status b{color:var(--a-dunkel);font-weight:800}
+.dom-box{padding:8px 10px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;margin-bottom:6px}
+.dom-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--k60)}
+.start-pill{display:inline-flex;align-items:center;gap:5px;padding:2px 8px;border-radius:99px;background:var(--t);color:var(--a-dunkel);font:700 12.5px var(--ti)}
+.kette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.kette-chip{padding:3px 7px;border-radius:6px;background:var(--t);border:1px solid var(--k20);font:700 12.5px/1.1 var(--ti);color:var(--k80)}
+.kette-chip.neu{background:var(--gut-hell);border-color:var(--gut);color:var(--gut)}
+.akt-stein{display:grid;grid-template-columns:1fr 1fr;border:2px solid var(--a);border-radius:var(--r);overflow:hidden;background:#fff}
+.akt-links,.akt-rechts{padding:8px 10px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;text-align:center}
+.akt-links{background:var(--t);border-right:2px solid var(--a);color:var(--k60)}
+.akt-links small,.akt-rechts small{font:600 11.5px/1 var(--tx);color:var(--k60)}
+.vorrat-titel{font:700 13.5px/1.2 var(--ti);color:var(--k60);margin:4px 0 5px}
+.vorrat{display:grid;gap:7px;margin-bottom:8px}
+.dom-stein{display:grid;grid-template-columns:1fr 1fr;align-items:stretch;width:100%;min-height:58px;padding:0;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;cursor:pointer;overflow:hidden;transition:border-color .14s ease,transform .1s ease,background .14s ease}
+.dom-stein:hover{border-color:var(--a)}
+.dom-stein:active{transform:scale(.99)}
+.dom-stein.falsch{border:2px solid var(--falsch);background:var(--falsch-hell);animation:wackel .25s ease}
+.dl,.dr{padding:6px 8px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 16px/1.15 var(--ti);color:var(--k)}
+.dl{background:var(--t);border-right:1.5px solid var(--k20);color:var(--a-dunkel)}
+.dom-stein .pizza,.akt-stein .pizza{width:42px;height:42px;display:block}
+.dom-feedback{min-height:20px;margin:4px 0 2px}
+.dom-feedback.meldung{text-align:center}
+@keyframes wackel{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+.sieg{margin:8px 0;padding:12px;border:1.5px solid var(--gut);border-radius:var(--r);background:var(--gut-hell);color:var(--gut);font:600 15px/1.38 var(--tx);text-align:center}
+.sieg b{font-family:var(--ti);font-weight:800;font-size:16px}
+.dom-leiste .zeile{display:flex;gap:8px}
+.dom-leiste .btn{min-height:48px}
+.weiter{margin-top:14px;padding:12px 14px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k);background:#fff}
+.weiter b{font:700 16.5px var(--ti);display:block}
+.weiter span>span{color:var(--k60);font-size:14px;display:block}
+@media (max-height:700px){
+ .dom-stein{min-height:52px}
+ .dom-stein .pizza,.akt-stein .pizza{width:38px;height:38px}
+ .vorrat{gap:6px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 2 · Mini-Spiel · S. 11</span><span>Bruch-Domino</span></div>
+
+ <div class="seg stufe-bar" role="group" aria-label="Schwierigkeitsstufe" id="stufen">
+  <button type="button" data-n="6" aria-pressed="true">★ 6 Steine</button>
+  <button type="button" data-n="8" aria-pressed="false">★★ 8 Steine</button>
+  <button type="button" data-n="10" aria-pressed="false">★★★ 10 Steine</button>
+ </div>
+
+ <div class="status" aria-live="polite">
+  <span>Gelegt: <b id="gelegt">1 / 6</b></span>
+  <span>Fehler: <b id="fehler">0</b></span>
+ </div>
+
+ <section class="dom-box" id="aktuell" aria-label="Aktuelle Domino-Kette">
+  <div class="dom-kopf">
+   <span class="start-pill" id="start-pill"></span>
+   <span>Gleichwertig anlegen</span>
+  </div>
+  <div class="kette" id="kette"></div>
+  <div class="akt-stein">
+   <div class="akt-links"><small>Bisher gelegt</small><div id="akt-links"></div></div>
+   <div class="akt-rechts"><small>Gesuchter Wert</small><div id="akt-rechts"></div></div>
+  </div>
+ </section>
+
+ <p class="meldung dom-feedback" id="meldung" aria-live="polite"></p>
+ <p class="erkl dom-feedback" id="erkl"></p>
+ <div class="sieg hidden" id="sieg" role="status" aria-live="polite"></div>
+
+ <div id="hand-bereich">
+  <p class="vorrat-titel" id="vorrat-titel">Passenden Stein wählen:</p>
+  <div class="vorrat" id="vorrat"></div>
+ </div>
+
+ <div class="leiste dom-leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="tipp">Tipp</button>
+   <button type="button" class="btn prim" id="neu">Neue Runde</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Brüche vergleichen (S. 11)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+/* Eindeutige Bruchwerte (aufgekürzt), je Wert zwei verschiedene Darstellungen (links vs rechts am Stoss). */
+var PAARE = [
+  { z: 1, n: 2, a: { typ: 'fr', z: 1, n: 2 }, b: { typ: 'pizza', z: 2, n: 4 } },
+  { z: 1, n: 3, a: { typ: 'pizza', z: 1, n: 3 }, b: { typ: 'fr', z: 2, n: 6 } },
+  { z: 2, n: 3, a: { typ: 'fr', z: 2, n: 3 }, b: { typ: 'pizza', z: 4, n: 6 } },
+  { z: 1, n: 4, a: { typ: 'pizza', z: 1, n: 4 }, b: { typ: 'fr', z: 2, n: 8 } },
+  { z: 3, n: 4, a: { typ: 'fr', z: 3, n: 4 }, b: { typ: 'pizza', z: 6, n: 8 } },
+  { z: 1, n: 5, a: { typ: 'pizza', z: 1, n: 5 }, b: { typ: 'fr', z: 2, n: 10 } },
+  { z: 2, n: 5, a: { typ: 'fr', z: 2, n: 5 }, b: { typ: 'pizza', z: 4, n: 10 } },
+  { z: 3, n: 5, a: { typ: 'pizza', z: 3, n: 5 }, b: { typ: 'fr', z: 6, n: 10 } },
+  { z: 4, n: 5, a: { typ: 'fr', z: 4, n: 5 }, b: { typ: 'pizza', z: 8, n: 10 } },
+  { z: 5, n: 6, a: { typ: 'pizza', z: 5, n: 6 }, b: { typ: 'fr', z: 10, n: 12 } },
+  { z: 3, n: 8, a: { typ: 'fr', z: 3, n: 8 }, b: { typ: 'pizza', z: 3, n: 8 } },
+  { z: 5, n: 8, a: { typ: 'pizza', z: 5, n: 8 }, b: { typ: 'fr', z: 5, n: 8 } }
+];
+
+function renderSeite(s){
+  if (s.typ === 'pizza') return MB.pizza(s.z, s.n, { grob: s.n });
+  return MB.fr(s.z, s.n);
+}
+
+var anzahl = 6;
+var kette = [];
+var gelegte = [];
+var vorrat = [];
+var fehler = 0;
+var fertig = false;
+var schritt = 0;
+
+function rundeStart(){
+  var gewaehlt = shuffle(PAARE).slice(0, anzahl);
+  kette = [];
+  for (var i = 0; i < anzahl; i++){
+    var cur = gewaehlt[i];
+    var nxt = gewaehlt[(i + 1) % anzahl];
+    var dreh = Math.random() < 0.5;
+    kette.push({
+      id: i,
+      links: dreh ? cur.a : cur.b,
+      linksVal: cur.z / cur.n,
+      linksLabel: cur.z + '/' + cur.n,
+      rechts: (i % 2 === 0) ? nxt.a : nxt.b,
+      rechtsVal: nxt.z / nxt.n,
+      rechtsLabel: nxt.z + '/' + nxt.n
+    });
+  }
+  gelegte = [kette[0]];
+  vorrat = shuffle(kette.slice(1));
+  fehler = 0;
+  fertig = false;
+  schritt = 1;
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung dom-feedback';
+  document.getElementById('erkl').textContent = '';
+  document.getElementById('sieg').className = 'sieg hidden';
+  document.getElementById('hand-bereich').classList.remove('hidden');
+  zeichne();
+}
+
+function zeichne(){
+  document.querySelectorAll('#stufen button').forEach(function(b){
+    b.setAttribute('aria-pressed', String(Number(b.dataset.n) === anzahl));
+  });
+  document.getElementById('gelegt').textContent = gelegte.length + ' / ' + anzahl;
+  document.getElementById('fehler').textContent = String(fehler);
+  document.getElementById('start-pill').innerHTML = 'Start: ' + MB.fr(kette[0].links.z, kette[0].links.n);
+
+  var kHtml = gelegte.map(function(st, idx){
+    return '<span class="kette-chip' + (idx === gelegte.length - 1 ? ' neu' : '') + '">' + st.linksLabel + ' | ' + st.rechtsLabel + '</span>';
+  }).join('');
+  document.getElementById('kette').innerHTML = kHtml;
+
+  var akt = gelegte[gelegte.length - 1];
+  document.getElementById('akt-links').innerHTML = renderSeite(akt.links);
+  document.getElementById('akt-rechts').innerHTML = renderSeite(akt.rechts);
+
+  var box = document.getElementById('vorrat');
+  box.innerHTML = '';
+  vorrat.forEach(function(st){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'dom-stein';
+    btn.innerHTML = '<div class="dl">' + renderSeite(st.links) + '</div><div class="dr">' + renderSeite(st.rechts) + '</div>';
+    btn.addEventListener('click', function(){ pruefe(st, btn); });
+    box.appendChild(btn);
+  });
+}
+
+function pruefe(st, btn){
+  if (fertig) return;
+  var akt = gelegte[gelegte.length - 1];
+  var meld = document.getElementById('meldung');
+  var erkl = document.getElementById('erkl');
+  if (Math.abs(st.linksVal - akt.rechtsVal) < 1e-9){
+    gelegte.push(st);
+    vorrat = vorrat.filter(function(x){ return x.id !== st.id; });
+    schritt++;
+    meld.className = 'meldung dom-feedback gut';
+    meld.textContent = 'Passt: ' + akt.rechtsLabel + '!';
+    erkl.textContent = '';
+    if (vorrat.length === 0){
+      fertig = true;
+      document.getElementById('hand-bereich').classList.add('hidden');
+      var sieg = document.getElementById('sieg');
+      sieg.className = 'sieg';
+      sieg.innerHTML = '<b>Ring geschlossen!</b> Alle ' + anzahl + ' Bruch-Steine liegen richtig (' + fehler + ' Fehler).';
+    }
+    zeichne();
+  } else {
+    fehler++;
+    document.getElementById('fehler').textContent = String(fehler);
+    btn.classList.remove('falsch');
+    void btn.offsetWidth;
+    btn.classList.add('falsch');
+    meld.className = 'meldung dom-feedback falsch';
+    meld.textContent = 'Passt nicht ganz.';
+    erkl.textContent = 'Gesucht ist links derselbe Wert wie ' + akt.rechtsLabel + ' (z. B. erweitert oder als Pizza).';
+  }
+}
+
+document.querySelectorAll('#stufen button').forEach(function(b){
+  b.addEventListener('click', function(){
+    anzahl = Number(b.dataset.n);
+    rundeStart();
+  });
+});
+document.getElementById('neu').addEventListener('click', rundeStart);
+document.getElementById('tipp').addEventListener('click', function(){
+  if (fertig) return;
+  var akt = gelegte[gelegte.length - 1];
+  var erkl = document.getElementById('erkl');
+  erkl.textContent = 'Tipp: Gesucht ist links der gekürzte Bruch ' + akt.rechtsLabel + '.';
+});
+
+window.DOMINO = { start: rundeStart, state: function(){ return { anzahl: anzahl, gelegt: gelegte.length, vorrat: vorrat.length, fertig: fertig }; } };
+rundeStart();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Raumskizze Vorlage · Mathematik für die Berufsschule</title>
+<meta name="description" content="Druckvorlage A4 zu Dossier 4 «Grössen», Seite 23: Grundriss und Berechnungsblatt für das Projekt WG-Zimmer streichen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+<style>
+.sheet{border:1.5px solid var(--k20);border-radius:10px;padding:12px;background:#fff;margin-top:8px}
+.sheet h2{margin:0 0 6px;color:var(--a-dunkel);font-size:17px}
+.tab-print{width:100%;border-collapse:collapse;margin-top:8px;font-size:15px}
+.tab-print th,.tab-print td{border:1px solid #888;padding:7px 8px;text-align:left}
+.tab-print th{background:var(--k10);font-family:var(--ti)}
+.tab-print td.num{width:28%;text-align:right;font-variant-numeric:tabular-nums}
+@media print{
+ .sheet{border:0;padding:0;margin:0}
+ .tab-print td{height:10mm}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 4 · Vorlage · S. 23</span><span>Projekt</span></div>
+
+ <div class="no-print" style="margin-top:8px">
+  <div class="pills" role="group" aria-label="Vorlage wählen">
+   <button type="button" class="pill" id="m-bsp" aria-pressed="true">WG-Zimmer (4,20 × 3,50 m)</button>
+   <button type="button" class="pill" id="m-leer" aria-pressed="false">Leere Vorlage (eigenes Zimmer)</button>
+  </div>
+  <div class="mode-bar" id="mass-chips">
+   <button type="button" class="chip klein" id="c-l">Länge: 4,2 m</button>
+   <button type="button" class="chip klein" id="c-b">Breite: 3,5 m</button>
+   <button type="button" class="chip klein" id="c-h">Höhe: 2,5 m</button>
+  </div>
+ </div>
+
+ <section class="sheet" aria-label="Druckvorlage Raumskizze">
+  <h2 id="sh-tit">Projekt-Skizze: WG-Zimmer streichen</h2>
+  <div class="stage" id="skizze" style="background:#fff;border:1px solid var(--k20);padding:6px"></div>
+
+  <table class="tab-print">
+   <thead><tr><th>Was berechne ich?</th><th class="num">Mein Mass / Ergebnis</th></tr></thead>
+   <tbody id="rows"></tbody>
+  </table>
+ </section>
+
+ <div class="leiste no-print">
+  <div class="zeile">
+   <button type="button" class="btn prim voll" id="b-print">Als A4 drucken / PDF</button>
+  </div>
+ </div>
+
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Vorlage zu Dossier 4, Seite 23.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d4;
+var S = { leer: false, l: 4.2, b: 3.5, h: 2.5 };
+
+function zeichneSkizze(){
+  var W = 320, H = 200, x0 = 46, y0 = 20;
+  var ratio = S.leer ? 0.78 : Math.min(0.95, Math.max(0.45, S.b / S.l));
+  var rw = 228, rh = Math.round(rw * ratio);
+  if (rh > 142){ rh = 142; rw = Math.round(rh / ratio); x0 = (W - rw) / 2; }
+  var fx = x0 + rw * .34, fw = rw * .32, tx = x0 + 18, tw = rw * .18;
+  var lTxt = S.leer ? 'Länge = ______ m' : D.fmt(S.l) + ' m';
+  var bTxt = S.leer ? '______ m' : D.fmt(S.b) + ' m';
+  var hTxt = S.leer ? 'Raumhöhe = ______ m' : 'Raumhöhe: ' + D.fmt(S.h) + ' m';
+  var svg =
+    '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Grundriss des Zimmers mit Tür und Fenster">' +
+    '<rect x="' + x0 + '" y="' + y0 + '" width="' + rw + '" height="' + rh + '" fill="#fff" stroke="#222" stroke-width="3"/>' +
+    '<rect x="' + fx.toFixed(1) + '" y="' + (y0 - 3) + '" width="' + fw.toFixed(1) + '" height="6" fill="#fff" stroke="#222" stroke-width="1"/>' +
+    '<line x1="' + fx.toFixed(1) + '" y1="' + y0 + '" x2="' + (fx + fw).toFixed(1) + '" y2="' + y0 + '" stroke="#222" stroke-width=".8"/>' +
+    '<text x="' + (fx + fw / 2).toFixed(1) + '" y="' + (y0 + 15) + '" text-anchor="middle" font-size="11" fill="#555">Fenster</text>' +
+    '<rect x="' + tx.toFixed(1) + '" y="' + (y0 + rh - 2) + '" width="' + tw.toFixed(1) + '" height="4" fill="#fff"/>' +
+    '<path d="M' + tx.toFixed(1) + ' ' + (y0 + rh) + ' L' + tx.toFixed(1) + ' ' + (y0 + rh - tw).toFixed(1) + ' A' + tw.toFixed(1) + ' ' + tw.toFixed(1) + ' 0 0 1 ' + (tx + tw).toFixed(1) + ' ' + (y0 + rh) + '" fill="none" stroke="#222" stroke-width="1"/>' +
+    '<text x="' + (tx + tw / 2).toFixed(1) + '" y="' + (y0 + rh - tw - 6) + '" text-anchor="middle" font-size="11" fill="#555">Tür</text>' +
+    '<line x1="' + x0 + '" y1="' + (y0 + rh + 14) + '" x2="' + (x0 + rw) + '" y2="' + (y0 + rh + 14) + '" stroke="#333" stroke-width="1"/>' +
+    '<text x="' + (x0 + rw / 2) + '" y="' + (y0 + rh + 30) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#111">' + lTxt + '</text>' +
+    '<line x1="' + (x0 - 12) + '" y1="' + y0 + '" x2="' + (x0 - 12) + '" y2="' + (y0 + rh) + '" stroke="#333" stroke-width="1"/>' +
+    '<text x="' + (x0 - 20) + '" y="' + (y0 + rh / 2 + 4) + '" text-anchor="middle" font-size="12" font-weight="800" transform="rotate(-90 ' + (x0 - 20) + ' ' + (y0 + rh / 2) + ')" fill="#111">' + bTxt + '</text>' +
+    '<text x="' + (x0 + rw / 2) + '" y="' + (y0 + rh / 2 + 4) + '" text-anchor="middle" font-size="12" font-weight="700" fill="#555">' + hTxt + '</text>' +
+    '</svg>';
+  document.getElementById('skizze').innerHTML = svg;
+}
+
+function render(){
+  document.getElementById('m-bsp').setAttribute('aria-pressed', String(!S.leer));
+  document.getElementById('m-leer').setAttribute('aria-pressed', String(S.leer));
+  document.getElementById('mass-chips').classList.toggle('hidden', S.leer);
+  document.getElementById('c-l').textContent = 'Länge: ' + D.fmt(S.l) + ' m';
+  document.getElementById('c-b').textContent = 'Breite: ' + D.fmt(S.b) + ' m';
+  document.getElementById('c-h').textContent = 'Höhe: ' + D.fmt(S.h) + ' m';
+  zeichneSkizze();
+
+  var umfang = D.clean(2 * (S.l + S.b));
+  var wandBrutto = D.clean(umfang * S.h);
+  var boden = D.clean(S.l * S.b);
+  var list = S.leer ? [
+    ['Umfang (alle 4 Wände zusammen)', '_________ m'],
+    ['Wandfläche brutto (Umfang · Höhe)', '_________ m²'],
+    ['Abzug Fenster & Tür', '_________ m²'],
+    ['Streichfläche (1 Anstrich / 2 Anstriche)', '_________ m²'],
+    ['Farbmenge (ca. 7 m² pro Liter)', '_________ l'],
+    ['Bodenfläche (Länge · Breite)', '_________ m²']
+  ] : [
+    ['1. Umfang: 2 · ' + D.fmt(S.l) + ' + 2 · ' + D.fmt(S.b), D.fmt(umfang) + ' m'],
+    ['2. Alle 4 Wände: ' + D.fmt(umfang) + ' m · ' + D.fmt(S.h) + ' m', D.fmt(wandBrutto) + ' m²'],
+    ['3. Abzug Fenster & Tür (selbst eintragen)', '______ m²'],
+    ['4. Bodenfläche: ' + D.fmt(S.l) + ' m · ' + D.fmt(S.b) + ' m', D.fmt(boden) + ' m²'],
+    ['5. Farbkübel (10 l) & Kosten (CHF)', '_________ CHF']
+  ];
+  document.getElementById('rows').innerHTML = list.map(function(r){
+    return '<tr><td>' + r[0] + '</td><td class="num"><b>' + r[1] + '</b></td></tr>';
+  }).join('');
+}
+
+document.getElementById('m-bsp').addEventListener('click', function(){ S.leer = false; render(); });
+document.getElementById('m-leer').addEventListener('click', function(){ S.leer = true; render(); });
+document.getElementById('c-l').addEventListener('click', function(){ D.blatt({ titel: 'Raumlänge (m)', wert: S.l, min: 1.5, max: 15, hinweis: 'in Metern', onOk: function(v){ S.l = D.clean(v); render(); } }); });
+document.getElementById('c-b').addEventListener('click', function(){ D.blatt({ titel: 'Raumbreite (m)', wert: S.b, min: 1.5, max: 15, hinweis: 'in Metern', onOk: function(v){ S.b = D.clean(v); render(); } }); });
+document.getElementById('c-h').addEventListener('click', function(){ D.blatt({ titel: 'Raumhöhe (m)', wert: S.h, min: 1.8, max: 5, hinweis: 'in Metern', onOk: function(v){ S.h = D.clean(v); render(); } }); });
+document.getElementById('b-print').addEventListener('click', function(){ window.print(); });
+
+render();
+})();
+</script>
+</body>
+</html>

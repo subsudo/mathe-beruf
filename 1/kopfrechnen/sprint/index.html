@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Kopfrechen-Sprint · Mini-Spiel · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 1 «Ganze Zahlen», Seite 3: 60 Sekunden Kopfrechnen im Sprint.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<style>
+h1{margin-top:10px}
+.sp-kopf{display:flex;align-items:center;gap:10px;padding:4px 0 8px}
+.sp-kopf .x{flex:none;width:48px;height:48px;border:0;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;margin-left:-10px}
+.sp-kopf .x svg{width:22px;height:22px}
+.zeit-bar{flex:1;height:12px;background:var(--k10);border-radius:6px;overflow:hidden}
+.zeit-bar i{display:block;height:100%;background:var(--a);transition:width .25s linear}
+.sp-stats{flex:none;font:800 18px var(--ti);font-variant-numeric:tabular-nums;min-width:86px;text-align:right}
+.sp-aufg{flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:6px 0}
+.tasten button{min-height:50px}
+@media (min-height:720px){
+ .frage{font-size:44px}
+ .tasten button{min-height:58px}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, app = document.getElementById('app');
+var STUFEN = {
+  1: 'Plus, minus & kleines Einmaleins bis 100',
+  2: 'Alle vier Operationen bis 200 (auch Zehner-Mal)',
+  3: 'Kniffliges Kopfrechnen & Quadratzahlen'
+};
+var S = { stufe: 1, sec: 60, aktiv: false, treffer: 0, serie: 0, bestSerie: 0, gesamt: 0, eingabe: '', cur: null, timer: 0 };
+var saved = MB.lies('d1-sprint:stufe'); if (saved && STUFEN[saved]) S.stufe = saved;
+
+function genAufg(st){
+  var op = st === 1 ? wahl(['+', '+', '−', '·']) : wahl(['+', '−', '·', ':']);
+  var a, b, ans;
+  if (op === '+'){
+    a = st === 1 ? r(8, 65) : r(24, 185);
+    b = st === 1 ? r(4, 99 - a) : r(15, 190);
+    ans = a + b;
+  } else if (op === '−'){
+    b = st === 1 ? r(4, 45) : r(14, 95);
+    a = b + (st === 1 ? r(6, 54) : r(18, 120));
+    ans = a - b;
+  } else if (op === '·'){
+    if (st === 3 && Math.random() < 0.35){
+      var n = r(4, 12); return { txt: n + ' · ' + n, ans: n * n };
+    }
+    a = st === 1 ? r(2, 9) : wahl([3, 4, 5, 6, 7, 8, 9, 12, 15]);
+    b = st === 1 ? r(2, 9) : (st === 2 ? wahl([4, 6, 8, 10, 20]) : r(6, 14));
+    ans = a * b;
+  } else {
+    b = st === 1 ? r(2, 9) : r(3, 12);
+    ans = st === 1 ? r(2, 10) : r(4, 18);
+    a = b * ans;
+  }
+  return { txt: a + ' ' + op + ' ' + b, ans: ans };
+}
+
+function startView(){
+  if (S.timer) clearInterval(S.timer);
+  S.aktiv = false;
+  var rek = MB.lies('d1-sprint:rekord:' + S.stufe);
+  app.innerHTML =
+    '<div class="run"><span>Dossier 1 · Mini-Spiel · S. 3</span><span>Kopfrechen-Sprint</span></div>' +
+    '<h1>Kopfrechen-Sprint</h1>' +
+    '<p class="lead">60 Sekunden Zeit: Wie viele Kopfrechen-Aufgaben lösen Sie fehlerfrei?</p>' +
+    '<h2>Stufe</h2>' +
+    '<div class="seg" role="group" aria-label="Stufe">' +
+    [1, 2, 3].map(function(n){
+      return '<button type="button" data-st="' + n + '" aria-pressed="' + (n === S.stufe) + '"><span class="stern">' + MB.STERNE[n] + '</span></button>';
+    }).join('') +
+    '</div>' +
+    '<p class="hinweis" style="text-align:center">' + STUFEN[S.stufe] + '</p>' +
+    '<p class="hinweis" style="text-align:center">' + (rek ? 'Ihr Rekord: <b>' + rek.p + ' Treffer</b> (Serie ' + rek.s + ')' : 'Noch kein Rekord in dieser Stufe.') + '</p>' +
+    '<button type="button" class="btn prim voll" id="go" style="margin-top:20px">60-Sekunden-Sprint starten</button>' +
+    '<p class="fuss">Mathematik für die Berufsschule · FuturX. Punktzahl auf S. 3 notieren.</p>';
+  app.querySelectorAll('[data-st]').forEach(function(b){
+    b.addEventListener('click', function(){ S.stufe = Number(b.dataset.st); startView(); });
+  });
+  app.querySelector('#go').addEventListener('click', startSprint);
+}
+
+function startSprint(){
+  MB.schreib('d1-sprint:stufe', S.stufe);
+  if (S.timer) clearInterval(S.timer);
+  S.sec = 60; S.treffer = 0; S.serie = 0; S.bestSerie = 0; S.gesamt = 0; S.eingabe = ''; S.aktiv = true;
+  S.cur = genAufg(S.stufe);
+  renderGame();
+  S.timer = setInterval(function(){
+    if (!S.aktiv) return;
+    S.sec--;
+    var zb = document.getElementById('z-bar'), zt = document.getElementById('z-txt');
+    if (zb) zb.style.width = Math.max(0, S.sec * 100 / 60) + '%';
+    if (zt) zt.textContent = S.sec + ' s';
+    if (S.sec <= 0){ clearInterval(S.timer); endView(); }
+  }, 1000);
+}
+
+function renderGame(){
+  app.innerHTML =
+    '<div class="sp-kopf">' +
+    ' <button type="button" class="x" id="bx" aria-label="Beenden">' + MB.ICON.x + '</button>' +
+    ' <div class="zeit-bar"><i id="z-bar" style="width:100%"></i></div>' +
+    ' <div class="sp-stats"><span id="z-txt">60 s</span> · <span id="tr-txt" style="color:var(--gut)">0</span></div>' +
+    '</div>' +
+    '<div class="sp-aufg">' +
+    ' <div class="art" id="sp-serie">Los geht es!</div>' +
+    ' <div class="frage"><span id="q-txt">' + S.cur.txt + '</span><span class="op">=</span><span class="feld leer" id="feld"></span></div>' +
+    ' <div class="rm" id="rm" aria-live="polite"></div>' +
+    '</div>' +
+    '<div class="tasten" id="keys">' +
+    ['1','2','3','4','5','6','7','8','9','zur','0','ok'].map(function(k){
+      if (k === 'zur') return '<button type="button" class="leise" data-k="zur" aria-label="Löschen">' + MB.ICON.back + '</button>';
+      if (k === 'ok') return '<button type="button" class="ok" data-k="ok">OK</button>';
+      return '<button type="button" data-k="' + k + '">' + k + '</button>';
+    }).join('') +
+    '</div>';
+  app.querySelector('#bx').addEventListener('click', startView);
+  app.querySelector('#keys').addEventListener('click', function(e){
+    var b = e.target.closest('[data-k]'); if (b) taste(b.dataset.k);
+  });
+}
+
+function showFeld(){
+  var f = document.getElementById('feld'); if (!f) return;
+  f.textContent = S.eingabe;
+  f.classList.toggle('leer', S.eingabe === '');
+  f.classList.remove('falsch', 'richtig');
+}
+
+function taste(k){
+  if (!S.aktiv) return;
+  if (k === 'zur'){ S.eingabe = S.eingabe.slice(0, -1); showFeld(); return; }
+  if (k === 'ok'){ check(); return; }
+  if (S.eingabe.length < 5){
+    S.eingabe = (S.eingabe === '0' ? '' : S.eingabe) + k;
+    showFeld();
+    // Auto-Prüfen wenn exakte Ziffernzahl und richtig, spart Zeit im Sprint!
+    if (Number(S.eingabe) === S.cur.ans && S.eingabe.length === String(S.cur.ans).length){
+      setTimeout(function(){ if (S.aktiv && Number(S.eingabe) === S.cur.ans) check(); }, 110);
+    }
+  }
+}
+
+function check(){
+  if (!S.eingabe) return;
+  S.gesamt++;
+  var f = document.getElementById('feld'), rm = document.getElementById('rm');
+  if (Number(S.eingabe) === S.cur.ans){
+    S.treffer++; S.serie++;
+    if (S.serie > S.bestSerie) S.bestSerie = S.serie;
+    document.getElementById('tr-txt').textContent = String(S.treffer);
+    document.getElementById('sp-serie').textContent = S.serie >= 3 ? S.serie + ' in Serie!' : 'Stufe ' + MB.STERNE[S.stufe];
+    f.classList.add('richtig');
+    rm.className = 'rm gut'; rm.textContent = 'Stimmt!';
+    S.cur = genAufg(S.stufe); S.eingabe = '';
+    setTimeout(function(){
+      if (!S.aktiv) return;
+      document.getElementById('q-txt').textContent = S.cur.txt;
+      rm.textContent = '';
+      showFeld();
+    }, 180);
+  } else {
+    S.serie = 0;
+    f.classList.add('falsch');
+    rm.className = 'rm nochmal'; rm.textContent = 'Richtig war ' + S.cur.ans + '. Weiter!';
+    document.getElementById('sp-serie').textContent = 'Weiter konzentriert!';
+    S.cur = genAufg(S.stufe); S.eingabe = '';
+    setTimeout(function(){
+      if (!S.aktiv) return;
+      document.getElementById('q-txt').textContent = S.cur.txt;
+      showFeld();
+    }, 550);
+  }
+}
+
+function endView(){
+  S.aktiv = false;
+  var alt = MB.lies('d1-sprint:rekord:' + S.stufe);
+  var neu = !alt || S.treffer > alt.p;
+  if (neu && S.treffer > 0) MB.schreib('d1-sprint:rekord:' + S.stufe, { p: S.treffer, s: S.bestSerie });
+  app.innerHTML =
+    '<div class="run"><span>Dossier 1 · Mini-Spiel · S. 3</span><span>Kopfrechen-Sprint</span></div>' +
+    '<div class="ende">' +
+    ' <div class="art">Stufe ' + MB.STERNE[S.stufe] + ' · 60 Sekunden</div>' +
+    ' <div class="gross">' + S.treffer + '<small> Treffer</small></div>' +
+    ' <p><b>' + S.treffer + ' von ' + S.gesamt + ' richtig</b> (längste Serie: ' + S.bestSerie + ')</p>' +
+    ' <p class="hinweis">Notieren Sie Ihre Punktzahl auf S. 3 im Heft.</p>' +
+    (neu ? '<span class="rekord">Neuer Rekord</span>' : '') +
+    '</div>' +
+    '<div class="zeile" style="margin-top:20px;flex-direction:column">' +
+    ' <button type="button" class="btn prim" id="b-ag">Nochmals sprinten</button>' +
+    (S.stufe < 3 ? ' <button type="button" class="btn" id="b-up">Schwieriger: ' + MB.STERNE[S.stufe + 1] + '</button>' : '') +
+    ' <button type="button" class="btn" id="b-st">Andere Stufe</button>' +
+    '</div>' +
+    '<a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Kopfrechnen (S. 8)</span></span><span aria-hidden="true">›</span></a>';
+  app.querySelector('#b-ag').addEventListener('click', startSprint);
+  var up = app.querySelector('#b-up'); if (up) up.addEventListener('click', function(){ S.stufe++; startSprint(); });
+  app.querySelector('#b-st').addEventListener('click', startView);
+}
+
+window.SPRINT = { S: S, endView: endView };
+startView();
+})();
+</script>
+</body>
+</html>

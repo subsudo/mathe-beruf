@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Gewichte · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 4 «Grössen», Seite 8–9: Tonnen, Kilogramm, Gramm und Milligramm sicher umrechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d4, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+var EINH = ['t', 'kg', 'g', 'mg'], FAK = [1000, 1000, 1000];
+var REGEL = 'Bei Gewichten ist jeder Schritt <b>1000</b>: t ·1000 kg ·1000 g ·1000 mg (3 Nullen / 3 Stellen).';
+
+function umrechnen(von, bis, x){
+  var mul = Math.pow(1000, Math.abs(bis - von));
+  var mal = bis > von;
+  var ans = clean(mal ? x * mul : x / mul);
+  return {
+    frage: [tok(x), wort(EINH[von]), '=', '?', wort(EINH[bis])],
+    antwort: ans, komma: true,
+    weg: [
+      'Von <b>' + EINH[von] + '</b> nach <b>' + EINH[bis] + '</b>: ' + (mal ? '· ' : ': ') + fmt(mul),
+      '<span class="zahl">' + fmt(x) + ' ' + (mal ? '· ' : ': ') + fmt(mul) + ' = <b>' + fmt(ans) + ' ' + EINH[bis] + '</b></span>'
+    ],
+    bild: function(){ return D.leisteSvg(EINH, FAK, { von: von, bis: bis }); },
+    regel: REGEL,
+    tipp: 'Faktor ' + fmt(mul) + ': zur kleineren Einheit mal, zur grösseren geteilt.',
+    diagnose: function(v){
+      if (Math.abs(v - clean(mal ? x / mul : x * mul)) < 1e-9) return 'Falsche Richtung: ' + (mal ? 'zur kleineren Einheit malnehmen!' : 'zur grösseren Einheit teilen!');
+      if (Math.abs(v - clean(mal ? x * 100 : x / 100)) < 1e-9 || Math.abs(v - clean(mal ? x * 10 : x / 10)) < 1e-9) return 'Bei Gewichten gilt immer der Faktor 1000 (3 Stellen), nicht 10 oder 100.';
+      return '';
+    }
+  };
+}
+
+function genTKg(stufe){
+  var mal = stufe === 1 ? Math.random() < .6 : Math.random() < .5;
+  var vals = stufe === 1 ? (mal ? [2,3,5,8,12] : [2000,4000,6000,9000])
+    : stufe === 2 ? (mal ? [1.5,2.4,0.8,3.5,4.2] : [1500,2800,600,4500])
+    : (mal ? [0.25,0.08,1.25,3.05] : [350,80,1250,45]);
+  var o = umrechnen(mal ? 0 : 1, mal ? 1 : 0, wahl(vals));
+  o.art = 't ↔ kg'; return o;
+}
+
+function genKgG(stufe){
+  var mal = stufe === 1 ? Math.random() < .6 : Math.random() < .5;
+  var vals = stufe === 1 ? (mal ? [2,4,6,10] : [2000,3000,5000,7000])
+    : stufe === 2 ? (mal ? [1.5,0.5,2.5,3.2] : [1500,500,250,3800])
+    : (mal ? [0.25,0.04,1.35,0.75] : [75,450,1250,60]);
+  var o = umrechnen(mal ? 1 : 2, mal ? 2 : 1, wahl(vals));
+  o.art = 'kg ↔ g'; return o;
+}
+
+function genGMgGem(stufe){
+  if (stufe < 3 && Math.random() < .55){
+    var mal = Math.random() < .5;
+    var vals = stufe === 1 ? (mal ? [2,5,8] : [2000,4000,7000]) : (mal ? [0.5,1.5,2.4] : [500,1500,250]);
+    var o = umrechnen(mal ? 2 : 3, mal ? 3 : 2, wahl(vals));
+    o.art = 'g ↔ mg'; return o;
+  }
+  /* Gemischt addieren in g oder kg */
+  var f = stufe === 1 ? wahl([[2, 500], [1, 300], [3, 250]]) : stufe === 2 ? wahl([[1.5, 400], [2.2, 350], [0.5, 750]]) : wahl([[1.25, 450], [2.05, 850], [0.75, 350]]);
+  var kg = f[0], gr = f[1], ans = clean(kg * 1000 + gr);
+  return {
+    frage: [tok(kg), wort('kg'), '+', gr, wort('g'), '=', '?', wort('g')],
+    antwort: ans, komma: true, art: 'Gemischt (kg + g)',
+    weg: [fmt(kg) + ' kg = ' + fmt(kg * 1000) + ' g', fmt(kg * 1000) + ' + ' + gr + ' = <b>' + fmt(ans) + ' g</b>'],
+    bild: function(){ return D.leisteSvg(EINH, FAK, { von: 1, bis: 2 }); },
+    regel: REGEL, tipp: 'Zuerst kg in g umrechnen (· 1000), dann zusammenzählen.',
+    diagnose: function(v){
+      if (Math.abs(v - clean(kg + gr)) < 1e-9) return 'Verschiedene Einheiten zuerst angleichen (kg → g).';
+      return '';
+    }
+  };
+}
+
+function genBeruf(stufe){
+  var bspe = stufe === 1 ? [
+    function(){ var st = r(3, 6), g = wahl([250, 500]); return {
+      satz: 'Bäckerei: Für ' + st + ' Brote braucht es je ' + g + ' g Mehl.',
+      frage: ['Total:', '?', wort('kg')], a: clean(st * g / 1000), v: 2, z: 1,
+      weg: [st + ' · ' + g + ' g = ' + (st * g) + ' g', (st * g) + ' g : 1000 = <b>' + fmt(st * g / 1000) + ' kg</b>'] }; },
+    function(){ var kg = r(2, 5), n = wahl([4, 5, 8]); return {
+      satz: 'Logistik: ' + n + ' gleiche Kisten wiegen je ' + kg + ' t? Passender: jede Kiste wiegt ' + (kg * 250) + ' kg.',
+      frage: ['Total:', '?', wort('t')], a: clean(n * kg * 250 / 1000), v: 1, z: 0,
+      weg: [n + ' · ' + (kg * 250) + ' kg = ' + (n * kg * 250) + ' kg', (n * kg * 250) + ' : 1000 = <b>' + fmt(n * kg * 250 / 1000) + ' t</b>'] }; }
+  ] : stufe === 2 ? [
+    function(){ var n = wahl([4, 5, 8]), g = wahl([125, 250, 500]); return {
+      satz: 'Küche: Sie füllen ' + n + ' Beutel zu je ' + g + ' g ab.',
+      frage: ['Total:', '?', wort('kg')], a: clean(n * g / 1000), v: 2, z: 1,
+      weg: [n + ' · ' + g + ' g = ' + fmt(n * g) + ' g', fmt(n * g) + ' : 1000 = <b>' + fmt(n * g / 1000) + ' kg</b>'] }; },
+    function(){ var t = wahl([1.5, 2.4, 3.2]), wegKg = wahl([500, 800]); return {
+      satz: 'Bau: Ein Lieferwagen lädt ' + fmt(t) + ' t Sand. ' + wegKg + ' kg werden abgeladen.',
+      frage: ['Rest:', '?', wort('kg')], a: clean(t * 1000 - wegKg), v: 0, z: 1,
+      weg: [fmt(t) + ' t = ' + fmt(t * 1000) + ' kg', fmt(t * 1000) + ' − ' + wegKg + ' = <b>' + fmt(t * 1000 - wegKg) + ' kg</b>'] }; }
+  ] : [
+    function(){ var mg = wahl([250, 500]), st = wahl([8, 12, 20]); return {
+      satz: 'Gesundheit: Eine Tablette enthält ' + mg + ' mg Wirkstoff. Sie prüfen ' + st + ' Tabletten.',
+      frage: ['Total:', '?', wort('g')], a: clean(st * mg / 1000), v: 3, z: 2,
+      weg: [st + ' · ' + mg + ' mg = ' + fmt(st * mg) + ' mg', fmt(st * mg) + ' : 1000 = <b>' + fmt(st * mg / 1000) + ' g</b>'] }; },
+    function(){ var kg = wahl([1.2, 2.5, 3.6]), g = wahl([250, 400, 500]); return {
+      satz: 'Post · Lager: Auf einem Paket (' + fmt(kg) + ' kg) stehen noch ' + g + ' g Füllmaterial dazu.',
+      frage: ['Gesamt:', '?', wort('g')], a: clean(kg * 1000 + g), v: 1, z: 2,
+      weg: [fmt(kg) + ' kg = ' + fmt(kg * 1000) + ' g', fmt(kg * 1000) + ' + ' + g + ' = <b>' + fmt(kg * 1000 + g) + ' g</b>'] }; }
+  ];
+  var fn = bspe[stufe === 1 ? 0 : r(0, bspe.length - 1)];
+  var c = stufe === 1 ? (function(){
+    if (Math.random() < .5) return bspe[0]();
+    var p = r(2, 5), n = 4, kg = p * 250;
+    return { satz: 'Logistik: ' + n + ' Paletten wiegen je ' + kg + ' kg.',
+      frage: ['Total:', '?', wort('t')], a: clean(n * kg / 1000), v: 1, z: 0,
+      weg: [n + ' · ' + kg + ' kg = ' + (n * kg) + ' kg', (n * kg) + ' : 1000 = <b>' + fmt(n * kg / 1000) + ' t</b>'] };
+  })() : fn();
+  return {
+    satz: c.satz, frage: c.frage, antwort: c.a, komma: true, art: 'Im Beruf',
+    weg: c.weg, bild: function(){ return D.leisteSvg(EINH, FAK, { von: c.v, bis: c.z }); },
+    regel: REGEL, tipp: 'Immer zuerst in die gewünschte Einheit umrechnen (Faktor 1000).'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd4-gewichte',
+  titel: 'Trainer Gewichte',
+  kopf: '<span>Dossier 4 · Weiter üben · S. 8–9</span><span>Gewichte</span>',
+  lead: 't · kg · g · mg mit Faktor 1000 sicher umrechnen.',
+  bereiche: [
+    { id: 'tkg', name: 't ↔ kg', info: 'Tonnen und Kilogramm', gen: genTKg },
+    { id: 'kgg', name: 'kg ↔ g', info: 'Kilogramm und Gramm', gen: genKgG },
+    { id: 'gmg', name: 'g ↔ mg & gemischt', info: 'feine Gewichte, addieren', gen: genGMgGem },
+    { id: 'beruf', name: 'Im Beruf', info: 'Küche, Logistik, Bau, Labor', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

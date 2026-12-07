@@ -1,0 +1,240 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Rabatt &amp; MWST · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 7 «Prozentrechnen», Seite 8 und 9: Rabatt, Zuschlag und Schweizer MWST (8,1 % und 2,6 %) sicher berechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d7.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+.frage{font-size:30px;gap:4px 8px}
+.frage .wort{font-size:20px}
+.rm:empty{min-height:0;margin-top:0}
+.weg a{color:var(--a-dunkel);font-weight:700}
+.satz{margin:0 0 8px;font-size:17px;line-height:1.35}
+@media (max-height:700px){
+ .frage{font-size:27px;margin:2px 0}
+ .rm{margin-bottom:4px;min-height:24px}
+ .rm:empty{margin-bottom:0}
+ .satz{margin:0 0 6px;font-size:16px}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var f = MB.fmt, chf = MB.chf, wahl = MB.wahl, r5 = MB.runde5;
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+var BILD = '<a href="balken/">Mit dem Rabatt-Balken ausprobieren</a>';
+function r3(x){ return Math.round(x * 1000) / 1000; }
+
+/* ---------------- 1. Rabatt (Abzug) ---------------- */
+function rabattAufg(stufe){
+  var G, p;
+  if (stufe === 1){
+    G = wahl([40, 50, 60, 80, 100, 120, 140, 160, 200, 240]);
+    p = wahl([10, 20, 25, 50]);
+  } else if (stufe === 2){
+    G = wahl([60, 80, 100, 120, 140, 150, 160, 200, 240, 300, 400]);
+    p = wahl([5, 15, 30, 35, 40]);
+  } else {
+    G = wahl([45, 65, 78, 95, 115, 138, 165, 225, 280, 340, 490, 750, 950]);
+    p = wahl([8, 12, 15, 18, 25, 35]);
+  }
+  var rabRoh = G * p / 100;
+  var roh = G - rabRoh;
+  var ant = r5(roh);
+  var neuP = 100 - p, fak = Math.round(neuP * 1000) / 100000;
+  var w2 = chf(G) + ' · ' + f(fak) + ' = <b>' + chf(ant) + '</b>';
+  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + f(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+  return {
+    satz: 'Alter Preis: ' + chf(G) + ', Rabatt: ' + p + '\u00a0%. Wie viel kostet es neu?',
+    frage: [wort('CHF'), '?'],
+    antwort: ant,
+    art: 'Rabatt',
+    weg: [
+      'Übrige Prozent: 100 % − ' + p + ' % = ' + neuP + ' % (' + neuP + ' : 100 = ' + f(fak) + ').',
+      w2
+    ],
+    regel: 'Bei Rabatt von 100 % abziehen (100 % − ' + p + ' % = ' + neuP + ' %), dann · ' + f(fak) + '. ' + BILD,
+    tipp: 'Prüfungstipp: Bei ' + p + ' % Rabatt bleiben ' + neuP + ' %. Rechnen Sie ' + G + ' · ' + f(fak) + '.',
+    diagnose: function(w){
+      if (Math.abs(w - r5(rabRoh)) < 1e-6 || Math.abs(w - r3(rabRoh)) < 1e-6){
+        return 'Sie haben nur den Rabatt (' + chf(r5(rabRoh)) + ') berechnet. Gefragt ist der neue Preis.';
+      }
+      if (Math.abs(w - r5(G + rabRoh)) < 1e-6){
+        return 'Bei Rabatt wird abgezogen (günstiger), nicht dazugezählt.';
+      }
+      if (Math.abs(w - roh) < 0.03 && Math.abs(w - ant) >= 0.004){
+        return 'Geldbeträge auf 5 Rappen runden (0 oder 5 am Schluss).';
+      }
+      return '';
+    }
+  };
+}
+
+/* ---------------- 2. Zuschlag (Aufschlag) ---------------- */
+function zuschlagAufg(stufe){
+  var G, p;
+  if (stufe === 1){
+    G = wahl([40, 50, 80, 100, 120, 200, 300, 400]);
+    p = wahl([10, 20, 25, 50]);
+  } else if (stufe === 2){
+    G = wahl([60, 80, 120, 150, 200, 250, 300, 400]);
+    p = wahl([5, 15, 30, 40]);
+  } else {
+    G = wahl([55, 75, 95, 135, 185, 240, 360, 480]);
+    p = wahl([4, 8, 12, 15, 18, 25]);
+  }
+  var aufRoh = G * p / 100;
+  var roh = G + aufRoh;
+  var ant = r5(roh);
+  var neuP = 100 + p, fak = Math.round(neuP * 1000) / 100000;
+  var w2 = chf(G) + ' · ' + f(fak) + ' = <b>' + chf(ant) + '</b>';
+  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + f(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+  return {
+    satz: 'Alter Preis: ' + chf(G) + ', Zuschlag: ' + p + '\u00a0%. Wie viel kostet es neu?',
+    frage: [wort('CHF'), '?'],
+    antwort: ant,
+    art: 'Zuschlag',
+    weg: [
+      'Neuer Prozentsatz: 100 % + ' + p + ' % = ' + neuP + ' % (' + neuP + ' : 100 = ' + f(fak) + ').',
+      w2
+    ],
+    regel: 'Bei Zuschlag zu 100 % dazuzählen (100 % + ' + p + ' % = ' + neuP + ' %), dann · ' + f(fak) + '. ' + BILD,
+    tipp: '100 % + ' + p + ' % = ' + neuP + ' %. Rechnen Sie ' + G + ' · ' + f(fak) + '.',
+    diagnose: function(w){
+      if (Math.abs(w - r5(aufRoh)) < 1e-6 || Math.abs(w - r3(aufRoh)) < 1e-6){
+        return 'Das ist nur der Zuschlag (' + chf(r5(aufRoh)) + '). Zählen Sie ihn zum Ausgangspreis dazu.';
+      }
+      if (Math.abs(w - r5(G - aufRoh)) < 1e-6){
+        return 'Bei Zuschlag wird dazugezählt (teurer), nicht abgezogen.';
+      }
+      if (Math.abs(w - roh) < 0.03 && Math.abs(w - ant) >= 0.004){
+        return 'Geldbeträge auf 5 Rappen runden (0 oder 5 am Schluss).';
+      }
+      return '';
+    }
+  };
+}
+
+/* ---------------- 3. Schweizer MWST dazu (8,1 % / 2,6 %) ---------------- */
+function mwstAufg(stufe){
+  var G, p, ware;
+  var istRed = wahl([true, false, false]);
+  p = istRed ? 2.6 : 8.1;
+  ware = istRed ? wahl(['Lebensmittel', 'Fachbücher', 'Medikamente']) : wahl(['Werkzeug', 'Arbeitskleider', 'Messgerät', 'Catering']);
+  if (stufe === 1){
+    G = wahl([50, 100, 200, 500, 1000]);
+  } else if (stufe === 2){
+    G = wahl([20, 40, 80, 150, 250, 300, 400, 600]);
+  } else {
+    G = wahl([35, 65, 85, 125, 175, 240, 380, 540, 890]);
+  }
+  var mwstRoh = G * p / 100;
+  var roh = G + mwstRoh;
+  var ant = r5(roh);
+  var neuP = r3(100 + p), fak = Math.round(neuP * 1000) / 100000;
+  var altP = istRed ? 8.1 : 2.6;
+  var w2 = chf(G) + ' · ' + f(fak) + ' = <b>' + chf(ant) + '</b>';
+  if (Math.abs(ant - roh) > 1e-4) w2 = chf(G) + ' · ' + f(fak) + ' = CHF\u00a0' + f(r3(roh)) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+  return {
+    satz: ware + ' netto ' + chf(G) + ', dazu ' + f(p) + '\u00a0% MWST. Preis mit MWST?',
+    frage: [wort('CHF'), '?'],
+    antwort: ant,
+    art: 'MWST dazu (' + f(p) + ' %)',
+    weg: [
+      'Mit MWST: 100 % + ' + f(p) + ' % = ' + f(neuP) + ' % (' + f(neuP) + ' : 100 = ' + f(fak) + ').',
+      w2
+    ],
+    regel: 'Schweizer MWST: Normalsatz 8,1 % (· 1,081), reduziert 2,6 % (· 1,026). Auf 5 Rappen runden. ' + BILD,
+    tipp: chf(G) + ' · ' + f(fak) + ' rechnen, danach auf 0 oder 5 Rappen runden.',
+    diagnose: function(w){
+      if (Math.abs(w - r5(mwstRoh)) < 1e-6 || Math.abs(w - r3(mwstRoh)) < 1e-6){
+        return 'Das ist nur die MWST (' + chf(r5(mwstRoh)) + '). Zählen Sie sie zum Nettopreis dazu.';
+      }
+      if (Math.abs(w - r5(G * (1 + altP / 100))) < 1e-6){
+        return 'Achtung beim MWST-Satz: gefragt sind ' + f(p) + ' %, nicht ' + f(altP) + ' %.';
+      }
+      if (Math.abs(w - roh) < 0.03 && Math.abs(w - ant) >= 0.004){
+        return 'Geldbeträge auf 5 Rappen runden (0 oder 5 am Schluss).';
+      }
+      return '';
+    }
+  };
+}
+
+/* ---------------- 4. Im Beruf (Kasse, Offerte, Aktion) ---------------- */
+function berufAufg(stufe){
+  var faelle = stufe === 1 ? [
+    function(){ return { s: 'Kassenzettel Lebensmittel: netto CHF\u00a050.– plus 2,6\u00a0% MWST. Betrag?', G: 50, p: 2.6, mode: '+' }; },
+    function(){ return { s: 'Ausverkauf: Eine Winterjacke kostet CHF\u00a0150.–, heute 30\u00a0% Rabatt. Neuer Preis?', G: 150, p: 30, mode: '-' }; },
+    function(){ return { s: 'Offerte Elektro: Ein Messgerät kostet netto CHF\u00a0200.– plus 8,1\u00a0% MWST. Mit MWST?', G: 200, p: 8.1, mode: '+' }; }
+  ] : stufe === 2 ? [
+    function(){ var G = wahl([160, 240, 320]); return { s: 'Detailhandel: Ein Rucksack kostet ' + chf(G) + '. Heute gibt es 15\u00a0% Rabatt. Neuer Preis?', G: G, p: 15, mode: '-' }; },
+    function(){ var G = wahl([250, 500]); return { s: 'Offerte Catering: netto ' + chf(G) + ', dazu kommen 8,1\u00a0% MWST. Preis mit MWST?', G: G, p: 8.1, mode: '+' }; },
+    function(){ var G = wahl([120, 300]); return { s: 'Materialzuschlag: Ein Rohr kostet ' + chf(G) + ' und wird um 10\u00a0% teurer. Neuer Preis?', G: G, p: 10, mode: '+' }; }
+  ] : [
+    function(){ var G = wahl([85, 135, 220]); return { s: 'Buchhandlung: Fachbücher kosten netto ' + chf(G) + '. Plus 2,6\u00a0% MWST?', G: G, p: 2.6, mode: '+' }; },
+    function(){ var G = wahl([95, 145, 290]); return { s: 'Sportshop: Wanderschuhe kosten ' + chf(G) + '. Mit 15\u00a0% Rabatt: neuer Preis?', G: G, p: 15, mode: '-' }; },
+    function(){ var G = wahl([180, 260, 420]); return { s: 'Rechnung Werkzeug: netto ' + chf(G) + ' plus 8,1\u00a0% MWST. Betrag mit MWST?', G: G, p: 8.1, mode: '+' }; }
+  ];
+  var c = wahl(faelle)(), istRab = c.mode === '-';
+  var diffRoh = c.G * c.p / 100;
+  var roh = istRab ? c.G - diffRoh : c.G + diffRoh;
+  var ant = r5(roh);
+  var neuP = r3(istRab ? 100 - c.p : 100 + c.p), fak = Math.round(neuP * 1000) / 100000;
+  var opP = istRab ? '−' : '+';
+  var w2 = chf(c.G) + ' · ' + f(fak) + ' = <b>' + chf(ant) + '</b>';
+  if (Math.abs(ant - roh) > 1e-4) w2 = chf(c.G) + ' · ' + f(fak) + ' ≈ <b>' + chf(ant) + '</b> (auf 5 Rp.)';
+  return {
+    satz: c.s,
+    frage: [wort('CHF'), '?'],
+    antwort: ant,
+    art: 'Im Beruf',
+    weg: [
+      '100 % ' + opP + ' ' + f(c.p) + ' % = ' + f(neuP) + ' % (Faktor ' + f(fak) + ').',
+      w2
+    ],
+    regel: 'Bei Rabatt abziehen (· 0,85 bei 15 %), bei Zuschlag/MWST dazuzählen (· 1,081 / · 1,026). ' + BILD,
+    tipp: '100 % ' + opP + ' ' + f(c.p) + ' % = ' + f(neuP) + ' %, dann ' + c.G + ' · ' + f(fak) + '.',
+    diagnose: function(w){
+      if (Math.abs(w - r5(diffRoh)) < 1e-6 || Math.abs(w - r3(diffRoh)) < 1e-6){
+        return istRab ? 'Das ist nur der Rabatt. Gefragt ist der neue Preis.' : 'Das ist nur der Zuschlag/die MWST. Zählen Sie ihn dazu.';
+      }
+      if (Math.abs(w - roh) < 0.03 && Math.abs(w - ant) >= 0.004){
+        return 'Auf 5 Rappen runden (0 oder 5 am Schluss).';
+      }
+      return '';
+    }
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd7-rabatt',
+  titel: 'Rabatt, Zuschlag und MWST',
+  kopf: '<span>Rabatt &amp; MWST</span><span>Üben · S. 9</span>',
+  lead: 'Neue Preise mit Rabatt, Zuschlag und Schweizer MWST sicher berechnen.',
+  komma: true,
+  bereiche: [
+    { id: 'rabatt',   name: 'Rabatt',    info: '100 % − p %',        gen: rabattAufg },
+    { id: 'zuschlag', name: 'Zuschlag',  info: '100 % + p %',        gen: zuschlagAufg },
+    { id: 'mwst',     name: 'MWST dazu', info: '8,1 % oder 2,6 %',   gen: mwstAufg },
+    { id: 'beruf',    name: 'Im Beruf',  info: 'Kasse & Offerte',    gen: berufAufg }
+  ]
+});
+})();
+</script>
+</body>
+</html>

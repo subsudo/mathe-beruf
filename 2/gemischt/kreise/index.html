@@ -1,0 +1,321 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Gemischte Zahlen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 2 «Brüche», Seite 12: Unechte Brüche und gemischte Zahlen mit Kreisen umwandeln.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.modus{margin-top:8px}
+.modus button{min-height:46px;font-size:16px}
+.task{text-align:center;font:800 30px/1.1 var(--ti);margin:10px 0 8px;min-height:62px;display:flex;align-items:center;justify-content:center;gap:4px 10px}
+.task .fr{font-size:.9em}
+.task .mx{display:inline-flex;align-items:center;gap:4px}
+.kl{display:inline-grid;place-items:center;min-width:1.1em;height:1.15em;padding:0 .12em;border:2px dashed var(--a);border-radius:8px;color:var(--a-dunkel);font-size:.85em}
+.fr .kl{height:1.1em;font-size:1em;border-width:2px}
+.kl.voll{border-style:solid;border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.task.gut .ziel{color:var(--gut)}
+.gz .stage{padding:6px}
+.gz .stage svg{max-height:min(200px,30vh)}
+.stk{transition:transform .55s cubic-bezier(.3,.75,.3,1)}
+.ganz{transition:opacity .4s}
+.lab{transition:opacity .3s}
+.aus{opacity:0}
+
+/* Rechenzeilen 1 und 2 wie im Heft */
+.rz{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.rz li{display:flex;align-items:baseline;gap:8px;font-size:17px;line-height:1.3;color:var(--k40)}
+.rz .nr{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--k20);display:inline-grid;place-items:center;font:800 14px var(--ti);transform:translateY(-1px)}
+.rz li.jetzt{color:var(--k)}
+.rz li.jetzt .nr{border-color:var(--a);background:var(--a);color:#fff}
+.rz li.fertig{color:var(--k)}
+.rz li.fertig .nr{border-color:var(--a);color:var(--a-dunkel)}
+.rz b{font-family:var(--ti);white-space:nowrap}
+.rz .fr{font-size:15px}
+.rz .erg{color:var(--a-dunkel)}
+
+/* Knopfleiste: Frage des Schritts */
+.gz .leiste{padding-top:8px}
+.frage{margin:0 0 8px;text-align:center;font:700 17px/1.3 var(--ti);min-height:24px}
+.frage.nein{color:var(--falsch)}
+.frage.gut{color:var(--gut)}
+.frage .fr{font-size:17px}
+.wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wahl button{min-height:56px;border:2px solid var(--a);border-radius:var(--r);background:#fff;font:800 26px var(--ti);cursor:pointer}
+.wahl button.nein{background:var(--falsch-hell);border-color:var(--falsch);color:var(--falsch)}
+.wahl button.gut{background:var(--gut);border-color:var(--gut);color:#fff}
+.wahl button:disabled{cursor:default}
+.unten{display:flex;justify-content:center;margin-top:2px}
+.unten .link{min-height:40px;padding:8px 4px 4px}
+@media (max-height:700px){
+ .task{font-size:27px;margin:8px 0 6px;min-height:56px}
+ .gz .stage svg{max-height:min(190px,29vh)}
+ .rz li{font-size:16px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz gz">
+ <div class="run"><span>Gemischte Zahlen</span><span>Ausprobieren · S. 12</span></div>
+
+ <div class="seg modus" role="group" aria-label="Richtung" id="modus">
+  <button type="button" data-m="bg" aria-pressed="true">Bruch → gemischt</button>
+  <button type="button" data-m="gb" aria-pressed="false">gemischt → Bruch</button>
+ </div>
+
+ <p class="task" id="task" aria-live="polite"></p>
+ <div class="stage" id="stage"></div>
+
+ <ol class="rz">
+  <li id="z1"><span class="nr">1</span><span id="t1"></span></li>
+  <li id="z2"><span class="nr">2</span><span id="t2"></span></li>
+ </ol>
+
+ <div class="leiste">
+  <p class="frage" id="frage" aria-live="polite"></p>
+  <div class="wahl" id="wahl" role="group" aria-label="Antwort"></div>
+  <button type="button" class="btn prim voll hidden" id="neu">Neue Aufgabe</button>
+  <div class="unten" id="unten"><button type="button" class="link" id="zeigen">Lösung zeigen</button></div>
+ </div>
+
+ <a class="weiter" href="../../plusminus/streifen/"><span><b>Weiter im Heft</b><br>S. 14: Brüche addieren</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var W = 340, H = 200, R = 37, CY = 48, LABY = 106;
+var cx = function(j){ return 42.5 + j * 85; };
+
+/* Aufgabe: n Nenner, g Ganze, r Rest; z = g · n + r */
+var ST = { modus: 'bg', A: null, schritt: 1, gezeigt: false, busy: false };
+var ERST = { bg: { n: 4, g: 2, r: 3 }, gb: { n: 3, g: 2, r: 1 } };
+var gesehen = { bg: true, gb: false };
+function Z(){ return ST.A.g * ST.A.n + ST.A.r; }
+function wort(n, z){ var w = MB.nennerWort(n, z == null ? 2 : z); return w || ('Teile (' + n + ')'); }
+
+/* ---------- Bild ---------- */
+var stk = [], ganzEl = [], labEl = [], zahlEl = [];
+function lose(i, p, n){
+  var rows = p > 6 ? 2 : 1, cols = Math.ceil(p / rows), w = 330 / cols;
+  var breite = 2 * R * Math.sin(Math.min(90, 180 / n) * Math.PI / 180);
+  var s = Math.min(.55, (w - 5) / breite);
+  var r = Math.floor(i / cols), c = i % cols, inR = Math.min(cols, p - r * cols);
+  return { x: W / 2 + (c - (inR - 1) / 2) * w, y: (rows === 1 ? 160 : 146 + r * 38) + R * s * .45, rot: -180 / n, s: s };
+}
+function imKreis(i, n){ return { x: cx(Math.floor(i / n)), y: CY, rot: 360 * (i % n) / n, s: 1 }; }
+function setze(el, q, verz){
+  el.style.transitionDelay = (verz || 0) + 'ms';
+  el.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px) rotate(' + q.rot.toFixed(1) + 'deg) scale(' + q.s.toFixed(3) + ')';
+}
+function bild(){
+  var A = ST.A, n = A.n, z = Z(), bg = ST.modus === 'bg', j, i;
+  var svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' ' + (bg ? H : 128), role: 'img', 'aria-label': bg ? z + ' ' + wort(n, z) + ' als lose Stücke' : A.g + ' ganze Kreise und ' + A.r + ' ' + wort(n, A.r) });
+  for (j = 0; j < 4; j++) svg.appendChild(MB.svg('circle', { cx: cx(j), cy: CY, r: R, fill: '#fff', stroke: '#aaa', 'stroke-width': 1.4, 'stroke-dasharray': '5 4' }));
+  if (bg) svg.appendChild(MB.svg('text', { x: 6, y: 130, 'font-size': 12, 'font-weight': 700, fill: '#666', class: 'lab', id: 'loseLab' }, 'lose Stücke'));
+  var d = MB.sektor(0, 0, R, 0, n);
+  stk = [];
+  for (i = 0; i < z; i++){
+    var g = MB.svg('g', { class: 'stk' });
+    g.appendChild(MB.svg('path', { d: d, fill: '#a9d0d3', stroke: '#333', 'stroke-width': 1.6, 'stroke-linejoin': 'round', 'vector-effect': 'non-scaling-stroke' }));
+    setze(g, bg ? lose(i, z, n) : imKreis(i, n), 0);
+    svg.appendChild(g); stk.push(g);
+  }
+  /* ganze Kreise (verdecken die Teilung, solange sie «ganz» sind) */
+  ganzEl = [];
+  for (j = 0; j < A.g; j++){
+    var c = MB.svg('circle', { cx: cx(j), cy: CY, r: R, fill: '#a9d0d3', stroke: '#333', 'stroke-width': 1.8, class: 'ganz' + (bg ? ' aus' : '') });
+    svg.appendChild(c); ganzEl.push(c);
+  }
+  /* Zählzahlen auf den Stücken (gemischt → Bruch) */
+  zahlEl = [];
+  if (!bg) for (i = 0; i < z; i++){
+    var a = (-90 + 360 * ((i % n) + .5) / n) * Math.PI / 180, rr = n === 2 ? R * .45 : R * .62;
+    var t = MB.svg('text', { x: cx(Math.floor(i / n)) + rr * Math.cos(a), y: CY + rr * Math.sin(a) + 4.5, 'text-anchor': 'middle', 'font-size': n >= 8 ? 11 : 13, 'font-weight': 800, fill: '#17606a', class: 'lab aus' }, String(i + 1));
+    svg.appendChild(t); zahlEl.push(t);
+  }
+  /* Beschriftung unter den Kreisen */
+  labEl = [];
+  var anz = A.g + (A.r ? 1 : 0);
+  for (j = 0; j < anz; j++){
+    var lg = j < A.g ? MB.svg('text', { x: cx(j), y: LABY + 4, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 800, fill: '#111' }, '1')
+                     : MB.svgFr(cx(j), LABY, A.r, n, 13, '#111', 800);
+    lg.setAttribute('class', 'lab' + (bg ? ' aus' : ''));
+    svg.appendChild(lg); labEl.push(lg);
+  }
+  $('stage').innerHTML = ''; $('stage').appendChild(svg);
+}
+
+/* Bündeln (Bruch → gemischt): Schritt 1 die ganzen Kreise, Schritt 2 der Rest */
+function buendeln(von, bis){
+  var n = ST.A.n, d = Math.min(90, 1300 / Math.max(1, bis - von)), z = 0;
+  for (var i = von; i < bis; i++){ setze(stk[i], imKreis(i, n), z * d); z++; }
+  return MB.reduziert ? 0 : (bis - von) * d + 550;
+}
+function zeigeLab(j){ if (labEl[j]) labEl[j].classList.remove('aus'); }
+function zeigeGanz(j){ if (ganzEl[j]) ganzEl[j].classList.remove('aus'); }
+
+/* Aufbrechen (gemischt → Bruch): ganze Kreise öffnen, Stücke zählen */
+function zaehlen(von, bis){
+  var d = MB.reduziert ? 0 : Math.min(160, 1500 / Math.max(1, bis - von));
+  for (var i = von; i < bis; i++) (function(i, k){ setTimeout(function(){ zahlEl[i].classList.remove('aus'); }, k * d); })(i, i - von);
+  return (bis - von) * d;
+}
+
+/* ---------- Text ---------- */
+function feld(v, id){ return '<span class="kl' + (v != null ? ' voll' : '') + '" id="' + id + '">' + (v != null ? MB.fmt(v) : '?') + '</span>'; }
+function frFeld(oben, unten){ return '<span class="fr"><span class="fz">' + oben + '</span><span class="fn">' + unten + '</span></span>'; }
+function mx(g, r, n){ return r ? '<span class="mx">' + MB.fmt(g) + MB.fr(r, n) + '</span>' : MB.fmt(g); }
+function aufgabe(){
+  var A = ST.A, n = A.n, z = Z(), s = ST.schritt;
+  if (ST.modus === 'bg'){
+    var gT = s >= 2 ? A.g : null, rT = s >= 3 ? A.r : null;
+    var rechts = (s >= 3 && A.r === 0) ? '<span class="ziel">' + feld(A.g, 'fg') + '</span>'
+      : '<span class="mx">' + feld(gT, 'fg') + frFeld(feld(rT, 'fr'), n) + '</span>';
+    $('task').innerHTML = MB.fr(z, n) + '<span>=</span>' + rechts;
+  } else {
+    $('task').innerHTML = mx(A.g, A.r, n) + '<span>=</span>' + frFeld(feld(s >= 3 ? z : null, 'fz'), n);
+  }
+  $('task').className = 'task' + (s >= 3 ? ' gut' : '');
+}
+function zeilen(){
+  var A = ST.A, n = A.n, z = Z(), s = ST.schritt, z1 = $('z1'), z2 = $('z2');
+  z1.className = s === 1 ? 'jetzt' : 'fertig';
+  z2.className = s === 1 ? '' : s === 2 ? 'jetzt' : 'fertig';
+  if (ST.modus === 'bg'){
+    $('t1').innerHTML = s === 1 ? 'Wie oft passt ' + n + ' in ' + z + '?'
+      : 'Wie oft passt ' + n + ' in ' + z + '? <b>' + A.g + '-mal</b> (' + A.g + ' · ' + n + ' = ' + A.g * n + ')';
+    $('t2').innerHTML = s < 3 ? 'Der Rest bleibt im Zähler'
+      : 'Rest: <b>' + z + ' − ' + A.g * n + ' = ' + A.r + '</b> → <b class="erg">' + (A.r ? mx(A.g, A.r, n) : 'genau ' + A.g + ' Ganze') + '</b>';
+  } else {
+    $('t1').innerHTML = s === 1 ? 'Ganze mal Nenner'
+      : A.g + ' Ganze: <b>' + A.g + ' · ' + n + ' = ' + A.g * n + '</b> ' + wort(n, A.g * n);
+    $('t2').innerHTML = s < 3 ? 'Plus Zähler'
+      : 'Plus Zähler: <b>' + A.g * n + ' + ' + A.r + ' = ' + z + '</b> → <b class="erg">' + MB.fr(z, n) + '</b>';
+  }
+}
+
+/* ---------- Fragen und Knöpfe ---------- */
+function frage(){
+  var A = ST.A, n = A.n, z = Z(), bg = ST.modus === 'bg', s = ST.schritt;
+  var q, ans, kand;
+  if (bg && s === 1){ q = 'Wie viele ganze Kreise?'; ans = A.g; kand = [A.r, A.g + 1, A.g - 1, n, A.g + 2]; }
+  else if (bg && s === 2){ q = 'Wie viele ' + wort(n, 2) + ' bleiben lose?'; ans = A.r; kand = [A.g, z - (A.g - 1) * n, n - A.r, A.r + 1, A.r + 2]; }
+  else if (!bg && s === 1){ q = 'Wie viele ' + wort(n, 2) + ' sind ' + A.g + (A.g === 1 ? ' ganzer Kreis?' : ' ganze Kreise?'); ans = A.g * n; kand = [A.g + n, A.g * n + A.r, n, A.g * n + n, A.g]; }
+  else { q = 'Mit dem Rest: Wie viele ' + wort(n, 2) + ' insgesamt?'; ans = z; kand = [A.g + A.r, A.g * n, A.g + A.r + n, z + 1, n + A.r]; }
+  var opt = [ans];
+  kand.forEach(function(v){ if (opt.length < 3 && v >= (bg && s === 2 ? 0 : 1) && opt.indexOf(v) < 0) opt.push(v); });
+  opt.sort(function(a, b){ return a - b; });
+  ST.ans = ans;
+  $('frage').className = 'frage'; $('frage').innerHTML = q;
+  $('wahl').innerHTML = opt.map(function(v){ return '<button type="button" data-v="' + v + '">' + MB.fmt(v) + '</button>'; }).join('');
+}
+function falsch(v){
+  var A = ST.A, n = A.n, z = Z(), bg = ST.modus === 'bg', s = ST.schritt, W2 = wort(n, 2);
+  if (bg && s === 1){
+    if (v === A.r && A.r !== A.g) return A.r + ' ist der Rest. Ein Kreis braucht ' + n + ' ' + W2 + '. Wie oft passt ' + n + ' in ' + z + '?';
+    return 'Ein Kreis braucht ' + n + ' ' + W2 + '. Wie oft passt ' + n + ' in ' + z + '?';
+  }
+  if (bg && s === 2){
+    if (v === A.g) return A.g + ' sind die Ganzen. Zählen Sie die losen Stücke.';
+    return 'Zählen Sie die Stücke, die noch lose sind.';
+  }
+  if (!bg && s === 1){
+    if (v === A.g + n) return 'Nicht plus: Jeder Kreis hat ' + n + ' ' + W2 + '. Rechnen Sie ' + A.g + ' · ' + n + '.';
+    if (v === A.g * n + A.r) return 'Das ist schon mit dem Rest. Zuerst nur die ganzen Kreise.';
+    return 'Jeder Kreis hat ' + n + ' ' + W2 + '. Wie viele sind es in ' + A.g + (A.g === 1 ? ' Kreis?' : ' Kreisen?');
+  }
+  if (v === A.g * n) return 'Den Rest nicht vergessen: ' + A.g * n + ' + ' + A.r + '.';
+  if (v === A.g + A.r || v === A.g + A.r + n) return 'Ganze nicht vergessen: ' + A.g * n + ' ' + W2 + ' + ' + A.r + '.';
+  return 'Zählen Sie alle Stücke: zuerst die Ganzen, dann den Rest.';
+}
+function schlussText(){
+  var A = ST.A, n = A.n, z = Z();
+  var t = ST.modus === 'bg'
+    ? MB.fr(z, n) + ' = ' + (A.r ? mx(A.g, A.r, n) : A.g + ' (genau ' + A.g + ' Ganze)')
+    : mx(A.g, A.r, n) + ' = ' + MB.fr(z, n);
+  return (ST.gezeigt ? 'So geht es: ' : 'Richtig: ') + t;
+}
+function leiste(){
+  var fertig = ST.schritt >= 3;
+  $('wahl').classList.toggle('hidden', fertig);
+  $('neu').classList.toggle('hidden', !fertig);
+  $('unten').classList.toggle('hidden', fertig);
+  if (fertig){ $('frage').className = ST.gezeigt ? 'frage' : 'frage gut'; $('frage').innerHTML = schlussText(); }
+  else frage();
+}
+function alles(){ aufgabe(); zeilen(); leiste(); }
+
+/* ---------- Ablauf ---------- */
+function weiter(cb){
+  /* führt den aktuellen Schritt aus (Bewegung), dann nächster Schritt */
+  var A = ST.A, n = A.n, z = Z(), s = ST.schritt, warte = 0, bg = ST.modus === 'bg';
+  ST.busy = true;
+  [].forEach.call($('wahl').querySelectorAll('button'), function(b){ b.disabled = true; });
+  if (bg && s === 1){
+    warte = buendeln(0, A.g * n);
+    /* Teilungslinien bleiben sichtbar (wie im Heft); unter jedem vollen Kreis erscheint «1» */
+    setTimeout(function(){ for (var j = 0; j < A.g; j++) zeigeLab(j); }, warte);
+  } else if (bg && s === 2){
+    warte = buendeln(A.g * n, z);
+    setTimeout(function(){ if (A.r) zeigeLab(A.g); }, warte);
+    if ($('loseLab')) $('loseLab').classList.add('aus');
+  } else if (!bg && s === 1){
+    ganzEl.forEach(function(c){ c.classList.add('aus'); });
+    warte = (MB.reduziert ? 0 : 400) + zaehlen(0, A.g * n);
+  } else {
+    warte = zaehlen(A.g * n, z) + (MB.reduziert ? 0 : 200);
+  }
+  ST.schritt = s + 1;
+  aufgabe(); zeilen();
+  setTimeout(function(){ ST.busy = false; leiste(); if (cb) cb(); }, warte);
+}
+
+$('wahl').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b || b.disabled || ST.busy || ST.schritt >= 3) return;
+  var v = Number(b.getAttribute('data-v'));
+  if (v === ST.ans){ b.className = 'gut'; weiter(); return; }
+  b.className = 'nein'; b.disabled = true;
+  if (!MB.reduziert) b.classList.add('wackeln');
+  $('frage').className = 'frage nein'; $('frage').innerHTML = falsch(v);
+});
+$('zeigen').addEventListener('click', function(){
+  if (ST.busy || ST.schritt >= 3) return;
+  ST.gezeigt = true;
+  (function lauf(){ if (ST.schritt < 3) weiter(lauf); })();
+});
+
+function laden(A){
+  ST.A = A; ST.schritt = 1; ST.gezeigt = false; ST.busy = false;
+  bild(); alles();
+}
+function zufall(){
+  var alt = ST.A, A;
+  do {
+    var n = MB.wahl([2, 3, 4, 5, 6, 8]);
+    var ohneRest = ST.modus === 'bg' && Math.random() < .125;
+    A = ohneRest ? { n: n, g: MB.zufall(2, 4), r: 0 } : { n: n, g: MB.zufall(1, 3), r: MB.zufall(1, n - 1) };
+  } while (alt && alt.n === A.n && alt.g === A.g && alt.r === A.r);
+  return A;
+}
+$('neu').addEventListener('click', function(){ laden(zufall()); });
+$('modus').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  ST.modus = b.getAttribute('data-m');
+  [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  laden(gesehen[ST.modus] ? zufall() : ERST[ST.modus]);
+  gesehen[ST.modus] = true;
+});
+
+laden(ERST.bg);
+})();
+</script>
+</body>
+</html>

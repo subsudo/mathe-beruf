@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Einheitenleiste Längen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 4 «Grössen», Seite 4: Längen auf der Einheitenleiste Schritt für Schritt umrechnen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d4.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 4 · Ausprobieren · S. 4</span><span>Längen</span></div>
+ <div class="karte-kopf">
+  <div class="gl">
+   <button type="button" class="chip" id="c-val" aria-label="Zahl ändern">3,5</button>
+   <span id="lbl-von">m</span>
+   <span class="op">=</span>
+   <span id="lbl-erg" style="color:var(--a)">?</span>
+   <span id="lbl-bis">cm</span>
+  </div>
+  <div class="mode-bar">
+   <span>Zahl antippen zum Ändern</span>
+   <button type="button" class="link" id="btn-rnd">Zufälliges Beispiel</button>
+  </div>
+ </div>
+
+ <div style="display:grid;gap:6px;margin:4px 0">
+  <div style="display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px"><small style="font:700 13px var(--ti);color:var(--k60)">von:</small><div class="pills" id="p-von" style="display:grid;grid-template-columns:repeat(5,1fr);margin:0" role="group" aria-label="Starteinheit"></div></div>
+  <div style="display:grid;grid-template-columns:34px 1fr;align-items:center;gap:6px"><small style="font:700 13px var(--ti);color:var(--k60)">in:</small><div class="pills" id="p-bis" style="display:grid;grid-template-columns:repeat(5,1fr);margin:0" role="group" aria-label="Zieleinheit"></div></div>
+ </div>
+
+ <p class="regel" id="regel">Nach rechts zur kleineren Einheit: <b>mal</b>. Nach links zur grösseren Einheit: <b>geteilt</b>.</p>
+
+ <div class="stage" id="stage"></div>
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="resultat"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="btn-step" style="flex:2">Nächster Schritt</button>
+   <button type="button" class="btn" id="btn-all">Alle</button>
+   <button type="button" class="btn" id="btn-reset">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <div><b>Weiterüben: Trainer Längen</b><span>Umrechnen, gemischt und im Beruf (★ bis ★★★)</span></div>
+  <span aria-hidden="true" style="font:800 22px var(--ti);color:var(--a)">→</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d4;
+var EINH = ['km', 'm', 'dm', 'cm', 'mm'];
+var FAK = [1000, 10, 10, 10];
+var NAMEN = ['Kilometer', 'Meter', 'Dezimeter', 'Zentimeter', 'Millimeter'];
+var BSPE = [[3.5, 1, 3], [2.4, 0, 1], [450, 3, 1], [85, 4, 2], [1.8, 2, 4], [7500, 1, 0]];
+
+var S = { val: 3.5, von: 1, bis: 3, step: 0 };
+
+function totalSteps(){ return Math.abs(S.bis - S.von); }
+
+function renderPills(id, sel, cb){
+  var box = document.getElementById(id);
+  box.innerHTML = '';
+  EINH.forEach(function(e, idx){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'pill';
+    b.style.minWidth = '0'; b.style.padding = '0 4px';
+    b.setAttribute('aria-pressed', String(idx === sel));
+    b.textContent = e;
+    b.addEventListener('click', function(){ cb(idx); });
+    box.appendChild(b);
+  });
+}
+
+function render(){
+  renderPills('p-von', S.von, function(i){ S.von = i; S.step = 0; render(); });
+  renderPills('p-bis', S.bis, function(i){ S.bis = i; S.step = 0; render(); });
+  document.getElementById('c-val').textContent = D.fmt(S.val);
+  document.getElementById('lbl-von').textContent = EINH[S.von];
+  document.getElementById('lbl-bis').textContent = EINH[S.bis];
+
+  var tot = totalSteps();
+  var dir = S.bis > S.von ? 1 : S.bis < S.von ? -1 : 0;
+  document.getElementById('stage').innerHTML = D.leisteSvg(EINH, FAK, { von: S.von, bis: S.bis, step: S.step, namen: NAMEN });
+
+  var cur = S.val, zeilen = [];
+  for (var s = 0; s < Math.min(S.step, tot); s++){
+    var fIdx = dir === 1 ? S.von + s : S.von - 1 - s;
+    var f = FAK[fIdx];
+    var eFrom = EINH[dir === 1 ? S.von + s : S.von - s];
+    var eTo = EINH[dir === 1 ? S.von + s + 1 : S.von - s - 1];
+    var next = D.clean(dir === 1 ? cur * f : cur / f);
+    zeilen.push('<li data-n="' + (s + 1) + '"><span class="zahl">' + D.fmt(cur) + ' ' + eFrom + ' ' + (dir === 1 ? '·' : ':') + ' ' + D.fmt(f) + ' = <b>' + D.fmt(next) + ' ' + eTo + '</b></span></li>');
+    cur = next;
+  }
+  document.getElementById('schritte').innerHTML = zeilen.join('');
+
+  var fertig = S.step >= tot;
+  document.getElementById('lbl-erg').textContent = fertig ? D.fmt(cur) : '?';
+  document.getElementById('resultat').innerHTML = tot === 0
+    ? 'Start- und Zieleinheit sind gleich: <b>' + D.fmt(S.val) + ' ' + EINH[S.von] + '</b>.'
+    : fertig ? '<span class="zahl">' + D.fmt(S.val) + ' ' + EINH[S.von] + ' = <b>' + D.fmt(cur) + ' ' + EINH[S.bis] + '</b></span>'
+    : 'Tippen Sie auf «Nächster Schritt» (' + S.step + ' von ' + tot + ').';
+
+  document.getElementById('regel').innerHTML = dir === 1
+    ? '<b>Nach rechts:</b> kleinere Einheit → <b>mal</b> die Umrechnungszahl.'
+    : dir === -1 ? '<b>Nach links:</b> grössere Einheit → <b>geteilt durch</b> die Umrechnungszahl.'
+    : 'Wählen Sie zwei verschiedene Einheiten.';
+
+  document.getElementById('btn-step').disabled = fertig || tot === 0;
+  document.getElementById('btn-all').disabled = fertig || tot === 0;
+  document.getElementById('btn-reset').disabled = S.step === 0;
+}
+
+document.getElementById('c-val').addEventListener('click', function(){
+  D.blatt({
+    titel: 'Zahl ändern', wert: S.val, komma: true, min: 0.01, max: 99999,
+    hinweis: 'Geben Sie eine Länge zwischen 0,01 und 99 999 ein.',
+    onOk: function(v){ S.val = D.clean(v); S.step = 0; render(); }
+  });
+});
+document.getElementById('btn-rnd').addEventListener('click', function(){
+  var b = MB.wahl(BSPE);
+  S.val = b[0]; S.von = b[1]; S.bis = b[2]; S.step = 0; render();
+});
+document.getElementById('btn-step').addEventListener('click', function(){
+  if (S.step < totalSteps()){ S.step++; render(); }
+});
+document.getElementById('btn-all').addEventListener('click', function(){
+  S.step = totalSteps(); render();
+});
+document.getElementById('btn-reset').addEventListener('click', function(){
+  S.step = 0; render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>

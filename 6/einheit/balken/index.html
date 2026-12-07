@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Einheits-Balken · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 6 «Zuordnungen und Dreisatz», Seite 6: Erst den Wert für 1 Einheit finden, dann vervielfachen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Ausprobieren · S. 6</span><span>Einheits-Balken</span></div>
+ <h1 style="margin-top:10px">Erst auf 1 Einheit</h1>
+ <p class="lead" style="margin-bottom:8px">Teile das Ganze in gleiche Blöcke auf. So siehst du sofort den Preis für 1 Einheit.</p>
+
+ <div class="pills" id="sz" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-i="0" aria-pressed="true">6 Eier = CHF 4,20</button>
+  <button type="button" class="pill" data-i="1" aria-pressed="false">4 m = CHF 18.–</button>
+  <button type="button" class="pill" data-i="2" aria-pressed="false">5 h = CHF 140.–</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Gegeben: <b id="geg-lab"></b></span>
+   <span>1 Einheit: <b id="ein-lab"></b></span>
+  </div>
+  <div class="fig-box" id="svg-box"></div>
+  <div class="regler-zeile" style="margin-top:6px">
+   <div class="regler-kopf"><span>Zielmenge wählen:</span><b id="ziel-lab">1</b></div>
+   <input class="d6-range" id="ziel" type="range" min="1" max="10" step="1" value="1" aria-label="Zielmenge wählen">
+  </div>
+  <div class="ds-zeile akt" id="erg-zeile"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-einh" style="flex:1">Auf 1 Einheit setzen</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Über die Einheit (S. 7)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+var SZ = [
+  { n: 6, total: 4.2, einh: 'Eier', s1: 'Ei', titel: '6 Eier kosten CHF 4,20' },
+  { n: 4, total: 18, einh: 'm', s1: 'm', titel: '4 m Leiste kosten CHF 18.–' },
+  { n: 5, total: 140, einh: 'h', s1: 'h', titel: '5 Stunden ergeben CHF 140.–' }
+];
+var idx = 0;
+var ziel = 1;
+
+function blockSvg(n, proBlock, z, einh){
+  var W = 280, H = 98, bx = 10, bw = 260;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Einheitsbalken mit ' + n + ' Blöcken">'];
+  var u = bw / n;
+  o.push('<text x="' + bx + '" y="14" font-size="11" font-weight="800" fill="#333">Gegeben (' + n + ' ' + einh + '):</text>');
+  for (var i = 0; i < n; i++){
+    var x = bx + i * u;
+    var akt = i === 0;
+    o.push('<rect x="' + x.toFixed(1) + '" y="19" width="' + (u - 2).toFixed(1) + '" height="24" rx="4" fill="' + (akt ? '#ad3a5b' : '#f7e4ea') + '" stroke="#822540" stroke-width="1.2"/>');
+    o.push('<text x="' + (x + (u - 2) / 2).toFixed(1) + '" y="35" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + (akt ? '#fff' : '#822540') + '">' + D.chf(proBlock) + '</text>');
+  }
+  o.push('<text x="' + bx + '" y="60" font-size="11" font-weight="800" fill="#822540">Gesucht (' + z + ' ' + (z === 1 ? (SZ[idx].s1 === 'Ei' ? 'Ei' : einh) : einh) + '):</text>');
+  var zu = Math.min(u, bw / Math.max(z, n));
+  for (var j = 0; j < z; j++){
+    var x2 = bx + j * zu;
+    o.push('<rect x="' + x2.toFixed(1) + '" y="65" width="' + (zu - 2).toFixed(1) + '" height="24" rx="4" fill="#eac1cf" stroke="#822540" stroke-width="1.2"/>');
+    if (zu >= 24) o.push('<text x="' + (x2 + (zu - 2) / 2).toFixed(1) + '" y="81" text-anchor="middle" font-size="10" font-weight="800" fill="#822540">' + D.chf(proBlock) + '</text>');
+  }
+  o.push('</svg>');
+  return o.join('');
+}
+
+function render(){
+  var s = SZ[idx];
+  var ein = D.clean(s.total / s.n);
+  var erg = D.clean(ein * ziel);
+  document.querySelectorAll('#sz .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.i) === idx));
+  });
+  document.getElementById('geg-lab').textContent = s.n + ' ' + s.einh + ' = CHF ' + D.chf(s.total);
+  document.getElementById('ein-lab').textContent = 'CHF ' + D.chf(ein);
+  document.getElementById('ziel').value = String(ziel);
+  document.getElementById('ziel-lab').textContent = ziel + ' ' + (ziel === 1 && s.s1 === 'Ei' ? 'Ei' : s.einh);
+  document.getElementById('svg-box').innerHTML = blockSvg(s.n, ein, ziel, s.einh);
+  document.getElementById('erg-zeile').innerHTML =
+    '<span>1 ' + s.s1 + ' = CHF ' + D.chf(ein) + '</span>'
+    + '<span class="ds-pfeil">· ' + ziel + '</span>'
+    + '<span style="text-align:right">CHF ' + D.chf(erg) + '</span>';
+}
+
+document.querySelectorAll('#sz .pill').forEach(function(p){
+  p.addEventListener('click', function(){ idx = Number(p.dataset.i); render(); });
+});
+document.getElementById('ziel').addEventListener('input', function(){ ziel = Number(this.value); render(); });
+document.getElementById('b-einh').addEventListener('click', function(){ ziel = 1; render(); });
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,315 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Prozent-Memory · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 7 «Prozentrechnen», Seite 3: Prozente, Brüche, Dezimalzahlen und Hunderterfelder als Paare finden.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d7.css">
+<style>
+.anzahl{margin-top:6px}
+.anzahl button{min-height:44px;font-size:15px;padding:4px 6px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 6px;padding:7px 10px;background:var(--t);border-radius:var(--r);font:600 13.5px/1.2 var(--ti);font-variant-numeric:tabular-nums;color:var(--k80)}
+.status b{color:var(--a-dunkel);font-weight:800}
+.mem-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:4px 0 8px}
+.mem-card{position:relative;min-height:68px;padding:4px;border:1.5px solid var(--k20);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 18px/1.15 var(--ti);font-variant-numeric:tabular-nums;cursor:pointer;display:grid;place-items:center;text-align:center;transition:background .15s ease,border-color .15s ease,transform .1s ease;user-select:none;-webkit-user-select:none}
+.mem-card:active:not([aria-disabled="true"]){transform:scale(.97)}
+.mem-card .rueck{font:800 20px/1 var(--ti);color:var(--a);opacity:.65}
+.mem-card .inhalt{display:none;align-items:center;justify-content:center;width:100%}
+.mem-card.offen,.mem-card.gefunden,.mem-card.tipp{background:#fff}
+.mem-card.offen .rueck,.mem-card.gefunden .rueck,.mem-card.tipp .rueck{display:none}
+.mem-card.offen .inhalt,.mem-card.gefunden .inhalt,.mem-card.tipp .inhalt{display:flex}
+.mem-card.offen{border:2px solid var(--a);color:var(--k)}
+.mem-card.gefunden{border:2px solid var(--gut);background:var(--gut-hell);color:var(--gut);cursor:default}
+.mem-card.falsch{border:2px solid var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+.mem-card.tipp{border:2px dashed var(--a);background:var(--t);color:var(--a-dunkel)}
+.mem-card .fr{font-size:17px}
+.mem-card .fz,.mem-card .fn{padding:0 3px;line-height:1.1}
+.mem-card svg{display:block;width:44px;height:44px}
+.sieg{margin:6px 0;padding:10px 12px;border:1.5px solid var(--gut);border-radius:var(--r);background:var(--gut-hell);color:var(--gut);font:600 15px/1.35 var(--tx);text-align:center}
+.sieg b{font-family:var(--ti);font-weight:800;font-size:16px}
+.mem-leiste .zeile{gap:8px}
+.mem-leiste .btn{min-height:48px}
+.weiter-liste{display:grid;gap:6px;margin-top:8px}
+.weiter-liste .weiter{margin-top:0}
+@media (max-height:700px){
+ .anzahl{margin-top:4px}
+ .status{margin:6px 0 5px;padding:6px 9px;font-size:13px}
+ .mem-grid{gap:6px;margin:4px 0 6px}
+ .mem-card{min-height:62px;font-size:16px}
+ .mem-card svg{width:40px;height:40px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Prozent-Memory</span><span>Mini-Spiel · S. 3</span></div>
+
+ <div class="seg anzahl" role="group" aria-label="Anzahl Paare" id="anzahl">
+  <button type="button" data-n="6" aria-pressed="true">6 Paare</button>
+  <button type="button" data-n="8" aria-pressed="false">8 Paare</button>
+  <button type="button" data-n="10" aria-pressed="false">10 Paare</button>
+ </div>
+
+ <div class="status" aria-live="polite">
+  <span>Züge: <b id="zuege">0</b></span>
+  <span>Paare: <b id="paare">0 / 6</b></span>
+  <span>Zeit: <b id="zeit">0:00</b></span>
+  <span>Best: <b id="best">-</b></span>
+ </div>
+
+ <div class="mem-grid" id="grid" role="grid" aria-label="Memory-Karten"></div>
+
+ <div class="sieg hidden" id="sieg" role="status" aria-live="polite"></div>
+
+ <div class="leiste mem-leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="tipp">Tipp</button>
+   <button type="button" class="btn prim" id="neu">Neu mischen</button>
+  </div>
+ </div>
+
+ <div class="weiter-liste">
+  <a class="weiter" href="../feld/"><span><b>Ausprobieren</b><br>Hunderterfeld &amp; Prozent (S. 4)</span><span aria-hidden="true">›</span></a>
+  <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer Prozent &amp; Dezimalzahl (S. 5)</span><span aria-hidden="true">›</span></a>
+ </div>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nur Ihre Bestzeit lokal im Browser und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var fmt = MB.fmt;
+
+var ANKER = [
+ [5, 1, 20], [10, 1, 10], [20, 1, 5], [25, 1, 4], [30, 3, 10],
+ [40, 2, 5], [50, 1, 2], [60, 3, 5], [75, 3, 4], [80, 4, 5]
+];
+var FORMEN = ['p', 'b', 'd', 'f'];
+
+var paarAnzahl = 6;
+var karten = [];
+var offen = [];
+var gefunden = 0;
+var zuege = 0;
+var sekunden = 0;
+var uhr = null;
+var gestartet = false;
+var sperreTipp = false;
+var fehlTimer = null;
+var tippTimer = null;
+
+function mischen(arr){
+ var a = arr.slice(), i, j, t;
+ for(i = a.length - 1; i > 0; i--){
+  j = Math.floor(Math.random() * (i + 1));
+  t = a[i]; a[i] = a[j]; a[j] = t;
+ }
+ return a;
+}
+
+function zeitText(s){
+ var m = Math.floor(s / 60), r = s % 60;
+ return m + ':' + (r < 10 ? '0' : '') + r;
+}
+
+function bestLesen(){
+ var v = MB.lies('d7-mem-' + paarAnzahl);
+ return (v !== null && v !== undefined && v !== '' && !isNaN(Number(v))) ? Number(v) : null;
+}
+
+function darstellung(anker, form){
+ var p = anker[0], z = anker[1], n = anker[2];
+ if(form === 'p') return p + '\u00a0%';
+ if(form === 'b') return MB.fr(z, n);
+ if(form === 'd') return fmt(p / 100);
+ return MB.hunderterSVG(p, { px: 44 });
+}
+
+function statusZeichnen(){
+ $('zuege').textContent = zuege;
+ $('paare').textContent = gefunden + ' / ' + paarAnzahl;
+ $('zeit').textContent = zeitText(sekunden);
+ var b = bestLesen();
+ $('best').textContent = b !== null ? zeitText(b) : '-';
+}
+
+function uhrStoppen(){
+ if(uhr){ clearInterval(uhr); uhr = null; }
+}
+
+function uhrStarten(){
+ if(gestartet) return;
+ gestartet = true;
+ uhr = setInterval(function(){
+  sekunden++;
+  $('zeit').textContent = zeitText(sekunden);
+ }, 1000);
+}
+
+function fehlZurueck(){
+ if(fehlTimer){ clearTimeout(fehlTimer); fehlTimer = null; }
+ if(offen.length === 2 && !karten[offen[0]].gefunden){
+  var a = $('grid').querySelector('[data-idx="' + offen[0] + '"]');
+  var b = $('grid').querySelector('[data-idx="' + offen[1] + '"]');
+  if(a) a.classList.remove('offen', 'falsch');
+  if(b) b.classList.remove('offen', 'falsch');
+  offen = [];
+ }
+}
+
+function siegPruefen(){
+ if(gefunden < paarAnzahl) return;
+ uhrStoppen();
+ var alt = bestLesen();
+ var neuBest = (alt === null || sekunden < alt);
+ if(neuBest) MB.schreib('d7-mem-' + paarAnzahl, sekunden);
+ statusZeichnen();
+ var s = $('sieg');
+ s.innerHTML = '<b>Alle ' + paarAnzahl + ' Paare gefunden!</b><br>' +
+  zuege + ' Züge in ' + zeitText(sekunden) +
+  (neuBest ? ' · Neue Bestzeit!' : '');
+ s.classList.remove('hidden');
+}
+
+function karteTippen(idx){
+ if(sperreTipp) return;
+ if(offen.length === 2) fehlZurueck();
+ var k = karten[idx];
+ if(!k || k.gefunden) return;
+ if(offen.length === 1 && offen[0] === idx) return;
+
+ uhrStarten();
+ var btn = $('grid').querySelector('[data-idx="' + idx + '"]');
+ if(!btn) return;
+ btn.classList.add('offen');
+ offen.push(idx);
+
+ if(offen.length === 2){
+  zuege++;
+  var k1 = karten[offen[0]], k2 = karten[offen[1]];
+  var b1 = $('grid').querySelector('[data-idx="' + offen[0] + '"]');
+  var b2 = $('grid').querySelector('[data-idx="' + offen[1] + '"]');
+  if(k1.pid === k2.pid){
+   k1.gefunden = true; k2.gefunden = true;
+   gefunden++;
+   b1.classList.remove('offen'); b2.classList.remove('offen');
+   b1.classList.add('gefunden'); b2.classList.add('gefunden');
+   b1.setAttribute('aria-disabled', 'true');
+   b2.setAttribute('aria-disabled', 'true');
+   offen = [];
+   statusZeichnen();
+   siegPruefen();
+  }else{
+   b1.classList.add('falsch'); b2.classList.add('falsch');
+   statusZeichnen();
+   fehlTimer = setTimeout(fehlZurueck, 750);
+  }
+ }
+}
+
+function tippZeigen(){
+ if(sperreTipp || gefunden >= paarAnzahl) return;
+ fehlZurueck();
+ if(offen.length === 1){
+  var b0 = $('grid').querySelector('[data-idx="' + offen[0] + '"]');
+  if(b0) b0.classList.remove('offen');
+  offen = [];
+ }
+ var offenPids = [], i;
+ for(i = 0; i < karten.length; i++){
+  if(!karten[i].gefunden && offenPids.indexOf(karten[i].pid) === -1){
+   offenPids.push(karten[i].pid);
+  }
+ }
+ if(!offenPids.length) return;
+ uhrStarten();
+ zuege += 2;
+ statusZeichnen();
+ var zielPid = offenPids[Math.floor(Math.random() * offenPids.length)];
+ var paar = [];
+ for(i = 0; i < karten.length; i++){
+  if(karten[i].pid === zielPid) paar.push(i);
+ }
+ sperreTipp = true;
+ paar.forEach(function(idx){
+  var el = $('grid').querySelector('[data-idx="' + idx + '"]');
+  if(el) el.classList.add('tipp');
+ });
+ tippTimer = setTimeout(function(){
+  paar.forEach(function(idx){
+   var el = $('grid').querySelector('[data-idx="' + idx + '"]');
+   if(el) el.classList.remove('tipp');
+  });
+  sperreTipp = false;
+ }, 900);
+}
+
+function neueRunde(){
+ uhrStoppen();
+ if(fehlTimer){ clearTimeout(fehlTimer); fehlTimer = null; }
+ if(tippTimer){ clearTimeout(tippTimer); tippTimer = null; }
+ sperreTipp = false;
+ gestartet = false;
+ offen = [];
+ gefunden = 0;
+ zuege = 0;
+ sekunden = 0;
+ $('sieg').classList.add('hidden');
+ $('sieg').textContent = '';
+
+ var auswahl = mischen(ANKER).slice(0, paarAnzahl);
+ var roh = [];
+ auswahl.forEach(function(anker, pid){
+  var f1 = FORMEN[Math.floor(Math.random() * 3)]; // p, b oder d (mindestens eine Textkarte)
+  var rest = FORMEN.filter(function(f){ return f !== f1; });
+  var f2 = rest[Math.floor(Math.random() * rest.length)];
+  roh.push({ pid: pid, html: darstellung(anker, f1), label: anker[0] + ' %', gefunden: false });
+  roh.push({ pid: pid, html: darstellung(anker, f2), label: anker[0] + ' %', gefunden: false });
+ });
+ karten = mischen(roh);
+
+ var g = $('grid');
+ g.innerHTML = '';
+ karten.forEach(function(k, idx){
+  var btn = document.createElement('button');
+  btn.type = 'button';
+  btn.className = 'mem-card';
+  btn.setAttribute('data-pid', String(k.pid));
+  btn.setAttribute('data-idx', String(idx));
+  btn.setAttribute('aria-label', 'Karte ' + (idx + 1));
+  btn.innerHTML = '<span class="rueck" aria-hidden="true">%</span><span class="inhalt">' + k.html + '</span>';
+  g.appendChild(btn);
+ });
+ statusZeichnen();
+}
+
+$('anzahl').addEventListener('click', function(e){
+ var b = e.target.closest('button[data-n]');
+ if(!b) return;
+ paarAnzahl = Number(b.getAttribute('data-n'));
+ $('anzahl').querySelectorAll('button').forEach(function(x){
+  x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+ });
+ neueRunde();
+});
+
+$('grid').addEventListener('click', function(e){
+ var b = e.target.closest('.mem-card');
+ if(!b) return;
+ karteTippen(Number(b.getAttribute('data-idx')));
+});
+
+$('tipp').addEventListener('click', tippZeigen);
+$('neu').addEventListener('click', neueRunde);
+
+neueRunde();
+})();
+</script>
+</body>
+</html>

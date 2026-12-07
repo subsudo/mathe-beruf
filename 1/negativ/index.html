@@ -1,0 +1,227 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer negative Zahlen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 1 «Ganze Zahlen», Seite 14 bis 16: rechnen mit negativen Zahlen, mit Lösungsweg auf der Zahlengeraden.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<style>
+/* Sechs Kacheln: etwas niedriger, damit «Aufgaben starten» auf 375 × 667 ohne Scrollen sichtbar ist */
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var z = MB.z, f = MB.fmt, M = MB.M, r = MB.zufall, wahl = MB.wahl, NB = ' ';
+var AKZENT = '#c8553d';
+/* Spezialfarben wie im Heft (css/heft.css): negative Zahlen Blaugrau, positive Hauptfarbe */
+function farbe(v){ return v < 0 ? '#4a6f82' : v > 0 ? '#a8432e' : '#111'; }
+function ungleich0(lo, hi){ var x; do { x = r(lo, hi); } while (x === 0); return x; }
+function op(d){ return (d < 0 ? M : '+') + ' ' + f(Math.abs(d)); }
+/* Zahl hinter einem Rechenzeichen: negative in Klammern, (+6) wenn ausdrücklich positiv */
+function klammer(n, plusZeigen){ return n < 0 ? '(' + f(n) + ')' : plusZeigen ? '(+' + f(n) + ')' : f(n); }
+function tok(n, plusZeigen){ return n < 0 || plusZeigen ? { html: '<span class="zahl">' + klammer(n, plusZeigen) + '</span>', text: klammer(n, plusZeigen) } : n; }
+function grad(n){ return '<span class="zahl">' + f(n) + NB + '°C</span>'; }
+function chf(n){ return '<span class="zahl">CHF' + NB + f(n) + '.–</span>'; }
+
+/* Kleine Zahlengerade für den Lösungsweg: Start, Sprünge als Bögen (wie Heft S. 15), 0 immer sichtbar */
+function linie(pts){
+  var W = 320, H = 96, Y = 70, pad = 22;
+  var lo = Math.min(0, Math.min.apply(null, pts)), hi = Math.max(0, Math.max.apply(null, pts));
+  var X = function(v){ return pad + (v - lo) / ((hi - lo) || 1) * (W - 2 * pad); };
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Zahlengerade"><defs><marker id="pfn" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="' + AKZENT + '"/></marker></defs>',
+    '<line x1="4" y1="' + Y + '" x2="' + (W - 4) + '" y2="' + Y + '" stroke="#333" stroke-width="1.8"/>'];
+  var marken = pts.concat([0]).filter(function(v, i, s){ return s.indexOf(v) === i; });
+  var gezeigt = [];
+  marken.forEach(function(v){
+    var x = X(v), wichtig = v === pts[0] || v === pts[pts.length - 1];
+    o.push('<line x1="' + x.toFixed(1) + '" y1="' + (Y - 6) + '" x2="' + x.toFixed(1) + '" y2="' + (Y + 6) + '" stroke="#333" stroke-width="' + (wichtig || v === 0 ? 2.4 : 1.6) + '"/>');
+    if (gezeigt.every(function(g){ return Math.abs(g - x) > 24; }) || wichtig){
+      o.push('<text x="' + x.toFixed(1) + '" y="' + (Y + 22) + '" text-anchor="middle" font-size="15" font-weight="' + (wichtig ? 800 : 500) + '" fill="' + farbe(v) + '" font-family="Archivo,sans-serif">' + f(v) + '</text>');
+      gezeigt.push(x);
+    }
+  });
+  for (var i = 1; i < pts.length; i++){
+    var x1 = X(pts[i - 1]), x2 = X(pts[i]), s = x2 > x1 ? 1 : -1, dx = Math.abs(x2 - x1), h = Math.min(46, 12 + dx * .28), y0 = Y - 8;
+    if (dx < 2) continue;
+    o.push('<path d="M' + (x1 + s * 3).toFixed(1) + ' ' + y0 + ' Q' + ((x1 + x2) / 2).toFixed(1) + ' ' + (y0 - 2 * h).toFixed(1) + ' ' + (x2 - s * 3).toFixed(1) + ' ' + y0 + '" fill="none" stroke="' + AKZENT + '" stroke-width="2.4" marker-end="url(#pfn)"/>');
+    o.push('<text x="' + ((x1 + x2) / 2).toFixed(1) + '" y="' + (y0 - h - 6).toFixed(1) + '" text-anchor="middle" font-size="15" font-weight="800" fill="' + AKZENT + '" font-family="Archivo,sans-serif">' + op(pts[i] - pts[i - 1]) + '</text>');
+  }
+  o.push('</svg>');
+  return o.join('');
+}
+function richtung(d){ return d > 0 ? f(d) + ' nach rechts' : f(-d) + ' nach links'; }
+
+/* ---------------- Temperatur, Konto, Lift (Heft S. 14) ---------------- */
+function alltag(stufe){
+  var art = stufe === 1 ? wahl(['temp', 'temp', 'lift', 'konto']) : stufe === 2 ? wahl(['temp', 'konto', 'lift']) : wahl(['diff', 'konto2', 'konto2', 'temp']);
+  var a, d, e, satz, frage, waerme;
+  if (art === 'temp'){
+    var lo = stufe === 1 ? -10 : -20, hi = stufe === 1 ? 10 : 15, dmax = stufe === 1 ? 12 : 25;
+    do { a = r(lo, hi); d = r(stufe === 1 ? 2 : 5, dmax) * wahl([1, -1]); e = a + d; } while (Math.abs(e) > (stufe === 1 ? 20 : 30) || (a >= 0 && e >= 0) || (stufe > 1 && a * e > 0));
+    waerme = d > 0;
+    satz = 'Am Morgen zeigt das Thermometer ' + grad(a) + '. ' + (waerme ? 'Bis am Mittag wird es ' + f(d) + ' Grad wärmer.' : 'In der Nacht wird es ' + f(-d) + ' Grad kälter.');
+    frage = [{ html: '<span class="wort">Jetzt:</span>', text: 'Jetzt' }, '?', { html: '<span class="op">°C</span>', text: 'Grad' }];
+    return { satz: satz, frage: frage, antwort: e, art: 'Temperatur',
+      weg: [(waerme ? 'Wärmer heisst plus: ' : 'Kälter heisst minus: ') + z(a) + ' ' + op(d), linie([a, e]), z(a) + ' ' + op(d) + ' = <b>' + z(e) + '</b>, also ' + grad(e)],
+      tipp: (waerme ? 'Wärmer: auf der Zahlengeraden nach rechts.' : 'Kälter: auf der Zahlengeraden nach links.') + ' Starten Sie bei ' + z(a) + '.',
+      diagnose: function(w){ return w === a - d ? 'Achten Sie auf die Richtung: ' + (waerme ? 'wärmer heisst plus.' : 'kälter heisst minus.') : ''; } };
+  }
+  if (art === 'lift'){
+    do { a = r(-3, 9); d = r(2, 9) * wahl([1, -1]); e = a + d; } while (e < -3 || e > 12 || a === 0 || e === 0 || (a > 0 && e > 0));
+    satz = 'Sie stehen im Lift im Stock ' + z(a) + '. Sie fahren ' + f(Math.abs(d)) + ' Stockwerke ' + (d > 0 ? 'hinauf.' : 'hinunter.');
+    return { satz: satz, frage: [{ html: '<span class="wort">Jetzt im Stock</span>', text: 'Jetzt im Stock' }, '?'], antwort: e, art: 'Lift',
+      weg: [(d > 0 ? 'Hinauf heisst plus: ' : 'Hinunter heisst minus: ') + z(a) + ' ' + op(d), linie([a, e]), z(a) + ' ' + op(d) + ' = <b>' + z(e) + '</b>'],
+      tipp: 'Im Stock 0 ist das Erdgeschoss. Darunter kommen ' + M + '1, ' + M + '2, ' + M + '3.' };
+  }
+  if (art === 'konto'){
+    if (stufe === 1) do { a = ungleich0(-20, 20); d = r(2, 20) * wahl([1, -1]); e = a + d; } while ((a > 0 && e > 0) || e === 0 || Math.abs(e) > 20);
+    else do { a = ungleich0(-40, 40) * 10; d = r(4, 60) * 10 * wahl([1, -1]); e = a + d; } while ((a > 0 && e > 0) || e === 0 || Math.abs(e) > 900);
+    satz = 'Ihr Konto steht bei ' + chf(a) + '. ' + (d > 0 ? 'Sie zahlen ' + chf(d) + ' ein.' : 'Sie bezahlen eine Rechnung von ' + chf(-d) + '.');
+    return { satz: satz, frage: [{ html: '<span class="wort">Neuer Stand in CHF</span>', text: 'Neuer Stand in Franken' }, '?'], antwort: e, art: 'Konto',
+      weg: [(d > 0 ? 'Einzahlen heisst plus: ' : 'Bezahlen heisst minus: ') + z(a) + ' ' + op(d), linie([a, e]), z(a) + ' ' + op(d) + ' = <b>' + z(e) + '</b>, also ' + chf(e)],
+      tipp: 'Ein Konto im Minus ist eine Schuld. Denken Sie an Geld: Schulden zuerst zurückzahlen.' };
+  }
+  if (art === 'konto2'){
+    var b2; do { a = r(-80, 120) * 5; d = r(10, 200) * 5; b2 = r(10, 160) * 5; e = a + d - b2; } while (e >= 0 || e < -1500 || a === 0);
+    satz = 'Ihr Konto steht bei ' + chf(a) + '. Sie zahlen ' + chf(d) + ' ein. Dann bezahlen Sie die Miete: ' + chf(b2) + '.';
+    return { satz: satz, frage: [{ html: '<span class="wort">Neuer Stand in CHF</span>', text: 'Neuer Stand in Franken' }, '?'], antwort: e, art: 'Konto',
+      weg: [z(a) + ' + ' + z(d) + ' ' + M + ' ' + z(b2), z(a) + ' + ' + z(d) + ' = ' + z(a + d), linie([a, a + d, e]), z(a + d) + ' ' + M + ' ' + z(b2) + ' = <b>' + z(e) + '</b>, also ' + chf(e)],
+      tipp: 'Rechnen Sie Schritt für Schritt: zuerst die Einzahlung, dann die Miete.' };
+  }
+  // Differenz: Um wie viele Grad wärmer?
+  var t1 = r(-15, -2), t2 = r(2, 22);
+  satz = 'Um 7 Uhr zeigt die Wetter-App ' + grad(t1) + '. Um 14 Uhr sind es ' + grad(t2) + '. Um wie viele Grad ist es wärmer geworden?';
+  return { satz: satz, frage: ['?', { html: '<span class="wort">Grad</span>', text: 'Grad' }], antwort: t2 - t1, art: 'Temperatur',
+    weg: ['Von ' + z(t1) + ' bis 0: ' + f(-t1) + ' Grad', linie([t1, 0, t2]), 'Von 0 bis ' + z(t2) + ': ' + f(t2) + ' Grad', 'Zusammen: ' + f(-t1) + ' + ' + f(t2) + ' = <b>' + f(t2 - t1) + '</b> Grad'],
+    tipp: 'Zählen Sie in zwei Schritten: zuerst bis 0, dann weiter.',
+    diagnose: function(w){ return w === t2 + t1 ? 'Zählen Sie bis 0 und dann weiter. Beide Teile zusammenzählen.' : ''; } };
+}
+
+/* ---------------- plus und minus (Heft S. 15) ---------------- */
+function plusminus(stufe){
+  var a, b, c, s1, s2, e;
+  if (stufe < 3){
+    var gr = stufe === 1 ? 10 : 50, bmax = stufe === 1 ? 12 : 50, emax = stufe === 1 ? 20 : 60;
+    do { a = ungleich0(-gr, gr); b = r(stufe === 1 ? 1 : 5, bmax); s1 = wahl([1, -1]); e = a + s1 * b; } while (Math.abs(e) > emax || (a > 0 && e > 0) || (stufe === 2 && Math.abs(a) < 10));
+    var rech = z(a) + ' ' + op(s1 * b);
+    return { frage: [a, s1 > 0 ? '+' : M, b, '=', '?'], antwort: e, art: 'plus und minus',
+      weg: ['Start bei ' + z(a) + ', ' + richtung(s1 * b) + ':', linie([a, e]), rech + ' = <b>' + z(e) + '</b>'],
+      regel: 'Plus heisst: nach rechts gehen. Minus heisst: nach links gehen.',
+      tipp: 'Starten Sie bei ' + z(a) + ' und gehen Sie ' + richtung(s1 * b) + '.',
+      diagnose: function(w){ return w === a - s1 * b ? 'Falsche Richtung: ' + (s1 > 0 ? 'plus heisst nach rechts.' : 'minus heisst nach links.') : ''; } };
+  }
+  do { a = ungleich0(-20, 20); b = r(3, 20); c = r(3, 30); s1 = wahl([1, -1]); s2 = wahl([1, -1]); e = a + s1 * b + s2 * c; } while (Math.abs(e) > 40 || s1 === s2 && s1 > 0 || e === 0);
+  var m = a + s1 * b;
+  return { frage: [a, s1 > 0 ? '+' : M, b, s2 > 0 ? '+' : M, c, '=', '?'], antwort: e, art: 'plus und minus',
+    weg: ['Von links nach rechts, Schritt für Schritt:', z(a) + ' ' + op(s1 * b) + ' = ' + z(m), linie([a, m, e]), z(m) + ' ' + op(s2 * c) + ' = <b>' + z(e) + '</b>'],
+    regel: 'Plus heisst: nach rechts gehen. Minus heisst: nach links gehen.',
+    tipp: 'Rechnen Sie zuerst ' + z(a) + ' ' + op(s1 * b) + '.' };
+}
+
+/* ---------------- zwei Zeichen (Heft S. 15) ---------------- */
+function zweiZeichen(stufe){
+  var a, b, aussen, innen, e, gr = stufe === 1 ? 10 : 50;
+  if (stufe < 3){
+    do {
+      a = ungleich0(-gr, gr); b = r(stufe === 1 ? 1 : 3, gr); aussen = wahl([1, -1]);
+      innen = stufe === 1 ? -1 : wahl([-1, -1, 1]);
+      e = a + aussen * innen * b;
+    } while (Math.abs(e) > (stufe === 1 ? 20 : 60));
+    var eins = aussen * innen, rein = innen * b;
+    return { frage: [a, aussen > 0 ? '+' : M, tok(rein, innen > 0), '=', '?'], antwort: e, art: 'zwei Zeichen',
+      weg: [(aussen === innen ? 'Zwei gleiche Zeichen ergeben <b>plus</b>:' : 'Zwei verschiedene Zeichen ergeben <b>minus</b>:'),
+        z(a) + ' ' + (aussen > 0 ? '+' : M) + ' ' + klammer(rein, innen > 0) + ' = ' + z(a) + ' ' + op(eins * b), linie([a, e]), z(a) + ' ' + op(eins * b) + ' = <b>' + z(e) + '</b>'],
+      regel: aussen < 0 && innen < 0 ? 'Schulden wegnehmen ist wie Geld bekommen: ' + M + ' (' + M + '3) wird + 3.' : aussen > 0 && innen < 0 ? 'Eine Schuld dazuzählen ist wie Geld wegnehmen: + (' + M + '9) wird ' + M + ' 9.' : aussen < 0 ? 'Etwas Positives wegnehmen bleibt minus: ' + M + ' (+6) wird ' + M + ' 6.' : 'Plus und plus bleibt plus.',
+      tipp: 'Machen Sie zuerst aus den zwei Zeichen eines.',
+      diagnose: function(w){ return w === a - eins * b ? 'Zuerst aus den zwei Zeichen eines machen: ' + (aussen === innen ? 'gleiche Zeichen ergeben plus.' : 'verschiedene ergeben minus.') : ''; } };
+  }
+  var b2, s1 = wahl([1, -1]), s2 = wahl([1, -1]), i1 = -1, i2 = wahl([1, -1]);
+  do { a = r(-20, 20); b = r(2, 25); b2 = r(2, 25); e = a + s1 * i1 * b + s2 * i2 * b2; } while (Math.abs(e) > 50);
+  var m = a + s1 * i1 * b;
+  return { frage: [a, s1 > 0 ? '+' : M, tok(i1 * b), s2 > 0 ? '+' : M, tok(i2 * b2, i2 > 0), '=', '?'], antwort: e, art: 'zwei Zeichen',
+    weg: ['Zuerst überall ein Zeichen daraus machen:', z(a) + ' ' + op(s1 * i1 * b) + ' ' + op(s2 * i2 * b2), linie([a, m, e]), z(a) + ' ' + op(s1 * i1 * b) + ' = ' + z(m) + ', dann ' + z(m) + ' ' + op(s2 * i2 * b2) + ' = <b>' + z(e) + '</b>'],
+    regel: 'Gleiche Zeichen nebeneinander ergeben plus, verschiedene ergeben minus.',
+    tipp: 'Machen Sie bei jeder Klammer zuerst aus den zwei Zeichen eines.' };
+}
+
+/* ---------------- mal und geteilt (Heft S. 16) ---------------- */
+function malGeteilt(stufe){
+  var fak, typ = Math.random() < .5 ? 'mal' : 'geteilt';
+  if (stufe < 3){
+    var a, b, q, x, y;
+    if (stufe === 1){ x = r(2, 10); y = r(2, 10); }
+    else { x = wahl([r(11, 15), r(2, 10) * 10, r(2, 9)]); y = r(2, 12); if (Math.random() < .12) x = 0; }
+    var sx = wahl([1, -1]), sy = wahl([1, -1]); if (sx > 0 && sy > 0){ if (Math.random() < .5) sx = -1; else sy = -1; }
+    if (typ === 'mal'){ a = sx * x; b = sy * y; q = a * b; }
+    else { if (x === 0) x = r(2, 9); a = sx * x * y; b = sy * y; q = a / b; }
+    if (a === 0) { b = sy * y; q = 0; }
+    var zeichenGleich = (a < 0) === (b < 0), opz = typ === 'mal' ? '·' : ':';
+    var w = ['Ohne Zeichen: ' + f(Math.abs(a)) + ' ' + opz + ' ' + f(Math.abs(b)) + ' = ' + f(Math.abs(q))];
+    if (q === 0) w.push('0 hat kein Zeichen: <b>0</b>');
+    else w.push('Zeichen: ' + (zeichenGleich ? 'gleich → <b>Plus</b>' : 'verschieden → <b>Minus</b>'), z(a) + ' ' + opz + ' ' + klammer(b) + ' = <b>' + z(q) + '</b>');
+    return { frage: [a, opz, tok(b), '=', '?'], antwort: q, art: typ === 'mal' ? 'mal' : 'geteilt',
+      weg: w, regel: 'Gleiche Zeichen ergeben Plus. Verschiedene Zeichen ergeben Minus. Das gilt auch für geteilt.',
+      tipp: 'Rechnen Sie zuerst ohne Zeichen: ' + f(Math.abs(a)) + ' ' + opz + ' ' + f(Math.abs(b)) + '. Bestimmen Sie dann das Zeichen.' };
+  }
+  // mehrere Zahlen: Minus zählen
+  var n = wahl([3, 3, 4]), zahlen = [], frage = [], prod = 1, minus = 0, i;
+  if (typ === 'mal'){
+    for (i = 0; i < n; i++){ var v = r(2, n === 4 ? 5 : 6) * wahl([1, -1, -1]); zahlen.push(v); prod *= v; if (v < 0) minus++; }
+    zahlen.forEach(function(v, j){ if (j) frage.push('·'); frage.push(j ? tok(v) : v); });
+  } else {
+    var d1 = r(2, 5) * wahl([1, -1]), d2 = r(2, 5) * wahl([1, -1]), qq = r(2, 9) * wahl([1, -1]);
+    zahlen = [qq * d1 * d2, d1, d2]; prod = qq;
+    zahlen.forEach(function(v, j){ if (j) frage.push(':'); frage.push(j ? tok(v) : v); if (v < 0) minus++; });
+  }
+  frage.push('=', '?');
+  var ohne = Math.abs(prod);
+  return { frage: frage, antwort: prod, art: typ === 'mal' ? 'mal, mehrere Zahlen' : 'geteilt, mehrere Zahlen',
+    weg: ['Ohne Zeichen: ' + zahlen.map(function(v){ return f(Math.abs(v)); }).join(typ === 'mal' ? ' · ' : ' : ') + ' = ' + f(ohne),
+      'Minuszeichen zählen: ' + minus + (minus % 2 ? ' (ungerade) → <b>Minus</b>' : ' (gerade) → <b>Plus</b>'), 'Resultat: <b>' + z(prod) + '</b>'],
+    regel: 'Bei mehreren Zahlen die Minus zählen: gerade Anzahl gibt Plus, ungerade gibt Minus.',
+    tipp: 'Zählen Sie die Minuszeichen.' };
+}
+
+/* ---------------- Ordnen (Heft S. 14) ---------------- */
+function ordnen(stufe){
+  var n = stufe === 1 ? 4 : stufe === 2 ? 5 : 6, gr = stufe === 1 ? 10 : stufe === 2 ? 20 : 100, zahlen, neg;
+  do {
+    zahlen = [];
+    if (stufe > 1){ var basis = r(3, gr - 4); zahlen.push(-basis, -(basis + r(2, 4)) ); }
+    if (stufe === 3){ var k = r(12, 89), t = Math.floor(k / 10) + (k % 10) * 10; if (t !== k && t > 0) zahlen.push(-k, -t); }
+    while (zahlen.length < n){ var v = r(-gr, gr); if (zahlen.indexOf(v) < 0) zahlen.push(v); }
+    zahlen = zahlen.slice(0, n);
+    neg = zahlen.filter(function(v){ return v < 0; }).length;
+  } while (neg < Math.ceil(n / 2) || zahlen.filter(function(v, i, s){ return s.indexOf(v) === i; }).length < n || zahlen.some(function(v){ return Math.abs(v) > gr; }));
+  zahlen.sort(function(){ return Math.random() - .5; });
+  return { typ: 'ordnen', zahlen: zahlen, art: 'Ordnen' };
+}
+
+MB.Trainer({
+  schluessel: 'd1-negativ',
+  kopf: '<span>Dossier 1 · Ganze Zahlen</span><span>Üben · S. 14–16</span>',
+  titel: 'Trainer negative Zahlen',
+  lead: 'Immer 10 Aufgaben, jede mit Lösungsweg.',
+  zeichen: true,
+  bereiche: [
+    { id: 'alltag', name: 'Temperatur, Konto, Lift', info: 'S. 14', gen: alltag, breit: true },
+    { id: 'plusminus', name: '+ plus, ' + M + ' minus', info: 'nach rechts, nach links', gen: plusminus },
+    { id: 'zweizeichen', name: 'zwei Zeichen', info: '7 ' + M + ' (' + M + '3)', gen: zweiZeichen },
+    { id: 'malgeteilt', name: '· mal, : geteilt', info: 'Zeichenregel', gen: malGeteilt },
+    { id: 'ordnen', name: 'Ordnen', info: 'kleinste zuerst', gen: ordnen }
+  ]
+});
+})();
+</script>
+</body>
+</html>

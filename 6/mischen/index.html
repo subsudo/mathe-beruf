@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Verteilen &amp; Mischen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 6 «Zuordnungen und Dreisatz», Seite 19: Mischungsverhältnisse und Kosten nach Anteilen aufteilen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d6.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6, r = MB.zufall, wahl = MB.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+function genEinsZuB(stufe){
+  var b = stufe === 1 ? r(2, 4) : r(3, 7);
+  var sum = 1 + b;
+  var pro = stufe === 1 ? r(2, 5) : r(2, 8);
+  var ges = sum * pro;
+  var such1 = r(0, 1) === 0;
+  var erg = such1 ? pro : b * pro;
+  var m = wahl([['Sirup', 'Wasser', 'l'], ['Farbe', 'Verdünner', 'l'], ['Zement', 'Sand', 'kg']]);
+  return {
+    art: 'Verhältnis 1:b',
+    satz: m[0] + ' und ' + m[1] + ' werden im Verhältnis 1 : ' + b + ' gemischt. Insgesamt sind es ' + ges + ' ' + m[2] + '. Wie viel ' + (such1 ? m[0] : m[1]) + ' braucht es?',
+    frage: [w(such1 ? m[0] : m[1]), w('='), '?', w(m[2])],
+    antwort: erg,
+    oben: D.balkenSvg('Verhältnis 1 : ' + b + ' (' + sum + ' Teile = ' + ges + ' ' + m[2] + ')', '1 Teil = ?', 1 / sum),
+    weg: [
+      'Summe der Teile: 1 + ' + b + ' = ' + sum + ' Teile.',
+      '1 Teil: ' + ges + ' : ' + sum + ' = ' + pro + ' ' + m[2] + '.',
+      such1 ? (m[0] + ' (1 Teil) = ' + erg + ' ' + m[2] + '.') : (m[1] + ' (' + b + ' Teile): ' + pro + ' · ' + b + ' = ' + erg + ' ' + m[2] + '.')
+    ],
+    tipp: 'Zähle zuerst alle Teile zusammen (1 + ' + b + ' = ' + sum + ') und teile dadurch.'
+  };
+}
+
+function genAZuB(stufe){
+  var paare = [[2, 3], [2, 5], [3, 4], [3, 5], [4, 5]];
+  var p = wahl(paare);
+  var a = p[0], b = p[1], sum = a + b;
+  var pro = stufe === 1 ? r(2, 4) : r(2, 7);
+  var ges = sum * pro;
+  var suchA = r(0, 1) === 0;
+  var teile = suchA ? a : b;
+  var erg = teile * pro;
+  var m = wahl([['Apfelsaft', 'Mineral', 'l'], ['Kies', 'Sand', 'kg'], ['Öl', 'Benzin', 'l']]);
+  var name = suchA ? m[0] : m[1];
+  return {
+    art: 'Mischung a:b',
+    satz: 'Für ' + ges + ' ' + m[2] + ' Mischung gelten ' + a + ' Teile ' + m[0] + ' zu ' + b + ' Teilen ' + m[1] + '. Wie viele ' + m[2] + ' ' + name + ' sind darin?',
+    frage: [w(name), w('(' + teile + ' Teile)'), w('='), '?', w(m[2])],
+    antwort: erg,
+    weg: [
+      'Gesamtteile: ' + a + ' + ' + b + ' = ' + sum + ' Teile.',
+      '1 Teil: ' + ges + ' : ' + sum + ' = ' + pro + ' ' + m[2] + '.',
+      name + ': ' + teile + ' · ' + pro + ' = ' + erg + ' ' + m[2] + '.'
+    ]
+  };
+}
+
+function genKosten(stufe){
+  var a = r(2, 4), b = r(3, 6), sum = a + b;
+  var pro = stufe === 3 ? wahl([2.5, 3.5, 4.5, 5]) : r(3, 9);
+  var ges = D.clean(sum * pro);
+  var suchA = r(0, 1) === 0;
+  var kauf = suchA ? a : b;
+  var wer = suchA ? 'Lea' : 'Ben';
+  var erg = D.clean(kauf * pro);
+  return {
+    art: 'Kosten teilen',
+    satz: 'Eine Rechnung über CHF ' + fmt(ges) + ' wird im Verhältnis ' + a + ' : ' + b + ' zwischen Lea und Ben aufgeteilt. Wie viel bezahlt ' + wer + '?',
+    frage: [w(wer), w('='), w('CHF'), '?'],
+    antwort: erg,
+    komma: erg % 1 !== 0,
+    weg: [
+      'Summe der Anteile: ' + a + ' + ' + b + ' = ' + sum + '.',
+      '1 Anteil: ' + fmt(ges) + ' : ' + sum + ' = CHF ' + fmt(pro) + '.',
+      wer + ' (' + kauf + ' Anteile): ' + kauf + ' · ' + fmt(pro) + ' = CHF ' + fmt(erg) + '.'
+    ]
+  };
+}
+
+function genPraxis(stufe){
+  return r(0, 1) === 0 ? genAZuB(stufe) : genKosten(stufe);
+}
+
+MB.Trainer({
+  schluessel: 'd6-mischen',
+  titel: 'Trainer Verteilen & Mischen',
+  kopf: 'Dossier 6 · Seite 19',
+  lead: 'Erst alle Teile addieren, durch die Summe teilen (= 1 Teil), dann die gesuchten Teile berechnen.',
+  komma: true,
+  weiter: { url: 'balken/', titel: 'Ausprobieren: Misch-Balken (S. 18)' },
+  bereiche: [
+    { id: 'eins', name: 'Verhältnis 1 : b', info: 'Einfache Mischungen wie 1 : 3 oder 1 : 4.', gen: genEinsZuB },
+    { id: 'ab', name: 'Mischung a : b', info: 'Beliebige Verhältnisse wie 2 : 3 oder 3 : 5.', gen: genAZuB },
+    { id: 'kosten', name: 'Kosten teilen', info: 'Beträge fair nach Anteilen aufteilen.', gen: genKosten },
+    { id: 'praxis', name: 'Praxis gemischt', info: 'Rezepte, Baustelle und Finanzen.', gen: genPraxis }
+  ]
+});
+})();
+</script>
+</body>
+</html>

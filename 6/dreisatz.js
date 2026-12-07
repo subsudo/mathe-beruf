@@ -1,0 +1,196 @@
+/* Dossier 6 «Zuordnungen und Dreisatz»: gemeinsame Helfer und SVGs (nach gemeinsam/basis.js laden). */
+(function(){
+'use strict';
+var MB = window.MB;
+
+function clean(x){
+  return Math.round(x * 1e6) / 1e6;
+}
+
+function fmt(x){
+  return MB.fmt(clean(x));
+}
+
+function chf(x){
+  var v = Math.round(x * 100) / 100;
+  if (Math.abs(v - Math.round(v)) < 1e-6) return MB.fmt(Math.round(v)) + '.–';
+  var g = Math.floor(v);
+  var rp = Math.round((v - g) * 100);
+  if (rp === 100){ g += 1; rp = 0; return MB.fmt(g) + '.–'; }
+  return MB.fmt(g) + ',' + (rp < 10 ? '0' : '') + rp;
+}
+
+function H(html, text){
+  return { html: html, text: text != null ? String(text) : String(html).replace(/<[^>]+>/g, '') };
+}
+
+function wort(t){
+  return H('<span class="wort">' + t + '</span>', t);
+}
+
+function zTok(v){
+  var c = clean(v);
+  return H(MB.z(c), MB.fmt(c));
+}
+
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1));
+    var t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+/* Kompakte Dreisatz-Tabelle als SVG (2 oder 3 Zeilen; Beere-Farben, optionale Pfeile). */
+function dsSvg(sp1, sp2, zeilen, pfeilL, pfeilR, opts){
+  opts = opts || {};
+  var n = zeilen.length;
+  var hh = 21, rh = 22, ty = 4, tx = 48, tw = 168, mx = tx + tw / 2;
+  var Htot = ty + hh + n * rh + 6;
+  var Wtot = 264;
+  var umg = !!opts.umgekehrt;
+  var o = ['<svg viewBox="0 0 ' + Wtot + ' ' + Htot + '" role="img" aria-label="Dreisatz-Tabelle">'];
+  o.push('<defs>');
+  o.push('<marker id="d6p_l" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="#ad3a5b"/></marker>');
+  o.push('<marker id="d6p_r" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="' + (umg ? '#1b65a6' : '#ad3a5b') + '"/></marker>');
+  o.push('</defs>');
+  o.push('<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="' + (hh + n * rh) + '" rx="5" fill="#fff" stroke="#333" stroke-width="1.4"/>');
+  o.push('<path d="M' + (tx + 4) + ' ' + ty + ' H' + (tx + tw - 4) + ' Q' + (tx + tw) + ' ' + ty + ' ' + (tx + tw) + ' ' + (ty + 4) + ' V' + (ty + hh) + ' H' + tx + ' V' + (ty + 4) + ' Q' + tx + ' ' + ty + ' ' + (tx + 4) + ' ' + ty + 'Z" fill="#f7e4ea"/>');
+  o.push('<line x1="' + mx + '" y1="' + ty + '" x2="' + mx + '" y2="' + (ty + hh + n * rh) + '" stroke="#333" stroke-width="1.2"/>');
+  o.push('<line x1="' + tx + '" y1="' + (ty + hh) + '" x2="' + (tx + tw) + '" y2="' + (ty + hh) + '" stroke="#333" stroke-width="1.2"/>');
+  for (var r = 1; r < n; r++){
+    o.push('<line x1="' + tx + '" y1="' + (ty + hh + r * rh) + '" x2="' + (tx + tw) + '" y2="' + (ty + hh + r * rh) + '" stroke="#d4d4d4" stroke-width="1"/>');
+  }
+  o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ty + 14.5) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#822540">' + sp1 + '</text>');
+  o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ty + 14.5) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#822540">' + sp2 + '</text>');
+
+  for (var i = 0; i < n; i++){
+    var ry = ty + hh + i * rh;
+    var zL = zeilen[i][0], zR = zeilen[i][1];
+    if (i === n - 1) o.push('<rect x="' + (tx + 1) + '" y="' + (ry + 1) + '" width="' + (tw - 2) + '" height="' + (rh - 2) + '" rx="3" fill="#f7e4ea" opacity=".75"/>');
+    var cL = i === 0 ? '#111' : '#822540';
+    var cR = zR === '?' ? '#ad3a5b' : i === 0 ? '#111' : (umg ? '#1b65a6' : '#822540');
+    o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ry + 15) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + cL + '">' + zL + '</text>');
+    o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ry + 15) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + cR + '">' + zR + '</text>');
+  }
+
+  function pfeil(seite, idx0, idx1, label){
+    if (!label) return;
+    var yA = ty + hh + idx0 * rh + rh * 0.55;
+    var yB = ty + hh + idx1 * rh + rh * 0.45;
+    if (n === 3 && idx0 === 0 && idx1 === 1) yB = ty + hh + rh * 1.36;
+    if (n === 3 && idx0 === 1 && idx1 === 2){ yA = ty + hh + rh * 1.64; yB = ty + hh + rh * 2.52; }
+    var col = seite === 'L' ? '#ad3a5b' : (umg ? '#1b65a6' : '#ad3a5b');
+    var colTxt = seite === 'L' ? '#822540' : (umg ? '#1b65a6' : '#822540');
+    var mk = seite === 'L' ? 'url(#d6p_l)' : 'url(#d6p_r)';
+    if (seite === 'L'){
+      o.push('<path d="M' + (tx - 4) + ' ' + yA + ' C' + (tx - 20) + ' ' + yA + ',' + (tx - 20) + ' ' + yB + ',' + (tx - 5) + ' ' + yB + '" fill="none" stroke="' + col + '" stroke-width="1.5" marker-end="' + mk + '"/>');
+      o.push('<text x="' + (tx - 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="' + colTxt + '">' + label + '</text>');
+    } else {
+      var rx = tx + tw;
+      o.push('<path d="M' + (rx + 4) + ' ' + yA + ' C' + (rx + 20) + ' ' + yA + ',' + (rx + 20) + ' ' + yB + ',' + (rx + 5) + ' ' + yB + '" fill="none" stroke="' + col + '" stroke-width="1.5" marker-end="' + mk + '"/>');
+      o.push('<text x="' + (rx + 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="start" font-size="10.5" font-weight="800" fill="' + colTxt + '">' + label + '</text>');
+    }
+  }
+
+  if (pfeilL){
+    if (n === 2) pfeil('L', 0, 1, pfeilL[0]);
+    else { pfeil('L', 0, 1, pfeilL[0]); pfeil('L', 1, 2, pfeilL[1]); }
+  }
+  if (pfeilR){
+    if (n === 2) pfeil('R', 0, 1, pfeilR[0]);
+    else { pfeil('R', 0, 1, pfeilR[0]); pfeil('R', 1, 2, pfeilR[1]); }
+  }
+  o.push('</svg>');
+  return o.join('');
+}
+
+/* Waagrechte Wertetabelle als kompaktes SVG */
+function wtabSvg(sp1, sp2, spalten){
+  var lw = 76, cw = 42, pad = 6, hh = 24, rh = 24;
+  var W = lw + spalten.length * cw + 2 * pad;
+  var Htot = hh + rh + 10;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + Htot + '" role="img" aria-label="Wertetabelle">'];
+  o.push('<rect x="' + pad + '" y="4" width="' + (W - 2 * pad) + '" height="' + (hh + rh) + '" rx="5" fill="#fff" stroke="#333" stroke-width="1.3"/>');
+  o.push('<rect x="' + (pad + 1) + '" y="5" width="' + (lw - 1) + '" height="' + (hh + rh - 2) + '" rx="4" fill="#f7e4ea"/>');
+  o.push('<line x1="' + pad + '" y1="' + (4 + hh) + '" x2="' + (W - pad) + '" y2="' + (4 + hh) + '" stroke="#333" stroke-width="1.1"/>');
+  o.push('<text x="' + (pad + lw / 2) + '" y="20" text-anchor="middle" font-size="11" font-weight="800" fill="#822540">' + sp1 + '</text>');
+  o.push('<text x="' + (pad + lw / 2) + '" y="44" text-anchor="middle" font-size="11" font-weight="800" fill="#822540">' + sp2 + '</text>');
+  for (var i = 0; i < spalten.length; i++){
+    var x = pad + lw + i * cw;
+    o.push('<line x1="' + x + '" y1="4" x2="' + x + '" y2="' + (4 + hh + rh) + '" stroke="#999" stroke-width="1"/>');
+    var a = spalten[i][0], b = spalten[i][1];
+    var isQ = b === '?' || a === '?';
+    if (isQ) o.push('<rect x="' + (x + 1) + '" y="' + (4 + hh + 1) + '" width="' + (cw - 2) + '" height="' + (rh - 2) + '" fill="#f7e4ea"/>');
+    o.push('<text x="' + (x + cw / 2) + '" y="20" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (a === '?' ? '#ad3a5b' : '#111') + '">' + a + '</text>');
+    o.push('<text x="' + (x + cw / 2) + '" y="44" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + (b === '?' ? '#ad3a5b' : '#111') + '">' + b + '</text>');
+  }
+  o.push('</svg>');
+  return o.join('');
+}
+
+/* Doppel-Balken-SVG für Einheit/Proportionalität/Mischung */
+function balkenSvg(obenTxt, untenTxt, anteil){
+  var W = 276, Htot = 66, bx = 14, bw = 248, p = Math.max(0.08, Math.min(1, anteil || 1));
+  var fillW = bw * p;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + Htot + '" role="img" aria-label="Balkenmodell">'];
+  o.push('<text x="' + bx + '" y="14" font-size="11.5" font-weight="700" fill="#333">' + obenTxt + '</text>');
+  o.push('<rect x="' + bx + '" y="20" width="' + bw + '" height="18" rx="4" fill="#fff" stroke="#333" stroke-width="1.3"/>');
+  o.push('<rect x="' + bx + '" y="20" width="' + fillW.toFixed(1) + '" height="18" rx="4" fill="#eac1cf" stroke="#ad3a5b" stroke-width="1.3"/>');
+  o.push('<text x="' + bx + '" y="56" font-size="12" font-weight="800" fill="#822540">' + untenTxt + '</text>');
+  o.push('</svg>');
+  return o.join('');
+}
+
+/* Koordinatendiagramm (1. Quadrant) für Punkte & Kurven */
+function diagrammSvg(xLab, yLab, punkte, opts){
+  opts = opts || {};
+  var W = 260, Htot = 116, ox = 38, oy = 90, pw = 200, ph = 72;
+  var xMax = opts.xMax || 10, yMax = opts.yMax || 100;
+  var mapX = function(x){ return ox + (x / xMax) * pw; };
+  var mapY = function(y){ return oy - (y / yMax) * ph; };
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + Htot + '" role="img" aria-label="Zuordnungsdiagramm">'];
+  for (var gx = 1; gx <= 5; gx++){
+    var px = ox + (gx / 5) * pw;
+    o.push('<line x1="' + px.toFixed(1) + '" y1="' + (oy - ph) + '" x2="' + px.toFixed(1) + '" y2="' + oy + '" stroke="#eee" stroke-width="1"/>');
+  }
+  for (var gy = 1; gy <= 4; gy++){
+    var py = oy - (gy / 4) * ph;
+    o.push('<line x1="' + ox + '" y1="' + py.toFixed(1) + '" x2="' + (ox + pw) + '" y2="' + py.toFixed(1) + '" stroke="#eee" stroke-width="1"/>');
+  }
+  o.push('<line x1="' + ox + '" y1="' + oy + '" x2="' + (ox + pw + 8) + '" y2="' + oy + '" stroke="#333" stroke-width="1.5"/>');
+  o.push('<line x1="' + ox + '" y1="' + oy + '" x2="' + ox + '" y2="' + (oy - ph - 8) + '" stroke="#333" stroke-width="1.5"/>');
+  if (opts.linie && punkte.length >= 2){
+    var p0 = opts.ursprung ? [0, 0] : punkte[0];
+    var pN = punkte[punkte.length - 1];
+    o.push('<line x1="' + mapX(p0[0]).toFixed(1) + '" y1="' + mapY(p0[1]).toFixed(1) + '" x2="' + mapX(pN[0]).toFixed(1) + '" y2="' + mapY(pN[1]).toFixed(1) + '" stroke="#eac1cf" stroke-width="2.5"/>');
+  }
+  punkte.forEach(function(pt){
+    var cx = mapX(pt[0]), cy = mapY(pt[1]);
+    var q = pt[2] === '?';
+    o.push('<circle cx="' + cx.toFixed(1) + '" cy="' + cy.toFixed(1) + '" r="' + (q ? 5.5 : 4.2) + '" fill="' + (q ? '#fff' : '#ad3a5b') + '" stroke="' + (q ? '#1b65a6' : '#822540') + '" stroke-width="2"/>');
+    if (pt[2]){
+      o.push('<text x="' + (cx + 6).toFixed(1) + '" y="' + (cy - 6).toFixed(1) + '" font-size="10" font-weight="800" fill="' + (q ? '#1b65a6' : '#822540') + '">' + pt[2] + '</text>');
+    }
+  });
+  o.push('<text x="' + (ox + pw / 2) + '" y="109" text-anchor="middle" font-size="10.5" font-weight="700" fill="#555">' + xLab + '</text>');
+  o.push('<text x="12" y="' + (oy - ph / 2) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#555" transform="rotate(-90 12 ' + (oy - ph / 2) + ')">' + yLab + '</text>');
+  o.push('</svg>');
+  return o.join('');
+}
+
+MB.d6 = {
+  clean: clean,
+  fmt: fmt,
+  chf: chf,
+  H: H,
+  wort: wort,
+  zTok: zTok,
+  shuffle: shuffle,
+  dsSvg: dsSvg,
+  wtabSvg: wtabSvg,
+  balkenSvg: balkenSvg,
+  diagrammSvg: diagrammSvg
+};
+})();

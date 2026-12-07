@@ -1,0 +1,118 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Misch-Balken · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 6 «Zuordnungen und Dreisatz», Seite 18: Mischverhältnis in Einzelteile zerlegen und Gesamtmenge aufteilen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Ausprobieren · S. 18</span><span>Misch-Balken</span></div>
+ <h1 style="margin-top:10px">Verhältnisse &amp; Misch-Balken</h1>
+ <p class="lead" style="margin-bottom:8px">Zähle alle Teile zusammen, berechne 1 Teil und teile die Gesamtmenge gerecht auf.</p>
+
+ <div class="pills" id="sz" role="group" aria-label="Mischung wählen">
+  <button type="button" class="pill" data-i="0" aria-pressed="true">Sirup : Wasser</button>
+  <button type="button" class="pill" data-i="1" aria-pressed="false">Zement : Sand</button>
+  <button type="button" class="pill" data-i="2" aria-pressed="false">Saft : Mineral</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Verhältnis: <b id="verh-lab">1 : 4</b></span>
+   <span>Teile gesamt: <b id="teile-lab">5</b></span>
+  </div>
+  <div class="fig-box" id="svg-box"></div>
+  <div class="regler-zeile">
+   <div class="regler-kopf"><span id="t1-name">Teile Sirup:</span><b id="t1-lab">1</b></div>
+   <input class="d6-range" id="t1" type="range" min="1" max="5" step="1" value="1" aria-label="Teile Sorte 1">
+  </div>
+  <div class="regler-zeile">
+   <div class="regler-kopf"><span id="t2-name">Teile Wasser:</span><b id="t2-lab">4</b></div>
+   <input class="d6-range" id="t2" type="range" min="1" max="6" step="1" value="4" aria-label="Teile Sorte 2">
+  </div>
+  <div class="regler-zeile">
+   <div class="regler-kopf"><span>Gesamtmenge:</span><b id="ges-lab">10 l</b></div>
+   <input class="d6-range" id="ges" type="range" min="2" max="24" step="2" value="10" aria-label="Gesamtmenge">
+  </div>
+ </div>
+
+ <p class="erkl" id="komm" style="min-height:24px"></p>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Verteilen &amp; Mischen (S. 19)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+var SZ = [
+  { n1: 'Sirup', n2: 'Wasser', einh: 'l', t1: 1, t2: 4, ges: 10 },
+  { n1: 'Zement', n2: 'Sand', einh: 'kg', t1: 1, t2: 3, ges: 20 },
+  { n1: 'Apfelsaft', n2: 'Mineral', einh: 'l', t1: 2, t2: 3, ges: 10 }
+];
+var idx = 0, t1 = 1, t2 = 4, ges = 10;
+
+function mischSvg(s, a, b, total){
+  var sum = a + b, pro = total / sum;
+  var W = 280, H = 90, bx = 10, bw = 260, u = bw / sum;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mischbalken ' + a + ' zu ' + b + '">'];
+  for (var i = 0; i < sum; i++){
+    var isFirst = i < a;
+    var x = bx + i * u;
+    o.push('<rect x="' + x.toFixed(1) + '" y="22" width="' + (u - 2).toFixed(1) + '" height="30" rx="4" fill="' + (isFirst ? '#ad3a5b' : '#dcecf9') + '" stroke="' + (isFirst ? '#822540' : '#1b65a6') + '" stroke-width="1.3"/>');
+    if (u >= 24){
+      o.push('<text x="' + (x + (u - 2) / 2).toFixed(1) + '" y="41" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + (isFirst ? '#fff' : '#1b65a6') + '">' + D.fmt(Math.round(pro * 100) / 100) + '</text>');
+    }
+  }
+  var w1 = a * u;
+  o.push('<text x="' + (bx + w1 / 2).toFixed(1) + '" y="14" text-anchor="middle" font-size="11" font-weight="800" fill="#822540">' + s.n1 + ': ' + D.fmt(Math.round(a * pro * 100) / 100) + ' ' + s.einh + '</text>');
+  o.push('<text x="' + (bx + w1 + (b * u) / 2).toFixed(1) + '" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="#1b65a6">' + s.n2 + ': ' + D.fmt(Math.round(b * pro * 100) / 100) + ' ' + s.einh + '</text>');
+  o.push('</svg>');
+  return o.join('');
+}
+
+function render(){
+  var s = SZ[idx];
+  var sum = t1 + t2;
+  var pro = Math.round((ges / sum) * 100) / 100;
+  document.querySelectorAll('#sz .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.i) === idx));
+  });
+  document.getElementById('verh-lab').textContent = t1 + ' : ' + t2;
+  document.getElementById('teile-lab').textContent = String(sum);
+  document.getElementById('t1-name').textContent = 'Teile ' + s.n1 + ':';
+  document.getElementById('t2-name').textContent = 'Teile ' + s.n2 + ':';
+  document.getElementById('t1-lab').textContent = String(t1);
+  document.getElementById('t2-lab').textContent = String(t2);
+  document.getElementById('ges-lab').textContent = ges + ' ' + s.einh;
+  document.getElementById('t1').value = String(t1);
+  document.getElementById('t2').value = String(t2);
+  document.getElementById('ges').value = String(ges);
+  document.getElementById('svg-box').innerHTML = mischSvg(s, t1, t2, ges);
+  document.getElementById('komm').textContent =
+    ges + ' ' + s.einh + ' ÷ ' + sum + ' Teile = ' + D.fmt(pro) + ' ' + s.einh + ' pro Teil.';
+}
+
+document.querySelectorAll('#sz .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    idx = Number(p.dataset.i);
+    t1 = SZ[idx].t1; t2 = SZ[idx].t2; ges = SZ[idx].ges;
+    render();
+  });
+});
+document.getElementById('t1').addEventListener('input', function(){ t1 = Number(this.value); render(); });
+document.getElementById('t2').addEventListener('input', function(){ t2 = Number(this.value); render(); });
+document.getElementById('ges').addEventListener('input', function(){ ges = Number(this.value); render(); });
+render();
+})();
+</script>
+</body>
+</html>

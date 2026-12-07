@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Verteilen: geteilt und Rest · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 1 «Ganze Zahlen», Seite 10: geteilt heisst gleichmässig verteilen oder fragen, wie oft eine Zahl passt. Mit Rest und Probe.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../rechenstrich.css">
+<style>
+/* Verteilen: Bausteine wie Rechenstrich (rechenstrich.css), dazu Haufen, Boxen und Gruppen */
+.stage svg{cursor:pointer;touch-action:manipulation}
+.stage.fertig svg{cursor:default}
+.regel.hinweis{color:var(--a-dunkel);font-weight:700}
+.erg small{font-size:.62em;color:var(--k60);margin:0 .12em}
+</style>
+</head>
+<body>
+<main class="wrap rs">
+ <div class="run"><span>Verteilen</span><span>Ausprobieren · S. 10</span></div>
+
+ <section class="karte" aria-label="Aufgabe">
+  <div class="gl" id="gl"></div>
+  <div class="kopf" id="kopf"></div>
+  <p class="aendern"><span>Zahl antippen zum Ändern</span><button type="button" class="link" id="zufall">Neue Zahlen</button></p>
+ </section>
+
+ <div class="seg wege" role="group" aria-label="Weg" id="wege">
+  <button type="button" data-weg="verteilen" aria-pressed="true">Verteilen</button>
+  <button type="button" data-weg="passt" aria-pressed="false">Wie oft passt?</button>
+ </div>
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="stage"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim gross" id="weiter">Weiter</button>
+   <button type="button" class="btn" id="alle">Alle</button>
+   <button type="button" class="btn" id="nochmals">Nochmals</button>
+  </div>
+ </div>
+
+ <ol class="schritte" id="schritte" aria-live="polite"></ol>
+ <p class="resultat hidden" id="resultat" aria-live="polite"></p>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer Kopfrechnen</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+
+<div class="blatt-hg hidden" id="blatt">
+ <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="bkopf"><b id="bt">Zahl</b><button type="button" class="x" id="bzu" aria-label="Schliessen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#333" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="bwert" id="bwert" aria-live="polite"></div>
+  <p class="bhin" id="bhin"></p>
+  <div class="tasten" id="btasten">
+   <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+   <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+   <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+   <button type="button" data-k="zur" class="leise" aria-label="Löschen"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 6h12a2 2 0 012 2v12a2 2 0 01-2 2H11l-8-8z" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M13 11l6 6M19 11l-6 6" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button type="button" data-k="0">0</button>
+   <button type="button" data-k="ok" class="ok" id="bok">OK</button>
+  </div>
+ </div>
+</div>
+
+<script src="../../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var fmt = MB.fmt, r = MB.zufall;
+var AKZENT = '#c8553d', DUNKEL = '#9c3f2c', GRAU = '#9a9a9a';
+var $ = function(id){ return document.getElementById(id); };
+var stage = $('stage');
+var DUR = MB.reduziert ? 0 : 1, TEMPO = 1;
+var GRENZE = { n: [1, 60], k: [2, 10] };
+
+var st = { weg: 'verteilen', n: 12, k: 3, phase: 0, busy: false };
+function q(){ return Math.floor(st.n / st.k); }
+function rest(){ return st.n % st.k; }
+function schritte(){ return Math.max(q(), 1); }   // Runden bzw. Gruppen; bei 3 : 5 ein Schritt «reicht nicht»
+function fertig(){ return st.phase >= schritte(); }
+function ergText(html){
+  var s = fmt(q());
+  if (rest()) s += html ? '<small>R</small>' + fmt(rest()) : ' R ' + fmt(rest());
+  return s;
+}
+
+/* ---------- Geometrie ---------- */
+var H = 240, geo = {};
+function masse(){
+  var W = Math.max(300, Math.round(stage.clientWidth));
+  geo = { W: W };
+  if (st.weg === 'verteilen'){
+    // Haufen oben (Punkte in Zeilen), Boxen unten
+    var sp = 13, cols = Math.floor((W - 20) / sp), rows = Math.ceil(st.n / cols);
+    geo.haufen = { sp: sp, cols: cols, x0: (W - Math.min(cols, st.n) * sp) / 2 + sp / 2, y0: 34, rows: rows };
+    var gap = 6, bw = (W - 16 - (st.k - 1) * gap) / st.k, bt = 34 + rows * sp + 22;
+    var bsp = 11, bcols = Math.max(1, Math.floor((bw - 4) / bsp));
+    geo.box = { w: bw, gap: gap, top: bt, h: H - bt - 24, sp: bsp, cols: bcols };
+  } else {
+    // eine Reihe zu 10, Gruppen als Säckli
+    var dx = (W - 24) / 10;
+    geo.reihe = { dx: dx, x0: 12 + dx / 2, y0: 40, dy: Math.min(36, (H - 58) / Math.max(1, Math.ceil(st.n / 10) - 1 || 1)), r: Math.min(7, dx * .26) };
+  }
+  return geo;
+}
+// Punkt i: Position im Haufen. Ausgeteilt wird von hinten (Punkt n−1 zuerst), der Rest bleibt vorne liegen.
+function haufenPos(i){ var h = geo.haufen; return [h.x0 + (i % h.cols) * h.sp, h.y0 + Math.floor(i / h.cols) * h.sp]; }
+function wann(i){ var j = st.n - 1 - i; return { runde: Math.floor(j / st.k), box: j % st.k }; }   // Runde ab 0
+function boxX(b){ var B = geo.box; return 8 + b * (B.w + B.gap); }
+function boxPos(b, slot){
+  var B = geo.box, c = Math.min(B.cols, Math.max(q(), 1)), x = boxX(b) + (B.w - c * B.sp) / 2 + B.sp / 2;
+  return [x + (slot % c) * B.sp, B.top + 10 + Math.floor(slot / c) * B.sp];
+}
+function reihePos(i){ var R = geo.reihe; return [R.x0 + (i % 10) * R.dx, R.y0 + Math.floor(i / 10) * R.dy]; }
+
+/* ---------- Zeichnen ---------- */
+function txt(x, y, s, size, weight, fill, extra){ return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" font-size="' + size + '" font-weight="' + weight + '" fill="' + (fill || '#111') + '"' + (extra || '') + '>' + s + '</text>'; }
+function kreis(id, p, rr, fill, extra){ return '<circle id="' + id + '" cx="' + p[0].toFixed(1) + '" cy="' + p[1].toFixed(1) + '" r="' + rr + '" fill="' + fill + '"' + (extra || '') + '/>'; }
+
+function zeichne(){
+  masse();
+  var o = ['<svg viewBox="0 0 ' + geo.W + ' ' + H + '" width="' + geo.W + '" height="' + H + '" role="img">'];
+  o.push(st.weg === 'verteilen' ? bildVerteilen() : bildPasst());
+  o.push('</svg>');
+  stage.innerHTML = o.join('');
+  stage.firstChild.setAttribute('aria-label', st.weg === 'verteilen'
+    ? fmt(st.n) + ' Gipfeli, ' + fmt(st.k) + ' Boxen, je ' + fmt(Math.min(st.phase, q())) + ' Gipfeli in jeder Box' + (fertig() && rest() ? ', Rest ' + rest() : '') + '.'
+    : fmt(st.n) + ' Gipfeli, ' + fmt(Math.min(st.phase, q())) + ' Gruppen zu ' + fmt(st.k) + (fertig() && rest() ? ', Rest ' + rest() : '') + '.');
+  stage.classList.toggle('fertig', fertig());
+}
+function bildVerteilen(){
+  var o = [], B = geo.box, ph = st.phase, n = st.n, k = st.k, i, w;
+  var uebrig = n - Math.min(ph, q()) * k;
+  o.push('<text x="8" y="18" font-size="14" font-weight="700" fill="#555">' + (fertig() && rest() ? 'Rest ' + fmt(rest()) : 'Noch ' + fmt(uebrig) + ' übrig') + '</text>');
+  // Boxen
+  for (var b = 0; b < k; b++){
+    o.push('<rect x="' + boxX(b).toFixed(1) + '" y="' + B.top + '" width="' + B.w.toFixed(1) + '" height="' + B.h.toFixed(1) + '" rx="5" fill="#fff" stroke="#333" stroke-width="1.4"/>');
+    o.push(txt(boxX(b) + B.w / 2, B.top + B.h + 17, fmt(Math.min(ph, q())), 14, 800, '#111', ' id="z' + b + '"'));
+  }
+  // Rest: grau umrandet, im Haufen liegen geblieben
+  if (fertig() && rest()){
+    var a = haufenPos(0), e = haufenPos(rest() - 1), hs = geo.haufen.sp;
+    o.push('<rect x="' + (a[0] - hs / 2 - 2).toFixed(1) + '" y="' + (a[1] - hs / 2 - 2).toFixed(1) + '" width="' + (e[0] - a[0] + hs + 4).toFixed(1) + '" height="' + (hs + 4) + '" rx="8" fill="none" stroke="' + GRAU + '" stroke-width="1.6" stroke-dasharray="4 3"/>');
+  }
+  for (i = 0; i < n; i++){
+    w = wann(i);
+    if (i < rest() && fertig()) o.push(kreis('p' + i, haufenPos(i), 5, GRAU));
+    else if (w.runde < ph && w.runde < q()) o.push(kreis('p' + i, boxPos(w.box, w.runde), 4.2, AKZENT));
+    else o.push(kreis('p' + i, haufenPos(i), 5, AKZENT));
+  }
+  return o.join('');
+}
+function saeckli(g, start, len, rest){
+  // Gruppe g (ab 0) aus den Punkten start..start+len−1, als Kapsel je Zeilenstück
+  var R = geo.reihe, o = [], i = start, ende = start + len, pad = R.dx / 2 - 2;
+  var fill = rest ? 'none' : (g % 2 ? '#e8d3cb' : '#f2c9bb');
+  var stroke = rest ? GRAU : (g % 2 ? '#b7a39b' : AKZENT);
+  while (i < ende){
+    var zeileEnde = Math.min(ende, (Math.floor(i / 10) + 1) * 10), a = reihePos(i), e = reihePos(zeileEnde - 1);
+    o.push('<rect x="' + (a[0] - pad).toFixed(1) + '" y="' + (a[1] - 13).toFixed(1) + '" width="' + (e[0] - a[0] + 2 * pad).toFixed(1) + '" height="26" rx="13" fill="' + fill + '" stroke="' + stroke + '" stroke-width="1.6"' + (rest ? ' stroke-dasharray="4 3"' : '') + '/>');
+    i = zeileEnde;
+  }
+  if (!rest){
+    var p = reihePos(start);
+    o.push('<circle cx="' + (p[0] - pad + 2).toFixed(1) + '" cy="' + (p[1] - 13).toFixed(1) + '" r="8" fill="' + DUNKEL + '"/>' + txt(p[0] - pad + 2, p[1] - 9.5, String(g + 1), 10, 800, '#fff'));
+  }
+  return o.join('');
+}
+function bildPasst(){
+  var o = [], R = geo.reihe, ph = Math.min(st.phase, q()), i;
+  o.push('<g id="saecke">');
+  for (var g = 0; g < ph; g++) o.push('<g id="g' + g + '">' + saeckli(g, g * st.k, st.k, false) + '</g>');
+  if (fertig() && rest()) o.push(saeckli(0, q() * st.k, rest(), true));
+  o.push('</g>');
+  for (i = 0; i < st.n; i++){
+    var dabei = i < ph * st.k, istRest = fertig() && i >= q() * st.k;
+    o.push(kreis('p' + i, reihePos(i), R.r, istRest ? GRAU : dabei ? AKZENT : '#e3b2a4'));
+  }
+  return o.join('');
+}
+
+/* ---------- Animation (rAF mit Sicherung, falls die Seite im Hintergrund läuft) ---------- */
+function tween(ms, fn){
+  ms = ms * DUR * TEMPO;
+  return new Promise(function(fertig){
+    if (!ms){ fn(1); fertig(); return; }
+    var t0 = null, ende = false;
+    function fin(){ if (ende) return; ende = true; fn(1); fertig(); }
+    setTimeout(fin, ms + 250);
+    function f(ts){
+      if (ende) return;
+      if (t0 === null) t0 = ts;
+      var t = Math.min(1, (ts - t0) / ms);
+      if (t < 1){ fn(t); requestAnimationFrame(f); } else fin();
+    }
+    requestAnimationFrame(f);
+  });
+}
+function ease(t){ return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+function runde(j){
+  // Runde j (ab 0): je ein Gipfeli gleitet in jede Box, leicht versetzt
+  var k = st.k, D = 420, V = Math.min(70, 420 / k), T = D + (k - 1) * V, wege = [];
+  for (var b = 0; b < k; b++){
+    var i = st.n - 1 - (j * k + b), el = $('p' + i);
+    wege.push({ el: el, von: haufenPos(i), nach: boxPos(b, j), b: b });
+  }
+  return tween(T, function(t){
+    wege.forEach(function(w){
+      var u = Math.max(0, Math.min(1, (t * T - w.b * V) / D)), e = ease(u);
+      w.el.setAttribute('cx', (w.von[0] + (w.nach[0] - w.von[0]) * e).toFixed(1));
+      w.el.setAttribute('cy', (w.von[1] + (w.nach[1] - w.von[1]) * e - Math.sin(Math.PI * u) * 18).toFixed(1));
+      w.el.setAttribute('r', (5 - .8 * e).toFixed(2));
+      if (u >= 1){ var z = $('z' + w.b); if (z) z.textContent = fmt(j + 1); }
+    });
+  });
+}
+function gruppe(g){
+  var el = $('g' + g); if (!el) return Promise.resolve();
+  for (var i = g * st.k; i < (g + 1) * st.k; i++) $('p' + i).setAttribute('fill', AKZENT);
+  return tween(380, function(t){ el.setAttribute('opacity', ease(t).toFixed(2)); });
+}
+
+/* ---------- Texte ---------- */
+function chip(f){ return '<button type="button" class="chip" data-edit="' + f + '" aria-label="' + (f === 'n' ? 'Erste Zahl ändern: ' : 'Zweite Zahl ändern: ') + st[f] + '">' + fmt(st[f]) + '</button>'; }
+function texte(){
+  var ok = fertig(), n = st.n, k = st.k, Q = q(), R = rest(), ph = Math.min(st.phase, Q);
+  $('gl').innerHTML = chip('n') + '<span class="op">:</span>' + chip('k') + '<span class="op">=</span>' + (ok ? '<span class="erg">' + ergText(true) + '</span>' : '<span class="erg offen">?</span>');
+  var kopf = '';
+  if (st.weg === 'verteilen'){
+    if (ph > 0) kopf = 'Runde ' + ph + ': jede Box hat ' + ph + '.';
+  } else if (ph > 0) kopf = ph + (ph === 1 ? ' Gruppe' : ' Gruppen') + ' zu ' + k + '.';
+  $('kopf').innerHTML = kopf;
+
+  var rg = $('regel'), hinweis = '';
+  if (ok){
+    if (!Q) hinweis = st.weg === 'verteilen' ? 'Es reicht nicht für jede Box: ' + fmt(n) + ' : ' + fmt(k) + ' = 0 R ' + fmt(R) + '.' : 'Die ' + fmt(k) + ' passt nicht einmal in die ' + fmt(n) + ': 0 R ' + fmt(R) + '.';
+    else if (!R) hinweis = 'Kein Rest: geht auf.';
+    else hinweis = st.weg === 'verteilen'
+      ? 'Rest ' + fmt(R) + ': Das reicht nicht mehr für jede Box. Der Rest ist immer kleiner als ' + fmt(k) + '.'
+      : fmt(R) + ' bleiben übrig: zu wenig für eine ganze Gruppe zu ' + fmt(k) + '.';
+  }
+  rg.innerHTML = hinweis || (st.weg === 'verteilen' ? 'Gleichmässig verteilen: jede Box bekommt gleich viele.' : 'Wie oft passt die ' + fmt(k) + ' in die ' + fmt(n) + '?');
+  rg.classList.toggle('hinweis', !!hinweis);
+
+  var li = [];
+  if (ok){
+    li.push(fmt(n) + ' : ' + fmt(k) + ' = <b>' + ergText(false) + '</b>' + (st.weg === 'verteilen'
+      ? ' (' + fmt(Q) + ' in jeder Box' + (R ? ', ' + fmt(R) + ' übrig' : '') + ')'
+      : ' (die ' + fmt(k) + ' passt ' + fmt(Q) + '-mal' + (R ? ', ' + fmt(R) + ' übrig' : '') + ')'));
+    li.push('Probe: ' + fmt(Q) + ' · ' + fmt(k) + (R ? ' + ' + fmt(R) : '') + ' = ' + fmt(n));
+  }
+  $('schritte').innerHTML = li.map(function(s, i){ return '<li data-n="' + (i + 1) + '">' + s + '</li>'; }).join('');
+  var re = $('resultat');
+  if (ok){
+    re.innerHTML = st.weg === 'verteilen'
+      ? fmt(n) + ' : ' + fmt(k) + ' = <b>' + ergText(false) + '</b>'
+      : (Q ? 'Die ' + fmt(k) + ' passt <b>' + fmt(Q) + '-mal</b> in die ' + fmt(n) + (R ? ', ' + fmt(R) + ' bleiben übrig.' : '.') : fmt(n) + ' : ' + fmt(k) + ' = <b>' + ergText(false) + '</b>');
+    re.classList.remove('hidden');
+  } else re.classList.add('hidden');
+
+  var w = $('weiter');
+  w.textContent = st.weg === 'verteilen' ? (st.phase === 0 ? 'Austeilen' : 'Nächste Runde') : (st.phase === 0 ? 'Gruppe bilden' : 'Nächste Gruppe');
+  w.disabled = st.busy;
+  w.classList.toggle('hidden', ok);
+  $('alle').classList.toggle('hidden', ok || schritte() < 2);
+  $('alle').disabled = st.busy;
+  $('nochmals').classList.toggle('prim', ok);
+  $('nochmals').disabled = st.busy;
+  document.querySelectorAll('.chip,#zufall,#wege button').forEach(function(b){ b.disabled = st.busy; });
+  document.querySelectorAll('#wege button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.weg === st.weg); });
+}
+
+/* ---------- Ablauf ---------- */
+function neu(){ st.phase = 0; st.busy = false; TEMPO = 1; zeichne(); texte(); }
+function weiter(){
+  if (st.busy || fertig()) return Promise.resolve();
+  st.busy = true;
+  var j = st.phase, p;
+  if (j >= q()) p = Promise.resolve();          // 3 : 5: keine ganze Runde möglich
+  else if (st.weg === 'verteilen') p = runde(j);
+  else {
+    // neue Gruppe unsichtbar einsetzen, dann einblenden
+    var sg = $('saecke');
+    sg.insertAdjacentHTML('beforeend', '<g id="g' + j + '" opacity="0">' + saeckli(j, j * st.k, st.k, false) + '</g>');
+    p = gruppe(j);
+  }
+  texteWaehrend(j);
+  return p.then(function(){ st.phase++; st.busy = false; zeichne(); texte(); });
+}
+function texteWaehrend(j){ texte(); if (j < q()) $('kopf').innerHTML = st.weg === 'verteilen' ? 'Runde ' + (j + 1) + ' …' : 'Gruppe ' + (j + 1) + ' …'; }
+function alle(){
+  if (st.busy || fertig()) return;
+  TEMPO = q() > 8 ? .35 : q() > 4 ? .55 : .8;
+  (function schritt(){
+    if (fertig()){ TEMPO = 1; return; }
+    weiter().then(function(){ setTimeout(schritt, 90 * DUR * TEMPO); });
+  })();
+}
+stage.addEventListener('click', function(){ if (!st.busy && !fertig()) weiter(); });
+$('wege').addEventListener('click', function(e){
+  var b = e.target.closest('[data-weg]'); if (!b || st.busy || b.dataset.weg === st.weg) return;
+  st.weg = b.dataset.weg; neu();   // gleiche Zahlen, anderes Bild
+});
+$('weiter').addEventListener('click', weiter);
+$('alle').addEventListener('click', alle);
+$('nochmals').addEventListener('click', function(){ if (!st.busy) neu(); });
+
+var mitRest = true;
+function zufallsZahlen(){
+  var k, Q, R, n;
+  do {
+    k = r(2, 9); Q = r(2, Math.min(9, Math.floor((60 - (mitRest ? 1 : 0)) / k)));
+    R = mitRest ? r(1, k - 1) : 0; n = Q * k + R;
+  } while (n > 60 || (n === st.n && k === st.k));
+  mitRest = !mitRest;
+  st.n = n; st.k = k; neu();
+}
+$('zufall').addEventListener('click', function(){ if (!st.busy) zufallsZahlen(); });
+
+/* ---------- Zahl ändern: Blatt mit Ziffern-Tastatur ---------- */
+var blatt = { f: null, wert: '', frisch: true };
+function grenzText(f){ var g = GRENZE[f]; return 'Zahl von ' + g[0] + ' bis ' + g[1]; }
+function blattAuf(f){
+  if (st.busy) return;
+  blatt.f = f; blatt.wert = String(st[f]); blatt.frisch = true;
+  $('bt').textContent = f === 'n' ? 'Wie viele Gipfeli? (erste Zahl)' : (st.weg === 'verteilen' ? 'Wie viele Boxen? (zweite Zahl)' : 'Wie viele in eine Gruppe? (zweite Zahl)');
+  $('bhin').textContent = grenzText(f);
+  $('bhin').classList.remove('fehler');
+  blattZeigen();
+  $('blatt').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  $('bok').focus({ preventScroll: true });
+}
+function blattZu(){ $('blatt').classList.add('hidden'); document.body.style.overflow = ''; blatt.f = null; }
+function blattZeigen(){ var w = $('bwert'); w.textContent = blatt.wert; w.classList.toggle('frisch', blatt.frisch); }
+function blattTaste(k){
+  var h = $('bhin');
+  if (k === 'zur'){ blatt.wert = blatt.frisch ? '' : blatt.wert.slice(0, -1); blatt.frisch = false; }
+  else if (k === 'ok'){
+    var g = GRENZE[blatt.f], v = Number(blatt.wert);
+    if (blatt.wert === '' || v < g[0] || v > g[1]){
+      h.textContent = (blatt.f === 'k' && blatt.wert !== '' && v === 0) ? 'Durch 0 kann man nicht teilen. ' + grenzText('k') + '.' : grenzText(blatt.f);
+      h.classList.add('fehler'); h.classList.remove('wackeln'); void h.offsetWidth; h.classList.add('wackeln'); return;
+    }
+    st[blatt.f] = v; blattZu(); neu(); return;
+  } else {
+    if (blatt.frisch){ blatt.wert = ''; blatt.frisch = false; }
+    if (blatt.wert.length < 2) blatt.wert = (blatt.wert === '0' ? '' : blatt.wert) + k;
+  }
+  h.textContent = grenzText(blatt.f);
+  h.classList.remove('fehler');
+  blattZeigen();
+}
+$('btasten').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (b) blattTaste(b.dataset.k); });
+$('bzu').addEventListener('click', blattZu);
+$('blatt').addEventListener('click', function(e){ if (e.target === $('blatt')) blattZu(); });
+document.addEventListener('keydown', function(e){
+  if (!blatt.f || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) blattTaste(e.key);
+  else if (e.key === 'Backspace') blattTaste('zur');
+  else if (e.key === 'Enter') blattTaste('ok');
+  else if (e.key === 'Escape') blattZu();
+  else return;
+  e.preventDefault();
+});
+$('gl').addEventListener('click', function(e){ var b = e.target.closest('[data-edit]'); if (b && !b.disabled) blattAuf(b.dataset.edit); });
+
+var rt;
+window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ if (!st.busy) zeichne(); }, 120); });
+
+// Für Tests: Zustand lesbar, Animation abschaltbar
+window.VT = { st: st, weiter: weiter, neu: neu, zufall: zufallsZahlen, fertig: fertig, schnell: function(){ DUR = 0; } };
+
+neu();
+})();
+</script>
+</body>
+</html>

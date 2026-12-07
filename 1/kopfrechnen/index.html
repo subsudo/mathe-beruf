@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Kopfrechnen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 1 «Ganze Zahlen»: plus, minus, mal und geteilt im Kopf, mit Lösungsweg.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var z = MB.z, f = MB.fmt, M = MB.M, r = MB.zufall, wahl = MB.wahl;
+function nichtRund(lo, hi){ var x; do { x = r(lo, hi); } while (x % 10 === 0); return x; }
+function zeilen(){ return Array.prototype.slice.call(arguments); }
+
+/* ---------------- plus (Heft S. 4) ---------------- */
+function plusZerlegen(a, b){
+  var t = b - b % 10, e = b % 10, h = 0;
+  if (b >= 100){ h = b - b % 100; t = b % 100 - e; }
+  var teile = [h, t, e].filter(function(x){ return x > 0; }), w = [z(a) + ' + ' + z(b) + ' = ' + z(a) + ' + ' + teile.map(z).join(' + ')], c = a;
+  teile.forEach(function(x){ w.push(z(c) + ' + ' + z(x) + ' = ' + z(c + x)); c += x; });
+  return { weg: w, regel: 'Zerlegen: zuerst ' + (h ? 'die Hunderter, dann ' : '') + 'die Zehner, dann die Einer.', tipp: 'Rechnen Sie zuerst ' + z(a) + ' + ' + z(teile[0]) + '.', art: 'zerlegen' };
+}
+function plusZehner(a, b){
+  var g = 10 - a % 10;
+  return { weg: zeilen(z(a) + ' + ' + z(b) + ' = ' + z(a) + ' + ' + g + ' + ' + z(b - g), z(a) + ' + ' + g + ' = ' + z(a + g), z(a + g) + ' + ' + z(b - g) + ' = ' + z(a + b)),
+    regel: 'Auf den Zehner ergänzen: ' + z(a) + ' braucht ' + g + ' bis zur ' + z(a + g) + '. Die ' + g + ' nimmt man von der ' + z(b) + '.',
+    tipp: z(a) + ' braucht ' + g + ' bis zur ' + z(a + g) + '.', art: 'auf den Zehner' };
+}
+function plus(stufe){
+  var a, b, l;
+  if (stufe === 1){
+    do { a = nichtRund(21, 79); b = nichtRund(12, 49); } while (a % 10 + b % 10 < 10 || a + b > 130);
+    l = Math.random() < .5 || a % 10 < 7 ? plusZerlegen(a, b) : plusZehner(a, b);
+  } else if (stufe === 2){
+    do { a = nichtRund(101, 499); b = nichtRund(12, 89); } while (a % 10 + b % 10 < 10);
+    l = a % 10 >= 7 ? plusZehner(a, b) : plusZerlegen(a, b);
+  } else {
+    if (Math.random() < .5){
+      var gross = Math.random() < .4, x, y, zz, rund;
+      if (gross){ x = r(1, 19) * 50; if (x % 100 === 0) x += 50; zz = (Math.ceil(x / 1000) * 1000 || 1000) - x; if (zz <= 0) zz += 1000; y = r(11, 49) * 10; }
+      else { x = nichtRund(12, 88); zz = Math.ceil((x + 1) / 10) * 10 - x + 10 * r(0, 4); y = nichtRund(12, 69); }
+      rund = x + zz;
+      var reihe = wahl([[x, y, zz], [x, zz, y], [y, x, zz]]);
+      return { frage: [reihe[0], '+', reihe[1], '+', reihe[2], '=', '?'], antwort: x + y + zz, art: 'plus · bündeln',
+        weg: zeilen(z(x) + ' + ' + z(zz) + ' = ' + z(rund) + ' (passt zusammen)', z(rund) + ' + ' + z(y) + ' = ' + z(rund + y)),
+        regel: 'Bündeln: Zuerst die Zahlen, die zusammen eine runde Zahl ergeben.', tipp: 'Welche zwei Zahlen ergeben zusammen eine runde Zahl?' };
+    }
+    do { a = nichtRund(121, 689); b = nichtRund(112, 399); } while ((a % 100) + (b % 100) < 100 || a + b > 999);
+    l = plusZerlegen(a, b);
+  }
+  return { frage: [a, '+', b, '=', '?'], antwort: a + b, weg: l.weg, regel: l.regel, tipp: l.tipp, art: 'plus · ' + l.art };
+}
+
+/* ---------------- minus (Heft S. 6) ---------------- */
+function minusSchritte(a, b){
+  var e = b % 10, t = b - e, h = 0;
+  if (b >= 100){ h = b - b % 100; t = b % 100 - e; }
+  var teile = [h, t, e].filter(function(x){ return x > 0; }), w = [z(a) + ' ' + M + ' ' + z(b) + ' = ' + z(a) + ' ' + M + ' ' + teile.map(z).join(' ' + M + ' ')], c = a;
+  teile.forEach(function(x){ w.push(z(c) + ' ' + M + ' ' + z(x) + ' = ' + z(c - x)); c -= x; });
+  return { weg: w, regel: 'In Schritten abziehen: zuerst ' + (h ? 'die Hunderter, dann ' : '') + 'die Zehner, dann die Einer.', tipp: 'Rechnen Sie zuerst ' + z(a) + ' ' + M + ' ' + z(teile[0]) + '.', art: 'in Schritten' };
+}
+function minusErgaenzen(a, b){
+  var c = b, sp = [], w = ['Von ' + z(b) + ' bis ' + z(a) + '?'];
+  [10, 100, 1000].forEach(function(u){ var n = Math.ceil(c / u) * u; if (n > c && n <= a){ sp.push(n - c); w.push(z(c) + ' + ' + z(n - c) + ' = ' + z(n)); c = n; } });
+  if (a > c){ sp.push(a - c); w.push(z(c) + ' + ' + z(a - c) + ' = ' + z(a)); }
+  if (sp.length > 1) w.push('Zusammen: ' + sp.map(z).join(' + ') + ' = <b>' + z(a - b) + '</b>');
+  return { weg: w, regel: 'Ergänzen: Die Zahlen liegen nahe beieinander. Zählen Sie von der kleineren Zahl hoch, wie beim Rückgeld.', tipp: sp.length > 1 ? 'Von ' + z(b) + ' bis ' + z(b + sp[0]) + ' sind es ' + z(sp[0]) + '. Wie weit ist es dann noch bis ' + z(a) + '?' : 'Zählen Sie von ' + z(b) + ' hoch bis ' + z(a) + '.', art: 'ergänzen' };
+}
+function minusVerschieben(a, b){
+  var s = Math.ceil(b / 10) * 10 - b; if (b % 100 >= 90) s = Math.ceil(b / 100) * 100 - b;
+  return { weg: zeilen(z(a) + ' ' + M + ' ' + z(b) + ' = ' + z(a + s) + ' ' + M + ' ' + z(b + s), z(a + s) + ' ' + M + ' ' + z(b + s) + ' = ' + z(a - b)),
+    regel: 'Gleich verschieben: beide Zahlen um ' + s + ' grösser. Der Abstand bleibt gleich.', tipp: 'Machen Sie beide Zahlen um ' + s + ' grösser.', art: 'gleich verschieben' };
+}
+function minus(stufe){
+  var a, b, l, art = Math.random();
+  if (stufe === 1){
+    do { a = nichtRund(41, 99); b = nichtRund(12, 79); } while (a - b < 6 || a % 10 >= b % 10);
+    l = minusSchritte(a, b);
+  } else if (stufe === 2){
+    if (art < .55){ do { a = nichtRund(112, 599); b = nichtRund(12, 89); } while (a % 10 >= b % 10); l = minusSchritte(a, b); }
+    else { var R = wahl([100, 100, 200, 300, 500, 1000]), g = r(1, 9), h = r(1, 15); a = R + h; b = R - g; l = minusErgaenzen(a, b); }
+  } else {
+    if (art < .5){ b = wahl([nichtRund(2, 9) * 10 - r(1, 2), r(1, 9) * 100 - r(1, 3), r(2, 6) * 100 - r(2, 12)]); a = b + r(25, 900); l = minusVerschieben(a, b); }
+    else if (art < .75){ a = 1000; b = r(512, 988); if (b % 10 === 0) b += 3; l = minusErgaenzen(a, b); }
+    else { var T = wahl([1000, 2000, 3000]), g2 = r(2, 15), h2 = r(1, 12); a = T + h2; b = T - g2; l = minusErgaenzen(a, b); }
+  }
+  return { frage: [a, M, b, '=', '?'], antwort: a - b, weg: l.weg, regel: l.regel, tipp: l.tipp, art: 'minus · ' + l.art };
+}
+
+/* ---------------- mal (Heft S. 8) ---------------- */
+function mal(stufe){
+  var a, b, w, regel, tipp, art;
+  if (stufe === 1){
+    do { a = r(3, 9); b = r(3, 9); } while (a < 6 && b < 6);
+    var L = Math.max(a, b), k = Math.min(a, b);
+    if (L === 9){ w = zeilen(z(a) + ' · ' + z(b) + ' = 10 · ' + k + ' ' + M + ' ' + k, '10 · ' + k + ' = ' + z(10 * k), z(10 * k) + ' ' + M + ' ' + k + ' = ' + z(a * b)); tipp = '10 · ' + k + ' = ' + z(10 * k) + '. Wie viel ist 9 · ' + k + '?'; }
+    else { w = zeilen(z(a) + ' · ' + z(b) + ' = 5 · ' + k + ' + ' + (L - 5) + ' · ' + k, '5 · ' + k + ' = ' + z(5 * k) + ',  ' + (L - 5) + ' · ' + k + ' = ' + z((L - 5) * k), z(5 * k) + ' + ' + z((L - 5) * k) + ' = ' + z(a * b)); tipp = '5 · ' + k + ' = ' + z(5 * k) + '.'; }
+    regel = 'Das Einmaleins bis 10 · 10 ist das Werkzeug für alles. Wer es nicht sofort weiss, rechnet von 5 · oder 10 · aus.'; art = 'Einmaleins';
+  } else if (stufe === 2){
+    var t = r(1, 3);
+    if (t === 1){ var zahl = nichtRund(12, 99), m = wahl([10, 100, 1000]), nullen = String(m).length - 1;
+      if (Math.random() < .5){ a = zahl; b = m; } else { a = m; b = zahl; }
+      w = zeilen(z(zahl) + ' · ' + z(m) + ': ' + (nullen === 1 ? 'eine Null' : nullen === 2 ? 'zwei Nullen' : 'drei Nullen') + ' anhängen', '= ' + z(a * b)); tipp = 'Mal ' + z(m) + ': Wie viele Nullen hängen Sie an?'; }
+    else {
+      var x = r(2, 9), y = r(2, 9), nx = t === 2 ? r(1, 2) : 1, ny = t === 2 ? 0 : 1;
+      a = x * Math.pow(10, nx); b = y * Math.pow(10, ny); if (Math.random() < .5){ var s2 = a; a = b; b = s2; }
+      var nn = nx + ny;
+      w = zeilen(x + ' · ' + y + ' = ' + z(x * y), (nn === 1 ? 'eine Null' : nn === 2 ? 'zwei Nullen' : 'drei Nullen') + ' anhängen: ' + z(a) + ' · ' + z(b) + ' = ' + z(a * b));
+      tipp = 'Rechnen Sie zuerst ' + x + ' · ' + y + '.';
+    }
+    regel = 'Mal 10, mal 100: ohne Nullen rechnen, dann die Nullen anhängen.'; art = 'mit Nullen';
+  } else {
+    var typ = r(1, 4);
+    if (typ === 1){ a = r(3, 9); b = nichtRund(21, 89); if (b % 10 >= 8) b -= 3;
+      w = zeilen(z(a) + ' · ' + z(b) + ' = ' + a + ' · ' + z(b - b % 10) + ' + ' + a + ' · ' + b % 10, z(a * (b - b % 10)) + ' + ' + z(a * (b % 10)) + ' = ' + z(a * b));
+      regel = 'Zerlegen: Zehner und Einer einzeln, dann addieren.'; tipp = 'Rechnen Sie zuerst ' + a + ' · ' + z(b - b % 10) + '.'; art = 'zerlegen'; }
+    else if (typ === 2){ a = r(3, 9); var rund = r(2, 9) * 10, d = r(1, 2); b = rund - d;
+      w = zeilen(z(a) + ' · ' + z(b) + ' = ' + a + ' · ' + z(rund) + ' ' + M + ' ' + a + ' · ' + d, z(a * rund) + ' ' + M + ' ' + z(a * d) + ' = ' + z(a * b));
+      regel = 'Runden und korrigieren: ' + z(b) + ' ist fast ' + z(rund) + '. ' + (d === 1 ? 'Einmal ' + a : d + '-mal ' + a) + ' zu viel.'; tipp = 'Rechnen Sie zuerst ' + a + ' · ' + z(rund) + '.'; art = 'runden und korrigieren'; }
+    else if (typ === 3){ a = 5; b = r(12, 98); if (b % 2) b++; if (b % 10 === 0) b += 2;
+      w = zeilen('10 · ' + z(b) + ' = ' + z(10 * b), z(10 * b) + ' : 2 = ' + z(5 * b));
+      regel = 'Mal 5: mal 10 rechnen, dann halbieren.'; tipp = 'Rechnen Sie zuerst 10 · ' + z(b) + '.'; art = 'mal 5'; }
+    else { a = 4; b = nichtRund(13, 99);
+      w = zeilen(z(b) + ' · 2 = ' + z(2 * b), z(2 * b) + ' · 2 = ' + z(4 * b));
+      regel = 'Mal 4: zweimal verdoppeln.'; tipp = 'Verdoppeln Sie ' + z(b) + '.'; art = 'mal 4'; }
+    if (Math.random() < .5 && typ !== 1 && typ !== 2){ var s3 = a; a = b; b = s3; }
+  }
+  return { frage: [a, '·', b, '=', '?'], antwort: a * b, weg: w, regel: regel, tipp: tipp, art: 'mal · ' + art };
+}
+
+/* ---------------- geteilt (Heft S. 10) ---------------- */
+function geteilt(stufe){
+  var a, b, q, w, regel, tipp, art;
+  if (stufe === 1){
+    do { b = r(3, 9); q = r(3, 9); } while (b < 6 && q < 6);
+    if (Math.random() < .15){ b = wahl([10, 12]); q = r(4, 9); }
+    a = b * q;
+    w = zeilen(z(a) + ' : ' + z(b) + ' = ?', 'Denken: ? · ' + z(b) + ' = ' + z(a), q + ' · ' + z(b) + ' = ' + z(a) + ', also <b>' + q + '</b>');
+    regel = 'Umkehraufgabe: Dividieren ist Multiplizieren rückwärts.'; tipp = 'Welche Zahl mal ' + z(b) + ' gibt ' + z(a) + '?'; art = 'Umkehraufgabe';
+  } else if (stufe === 2){
+    var x = r(2, 9), d = r(2, 9), m = r(1, 3), n = r(0, 2); if (n > m) n = m; if (m === 3 && n === 0) n = 1;
+    a = x * d * Math.pow(10, m); b = d * Math.pow(10, n); q = a / b;
+    var a2 = a / Math.pow(10, n);
+    w = [];
+    if (n > 0) w.push(z(a) + ' : ' + z(b) + ' = ' + z(a2) + ' : ' + d + ' (' + (n === 1 ? 'je eine Null' : 'je zwei Nullen') + ' gestrichen)');
+    w.push(z(x * d) + ' : ' + d + ' = ' + x + (m - n > 0 ? ', ' + (m - n === 1 ? 'eine Null' : m - n === 2 ? 'zwei Nullen' : 'drei Nullen') + ' anhängen' : ''));
+    if (m - n > 0) w.push(z(a2) + ' : ' + d + ' = <b>' + z(q) + '</b>');
+    regel = 'Nullen streichen: Bei beiden Zahlen gleich viele Nullen streichen.'; tipp = n > 0 ? 'Streichen Sie bei beiden Zahlen ' + (n === 1 ? 'eine Null' : 'zwei Nullen') + '.' : 'Rechnen Sie zuerst ' + z(x * d) + ' : ' + d + '.'; art = 'Nullen streichen';
+  } else {
+    var typ = r(1, 3);
+    if (typ === 1){ b = r(3, 6); do { q = r(12, 49); } while (q % 10 === 0); a = b * q;
+      var teil = Math.floor(a / (10 * b)) * 10 * b, rest = a - teil;
+      w = zeilen(z(a) + ' : ' + b + ' = ' + z(teil) + ' : ' + b + ' + ' + z(rest) + ' : ' + b, z(teil / b) + ' + ' + z(rest / b) + ' = ' + z(q));
+      regel = 'Zerlegen: in Zahlen zerlegen, die gut aufgehen.'; tipp = 'Zerlegen Sie: ' + z(a) + ' = ' + z(teil) + ' + ' + z(rest) + '.'; art = 'zerlegen'; }
+    else if (typ === 2){ b = 5; var k = nichtRund(11, 99); a = 10 * k; q = 2 * k;
+      w = zeilen(z(a) + ' : 10 = ' + z(k), z(k) + ' · 2 = ' + z(q));
+      regel = 'Durch 5: durch 10 rechnen, dann verdoppeln.'; tipp = 'Rechnen Sie zuerst ' + z(a) + ' : 10.'; art = 'durch 5'; }
+    else { b = 4; do { q = r(13, 99); } while (q % 10 === 0); a = 4 * q;
+      w = zeilen(z(a) + ' : 2 = ' + z(2 * q), z(2 * q) + ' : 2 = ' + z(q));
+      regel = 'Durch 4 heisst zweimal halbieren.'; tipp = 'Halbieren Sie ' + z(a) + '.'; art = 'durch 4'; }
+  }
+  w.push('Probe: ' + z(q) + ' · ' + z(b) + ' = ' + z(a));
+  return { frage: [a, ':', b, '=', '?'], antwort: q, weg: w, regel: regel, tipp: tipp, art: 'geteilt · ' + art };
+}
+
+MB.Trainer({
+  schluessel: 'd1-kopfrechnen',
+  kopf: '<span>Dossier 1 · Ganze Zahlen</span><span>Üben · S. 8</span>',
+  titel: 'Trainer Kopfrechnen',
+  lead: 'Immer 10 Aufgaben. Bei einem Fehler gibt es einen Tipp, beim zweiten den Lösungsweg.',
+  bereiche: [
+    { id: 'plus', name: '+ plus', info: 'zerlegen, auf den Zehner, bündeln', gen: plus },
+    { id: 'minus', name: M + ' minus', info: 'in Schritten, ergänzen, verschieben', gen: minus },
+    { id: 'mal', name: '· mal', info: 'Einmaleins, Nullen, zerlegen', gen: mal },
+    { id: 'geteilt', name: ': geteilt', info: 'Umkehraufgabe, Nullen streichen', gen: geteilt }
+  ]
+});
+})();
+</script>
+</body>
+</html>

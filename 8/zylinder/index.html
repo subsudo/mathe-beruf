@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Zylinder · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Geometrie», Seite 18: Kreisboden G = π · r · r, Zylindervolumen V = G · h und Liter-Umrechnung.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var wahl = MB.wahl, D = MB.d8, clean = D.clean, fmt = D.fmt, wort = D.wort;
+
+function genBoden(stufe){
+  var gibtD = stufe > 1 && Math.random() < 0.5;
+  var einh = wahl(['cm', 'dm']);
+  var rv = stufe === 1 ? wahl([2, 5, 10]) : stufe === 2 ? wahl([3, 4, 6, 8, 20]) : clean(wahl([1.5, 2.5, 7, 15]));
+  var dv = clean(2 * rv), G = clean(3.14 * rv * rv);
+  return {
+    satz: '<div class="fig-box">' + D.zylinderSvg('r = ' + fmt(rv) + ' ' + einh, 'h', {
+      dLbl: gibtD ? 'd = ' + fmt(dv) + ' ' + einh : null
+    }) + '</div>Kreisboden G des Zylinders berechnen (π ≈ 3,14).',
+    frage: ['G =', '?', wort(einh + '²')],
+    antwort: G, komma: true, art: 'Kreisboden G',
+    weg: (gibtD ? ['Zuerst Radius: r = ' + fmt(dv) + ' : 2 = ' + fmt(rv) + ' ' + einh] : []).concat([
+      'G = 3,14 · ' + fmt(rv) + ' · ' + fmt(rv) + ' = <b>' + fmt(G) + ' ' + einh + '²</b>'
+    ]),
+    tipp: gibtD ? 'Achtung d gegeben → erst halbieren für r!' : 'G = π · r · r = 3,14 · r · r.',
+    diagnose: function(v){
+      if (gibtD && Math.abs(v - clean(3.14 * dv * dv)) < 0.2) return 'Falle: Du hast d statt r genommen! Erst r = d : 2 rechnen.';
+      return '';
+    }
+  };
+}
+
+function genVol(stufe){
+  var einh = stufe === 1 ? 'dm' : wahl(['dm', 'cm']);
+  var gibtD = stufe > 1 && Math.random() < 0.45;
+  var rv = stufe === 1 ? wahl([1, 2, 5, 10]) : stufe === 2 ? wahl([3, 4, 5, 10]) : clean(wahl([2, 3, 4, 1.5, 2.5]));
+  var dv = clean(2 * rv);
+  var h = stufe === 1 ? wahl([2, 4, 5, 10]) : wahl([4, 5, 8, 10, 20]);
+  var G = clean(3.14 * rv * rv), V = clean(G * h);
+  return {
+    satz: '<div class="fig-box">' + D.zylinderSvg('r = ' + fmt(rv) + ' ' + einh, 'h = ' + h + ' ' + einh, {
+      dLbl: gibtD ? 'd = ' + fmt(dv) + ' ' + einh : null
+    }) + '</div>Zylindervolumen V berechnen (π ≈ 3,14).',
+    frage: ['V =', '?', wort(einh + '³')],
+    antwort: V, komma: true, art: 'Volumen V',
+    weg: (gibtD ? ['Radius: r = ' + fmt(dv) + ' : 2 = ' + fmt(rv) + ' ' + einh] : []).concat([
+      'Boden: G = 3,14 · ' + fmt(rv) + ' · ' + fmt(rv) + ' = ' + fmt(G) + ' ' + einh + '²',
+      'Mal Höhe: V = ' + fmt(G) + ' · ' + h + ' = <b>' + fmt(V) + ' ' + einh + '³</b>'
+    ]),
+    bild: function(){ return D.zylinderSvg('r = ' + fmt(rv) + ' ' + einh, 'h = ' + h + ' ' + einh, { mode: 'stapel' }); },
+    tipp: '1. Boden G = 3,14 · r · r  →  2. mal Höhe h.',
+    diagnose: function(v){
+      if (gibtD && Math.abs(v - clean(3.14 * dv * dv * h)) < 0.5) return 'Falle: Mit Durchmesser d gerechnet statt mit Radius r = d : 2!';
+      if (Math.abs(v - G) < 0.05) return 'Das ist erst der Boden G! Noch mal Höhe h = ' + h + ' nehmen.';
+      return '';
+    }
+  };
+}
+
+function genLiter(stufe){
+  var gibtD = stufe > 1 && Math.random() < 0.5;
+  var cmFall = stufe === 3;
+  var rv = cmFall ? wahl([10, 20]) : wahl([1, 2, 3, 4, 5]);
+  var dv = 2 * rv;
+  var h = cmFall ? wahl([10, 25, 50]) : wahl([2, 4, 5, 10]);
+  var einh = cmFall ? 'cm' : 'dm';
+  var G = clean(3.14 * rv * rv), V = clean(G * h), lit = cmFall ? clean(V / 1000) : V;
+  return {
+    satz: '<div class="fig-box">' + D.zylinderSvg('r = ' + rv + ' ' + einh, 'h = ' + h + ' ' + einh, {
+      dLbl: gibtD ? 'd = ' + dv + ' ' + einh : null
+    }) + '</div>Wie viele <b>Liter</b> fasst dieser Zylinder (π ≈ 3,14)?',
+    frage: ['Inhalt:', '?', wort('l')],
+    antwort: lit, komma: true, art: 'In Liter (: 1000)',
+    weg: (gibtD ? ['r = ' + dv + ' : 2 = ' + rv + ' ' + einh] : []).concat([
+      'V = 3,14 · ' + rv + ' · ' + rv + ' · ' + h + ' = ' + fmt(V) + ' ' + einh + '³',
+      cmFall ? 'In Liter (: 1000): ' + fmt(V) + ' : 1000 = <b>' + fmt(lit) + ' l</b>' : '1 dm³ = 1 l → <b>' + fmt(lit) + ' l</b>'
+    ]),
+    tipp: cmFall ? 'Masse sind in cm → am Schluss cm³ : 1000 = Liter!' : 'Masse in dm → dm³ = Liter!',
+    diagnose: function(v){
+      if (cmFall && Math.abs(v - V) < 0.5) return 'Das sind noch cm³! Für Liter durch 1000 teilen.';
+      return '';
+    }
+  };
+}
+
+function genBeruf(stufe){
+  var gibtD = Math.random() < 0.5;
+  var rv = stufe === 1 ? wahl([2, 5]) : wahl([3, 4, 10]);
+  var h = stufe === 1 ? wahl([5, 10]) : wahl([4, 8, 10]);
+  var V = clean(3.14 * rv * rv * h);
+  return {
+    satz: '<b>Küche · Gartenbau:</b> Ein ' + (rv >= 5 ? 'Regenfass' : 'Suppentopf') + ' hat ' + (gibtD ? 'Durchmesser d = ' + (2 * rv) + ' dm' : 'Radius r = ' + rv + ' dm') + ' und Höhe h = ' + h + ' dm. Wie viele Liter passen hinein?',
+    frage: ['Liter:', '?', wort('l')],
+    antwort: V, komma: true, art: 'Im Beruf',
+    weg: (gibtD ? ['Radius: r = ' + (2 * rv) + ' : 2 = ' + rv + ' dm'] : []).concat([
+      'V = 3,14 · ' + rv + ' · ' + rv + ' · ' + h + ' = <b>' + fmt(V) + ' l</b>'
+    ]),
+    bild: function(){ return D.zylinderSvg('r = ' + rv + ' dm', 'h = ' + h + ' dm', { mode: 'stapel' }); },
+    tipp: '1 dm³ = 1 Liter; r zuerst bestimmen, dann 3,14 · r · r · h.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd8-zylinder',
+  titel: 'Trainer Zylinder',
+  kopf: '<span>Dossier 8 · Weiter üben · S. 18</span><span>Zylinder</span>',
+  lead: 'Kreisboden G · Höhe h, und cm³ durch 1000 in Liter.',
+  bereiche: [
+    { id: 'g', name: 'Kreisboden G', info: '3,14 · r · r', gen: genBoden },
+    { id: 'v', name: 'Volumen V', info: 'G · h', gen: genVol },
+    { id: 'l', name: 'In Liter (: 1000)', info: 'dm³ = l & cm³ : 1000', gen: genLiter },
+    { id: 'beruf', name: 'Im Beruf', info: 'Topf, Fass, Trommel', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

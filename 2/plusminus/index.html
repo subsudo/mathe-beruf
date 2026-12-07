@@ -1,0 +1,245 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer plus und minus · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 2 «Brüche», Seite 14 und 15: Brüche und gemischte Zahlen addieren und subtrahieren, mit Lösungsweg wie im Heft.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d2.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+.frage{font-size:34px;gap:4px 8px}
+.frage .fr{font-size:.8em}
+.satz .fr,.weg .fr{font-size:.85em}
+.satz+.frage{font-size:26px}
+.weg li{line-height:1.3}
+.weg a{color:var(--a-dunkel);font-weight:700}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, ggt = MB.ggt, M = MB.M, NB = ' ';
+var BILD = '<a href="streifen/">Mit Streifen ansehen</a>';
+var REGEL = 'Nie die Nenner addieren! Zuerst gleichnamig machen, dann nur die Zähler rechnen. Über 1: als gemischte Zahl. ' + BILD;
+var REGEL_G = BILD;
+
+function kgv(a, b){ return a / ggt(a, b) * b; }
+function fr(z, n){ return MB.fr(z, n); }
+function mx(g, z, n){ return '<span class="mx">' + g + fr(z, n) + '</span>'; }
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+/* Zahl o = { g, z, n } (Ganze, Zähler, Nenner) */
+function Z(g, z, n){ return { g: g, z: z, n: n }; }
+function zeig(o){ return o.z === 0 ? String(o.g) : o.g ? mx(o.g, o.z, o.n) : fr(o.z, o.n); }
+function wert(o){ return o.g + o.z / o.n; }
+/* gekürzt und als gemischte Zahl */
+function kanon(zaehler, nenner){
+  var t = ggt(zaehler, nenner) || 1; zaehler /= t; nenner /= t;
+  return Z(Math.floor(zaehler / nenner), zaehler % nenner, zaehler % nenner ? nenner : 1);
+}
+function zeigK(k){ return k.z === 0 ? String(k.g) : k.g ? mx(k.g, k.z, k.n) : fr(k.z, k.n); }
+function grund(nListe){ var n, z; do { n = wahl(nListe); z = r(1, n - 1); } while (ggt(z, n) !== 1); return Z(0, z, n); }
+/* Nach dem Rechnen: S/N kürzen und als gemischte Zahl; Liste der Zwischenschritte nach S/N */
+function schluss(S, N){
+  var k = kanon(S, N), t = ggt(S, N), teile = [];
+  if (t > 1 && N / t > 1) teile.push(fr(S / t, N / t));
+  if (k.g) teile.push(zeigK(k));
+  return teile;
+}
+
+/* Rechnung ohne «Ganze einzeln»: alle Zahlen gleichnamig (ganze und gemischte als unechter Bruch) */
+function wegGleichnamig(ops, sg){
+  var N = ops.reduce(function(a, o){ return kgv(a, o.n); }, 1), weg = [], umw = [];
+  var gleich = ops.every(function(o){ return o.n === N && !o.g; });
+  ops.forEach(function(o){
+    var imp = o.g * o.n + o.z;
+    if (o.g){ umw.push(zeig(o) + ' = ' + (o.n === 1 ? fr(o.g * N, N) : fr(imp, o.n) + (o.n !== N ? ' = ' + fr(imp * N / o.n, N) : ''))); }
+    else if (o.n !== N) umw.push(fr(o.z, o.n) + ' = ' + fr(o.z * N / o.n, N));
+  });
+  if (gleich) weg.push('Gleicher Nenner: nur die Zähler rechnen.');
+  else weg.push('Gleichnamig machen auf ' + N + ': ' + umw.join(', '));
+  var S = 0, ausdruck = [];
+  ops.forEach(function(o, i){
+    var zz = (o.g * o.n + o.z) * N / o.n;
+    S += (i ? sg[i - 1] : 1) * zz;
+    ausdruck.push((i ? (sg[i - 1] > 0 ? ' + ' : ' ' + M + ' ') : '') + fr(zz, N));
+  });
+  var s = schluss(S, N);
+  if (!s.length) weg.push(ausdruck.join('') + ' = <b>' + fr(S, N) + '</b>');
+  else {
+    weg.push(ausdruck.join('') + ' = ' + fr(S, N));
+    s[s.length - 1] = '<b>' + s[s.length - 1] + '</b>';
+    weg.push('= ' + s.join(' = '));
+  }
+  return { weg: weg, S: S, N: N };
+}
+
+/* Zwei gemischte Zahlen: Ganze und Brüche einzeln (Heft S. 14) */
+function wegEinzeln(a, b, plus){
+  var N = kgv(a.n, b.n), za = a.z * N / a.n, zb = b.z * N / b.n, umw = [];
+  if (a.z && a.n !== N) umw.push(fr(a.z, a.n) + ' = ' + fr(za, N));
+  if (b.z && b.n !== N) umw.push(fr(b.z, b.n) + ' = ' + fr(zb, N));
+  var weg = umw.length ? ['Ganze und Brüche einzeln. Gleichnamig: ' + umw.join(', ')] : [], vor = umw.length ? '' : 'Ganze und Brüche einzeln. ';
+  var bruchA = a.z ? fr(za, N) : '0', bruchB = b.z ? fr(zb, N) : '0', G, D;
+  if (plus){
+    G = a.g + b.g; D = za + zb;
+    weg.push(vor + 'Ganze: ' + a.g + NB + '+ ' + b.g + NB + '= ' + G + '. Brüche: ' + bruchA + ' + ' + bruchB + ' = ' + fr(D, N) + (D >= N ? ' = ' + (D === N ? '1' : mx(1, D - N, N)) + ' (ein Ganzes mehr)' : ''));
+  } else {
+    var ga = a.g;
+    if (za < zb){
+      weg.push('Zu wenig ' + (MB.nennerWort(N, 2) || 'Teile') + ': ein Ganzes wechseln. ' + (za ? mx(a.g, za, N) : a.g) + ' = ' + mx(a.g - 1, za + N, N));
+      ga = a.g - 1; za += N; bruchA = fr(za, N);
+    }
+    G = ga - b.g; D = za - zb;
+    weg.push(vor + 'Ganze: ' + (b.g ? ga + NB + M + ' ' + b.g + NB + '= ' + G : ga) + '. Brüche: ' + bruchA + ' ' + M + ' ' + bruchB + ' = ' + (D ? fr(D, N) : '0'));
+  }
+  var k = kanon(G * N + D, N);
+  weg.push('Zusammen: <b>' + zeigK(k) + '</b>');
+  return { weg: weg, S: G * N + D, N: N };
+}
+
+/* Aufgabe zusammenbauen */
+function aufgabe(ops, sg, o){
+  o = o || {};
+  var einzeln = o.einzeln, res = einzeln ? wegEinzeln(ops[0], ops[1], sg[0] > 0) : wegGleichnamig(ops, sg);
+  var k = kanon(res.S, res.N), frage = [];
+  ops.forEach(function(op, i){ if (i) frage.push(sg[i - 1] > 0 ? '+' : M); frage.push(op.z ? H(zeig(op)) : op.g); });
+  frage.push('=', '?');
+  var soll = res.S / res.N, a = ops[0], b = ops[1];
+  return {
+    satz: o.satz, frage: o.satz ? ['?'].concat(o.einheit ? [wort(o.einheit)] : []) : frage,
+    antwort: k, gemischt: true, art: o.art, weg: res.weg, regel: einzeln || o.satz ? REGEL_G : REGEL,
+    tipp: o.tipp || (einzeln ? 'Ganze und Brüche einzeln rechnen.' : ops.every(function(x){ return x.n === ops[0].n; }) ? 'Der Nenner bleibt. Rechnen Sie nur mit den Zählern.' : 'Zuerst gleichnamig machen: Welcher Nenner passt für alle?'),
+    diagnose: function(w){
+      var v = w.wert, eq = function(x){ return Math.abs(v - x) < 1e-9; };
+      if (ops.length === 2 && !a.g && !b.g){
+        var s = sg[0];
+        if (a.n !== b.n && eq((a.z + s * b.z) / (a.n + s * b.n))) return 'Nie die Nenner ' + (s > 0 ? 'addieren' : 'subtrahieren') + '! Zuerst gleichnamig machen, dann nur die Zähler rechnen.';
+        if (a.n === b.n && s > 0 && eq((a.z + b.z) / (2 * a.n))) return 'Der Nenner bleibt: Es sind immer noch ' + (MB.nennerWort(a.n, 2) || 'gleich grosse Teile') + '. Nur die Zähler rechnen.';
+        if (a.n !== b.n && (eq((a.z + s * b.z) / a.n) || eq((a.z + s * b.z) / b.n))) return 'Zuerst gleichnamig machen: Die Teile müssen gleich gross sein.';
+      }
+      if (ops.length === 2 && eq(wert(a) - sg[0] * wert(b)) && !eq(soll)) return 'Achten Sie auf das Rechenzeichen: ' + (sg[0] > 0 ? 'plus' : 'minus') + '.';
+      if (einzeln && sg[0] < 0 && a.z / a.n < b.z / b.n && eq(a.g - b.g + b.z / b.n - a.z / a.n)) return 'Kleinere minus grössere geht nicht: zuerst ein Ganzes wechseln.';
+      if (einzeln && Math.abs(v - (soll - Math.floor(soll))) < 1e-9 && Math.floor(soll) > 0) return 'Die Ganzen nicht vergessen.';
+      return '';
+    }
+  };
+}
+
+/* ---------------- Gleicher Nenner ---------------- */
+function gleich(stufe){
+  var n, z1, z2, s, S;
+  for (;;){
+    n = stufe === 3 ? r(3, 12) : r(3, 10); z1 = r(1, n - 1); z2 = r(1, n - 1);
+    s = stufe === 3 ? 1 : wahl([1, -1]); S = z1 + s * z2;
+    if (S <= 0) continue;
+    if (stufe === 1 && S < n && ggt(S, n) === 1) break;
+    if (stufe === 2 && S <= n && ggt(S, n) > 1 && (S < n || Math.random() < .2)) break;
+    if (stufe === 3 && S > n) break;
+  }
+  return aufgabe([Z(0, z1, n), Z(0, z2, n)], [s], { art: 'Gleicher Nenner' });
+}
+
+/* ---------------- Verschiedene Nenner ---------------- */
+function verschieden(stufe){
+  var a, b, c, s, s2, v;
+  for (;;){
+    if (stufe === 1){
+      a = grund([2, 3, 4, 5, 6]); var k = wahl([2, 3, 4]); if (a.n * k > 12) continue;
+      b = grund([a.n * k]); if (Math.random() < .5){ var t = a; a = b; b = t; }
+      s = wahl([1, -1]); v = wert(a) + s * wert(b);
+      if (v > 1e-9 && v < 1) return aufgabe([a, b], [s], { art: 'Verschiedene Nenner' });
+    } else if (stufe === 2){
+      a = grund([2, 3, 4, 5, 6, 8, 9, 10, 12]); b = grund([2, 3, 4, 5, 6, 8, 9, 10, 12]);
+      if (a.n % b.n === 0 || b.n % a.n === 0 || kgv(a.n, b.n) > 24) continue;
+      s = wahl([1, 1, -1]); v = wert(a) + s * wert(b);
+      if (v > 1e-9) return aufgabe([a, b], [s], { art: 'Verschiedene Nenner' });
+    } else {
+      a = grund([2, 3, 4, 6, 8, 12]); b = grund([2, 3, 4, 6, 8, 12]); c = grund([2, 3, 4, 6, 8, 12]);
+      if (kgv(kgv(a.n, b.n), c.n) > 24 || (a.n === b.n && b.n === c.n)) continue;
+      s = wahl([1, -1]); s2 = wahl([1, -1]); v = wert(a) + s * wert(b) + s2 * wert(c);
+      if (v > 1e-9 && a.z * 1000 / a.n + s * b.z * 1000 / b.n > 0) return aufgabe([a, b, c], [s, s2], { art: 'Drei Brüche' });
+    }
+  }
+}
+
+/* ---------------- Gemischte Zahlen ---------------- */
+var FAM = [[2, 4], [2, 4, 8], [3, 6], [2, 3, 6], [2, 5, 10], [4, 8]];
+function gemischt(stufe){
+  var a, b, fam, s, fa, fb;
+  for (;;){
+    fam = wahl(FAM); a = grund(fam); b = grund(fam); fa = a.z / a.n; fb = b.z / b.n;
+    if (stufe === 1){
+      a.g = r(1, 5); b.g = r(1, 4); s = wahl([1, -1]);
+      if (s > 0 && fa + fb < 1) break;
+      if (s < 0 && a.g > b.g && fa >= fb) break;
+    } else if (stufe === 2){
+      a.g = r(1, 6); b.g = Math.random() < .4 ? 0 : r(1, 4); s = 1;
+      if (fa + fb > 1 || (fa + fb === 1 && Math.random() < .3)) break;
+    } else {
+      s = -1;
+      if (Math.random() < .35){ a = Z(r(2, 6), 0, 1); b.g = Math.random() < .5 ? 0 : r(1, a.g - 1); break; }
+      a.g = r(2, 6); b.g = r(0, a.g - 1);
+      if (fa < fb) break;
+    }
+  }
+  return aufgabe([a, b], [s], { art: 'Gemischte Zahlen', einzeln: true,
+    tipp: s < 0 && a.z / a.n < b.z / b.n ? 'Zu wenig Teile? Wechseln Sie ein Ganzes in ' + (MB.nennerWort(kgv(a.n, b.n), 2) || 'Teile') + '.' : 'Ganze und Brüche einzeln rechnen.' });
+}
+
+/* ---------------- Im Beruf ---------------- */
+function bt(o){ return zeig(o); }
+var BERUF = {
+  1: [
+    function(){ var n = wahl([4, 6, 8, 10]), a = r(1, n - 2), b = r(1, n - 1 - a); return { ops: [Z(0, a, n), Z(0, b, n)], sg: [1], s: 'Am Morgen braucht die Malerin ' + fr(a, n) + ' der Farbe im Kübel, am Nachmittag ' + fr(b, n) + '.', q: 'Welcher Bruchteil ist verbraucht?' }; },
+    function(){ var n = wahl([4, 8, 10]), a = r(1, n - 1), b = r(1, n - 1); return { ops: [Z(0, a, n), Z(0, b, n)], sg: [1], s: 'Für den Teig braucht es ' + fr(a, n) + ' kg Mehl und ' + fr(b, n) + ' kg Zucker.', q: 'Wie viele Kilogramm sind das zusammen?', e: 'kg' }; },
+    function(){ var n = wahl([4, 8, 10]), a = r(2, n - 1), b = r(1, a - 1); return { ops: [Z(0, a, n), Z(0, b, n)], sg: [-1], s: 'Im Krug sind ' + fr(a, n) + ' l Saft. Sie giessen ' + fr(b, n) + ' l aus.', q: 'Wie viel bleibt im Krug?', e: 'l' }; }
+  ],
+  2: [
+    function(){ var A = grund([2, 4]); A.g = r(8, 14); var B = grund([2, 4]); B.g = r(8, 14); return { ops: [A, B], sg: [1], einzeln: true, s: 'Zwei Kisten Äpfel: Die eine wiegt ' + bt(A) + ' kg, die andere ' + bt(B) + ' kg.', q: 'Wie schwer sind beide zusammen?', e: 'kg' }; },
+    function(){ var A = grund([2, 4]); A.g = r(3, 8); var B = grund([2, 4]); B.g = r(1, A.g - 1); if (B.z / B.n >= A.z / A.n) return null; return { ops: [A, B], sg: [-1], einzeln: true, s: 'Auf der Rolle sind noch ' + bt(A) + ' m Band. Eine Kundin kauft ' + bt(B) + ' m.', q: 'Wie viele Meter bleiben auf der Rolle?', e: 'm' }; },
+    function(){ var A = grund([2, 4]); A.g = r(6, 8); var B = grund([2, 4]); B.g = r(4, 8); return { ops: [A, B], sg: [1], einzeln: true, s: 'Am Montag arbeiten Sie ' + bt(A) + ' h, am Dienstag ' + bt(B) + ' h.', q: 'Wie viele Stunden sind das zusammen?', e: 'h' }; },
+    function(){ var n1 = wahl([4, 8]), n2 = wahl([2, 4]), a = grund([n1]), b = grund([n2]); if (a.z / a.n + b.z / b.n >= 1) return null; return { ops: [a, b], sg: [1], s: 'Am Morgen braucht die Malerin ' + fr(a.z, a.n) + ' der Farbe im Kübel, am Nachmittag ' + fr(b.z, b.n) + '.', q: 'Welcher Bruchteil ist verbraucht?' }; }
+  ],
+  3: [
+    function(){ var a = grund([4, 8]), b = grund([2, 4, 8]); return { ops: [Z(1, 0, 1), a, b], sg: [-1, -1], s: 'Ein Kübel Farbe ist voll. Am Morgen braucht die Malerin ' + fr(a.z, a.n) + ' davon, am Nachmittag ' + fr(b.z, b.n) + '.', q: 'Welcher Bruchteil bleibt im Kübel?' }; },
+    function(){ var a = grund([3, 6]), b = grund([2, 3, 6]); return { ops: [Z(1, 0, 1), a, b], sg: [-1, -1], s: 'Ein Sack Erde ist voll. Für das Beet nehmen Sie ' + fr(a.z, a.n) + ' davon, für die Töpfe ' + fr(b.z, b.n) + '.', q: 'Welcher Bruchteil bleibt im Sack?' }; },
+    function(){ var X = r(3, 5), A = grund([2, 4]), B = grund([2, 4]); A.g = Math.random() < .5 ? 1 : 0; return { ops: [Z(X, 0, 1), A, B], sg: [-1, -1], s: 'Im Kanister sind ' + X + ' l Reinigungsmittel. Sie füllen ' + bt(A) + ' l und ' + bt(B) + ' l ab.', q: 'Wie viel bleibt im Kanister?', e: 'l' }; }
+  ]
+};
+function beruf(stufe){
+  var v, wv;
+  do {
+    v = wahl(BERUF[stufe])();
+    if (!v) continue;
+    wv = v.ops.reduce(function(acc, o, i){ return acc + (i ? v.sg[i - 1] : 1) * wert(o); }, 0);
+  } while (!v || wv <= 1e-9);
+  return aufgabe(v.ops, v.sg, { art: 'Im Beruf', einzeln: v.einzeln, satz: v.s + ' <b>' + v.q + '</b>', einheit: v.e });
+}
+
+MB.Trainer({
+  schluessel: 'd2-plusminus',
+  kopf: '<span>Dossier 2 · Brüche</span><span>Üben · S. 14–15</span>',
+  titel: 'Trainer plus und minus',
+  lead: 'Immer 10 Aufgaben, jede mit Lösungsweg.',
+  bereiche: [
+    { id: 'gleich', name: 'Gleicher Nenner', info: fr(3, 8) + ' + ' + fr(4, 8), gen: gleich },
+    { id: 'verschieden', name: 'Verschiedene Nenner', info: fr(1, 2) + ' + ' + fr(1, 4), gen: verschieden },
+    { id: 'gemischt', name: 'Gemischte Zahlen', info: mx(1, 1, 2) + ' + ' + mx(2, 1, 4), gen: gemischt },
+    { id: 'beruf', name: 'Im Beruf', info: 'kg, m, Farbe', gen: beruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

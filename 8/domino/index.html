@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Geo-Domino · Mini-Spiel · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 8 «Geometrie», Seite 13: Geometrische Figuren, Werte und Formeln lückenlos als Domino-Kette anlegen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap wz" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8, app = document.getElementById('app');
+
+/* Jedes Paar (key) hat einen eindeutigen Wert links und einen passenden Impuls rechts — keine Doppeldeutigkeiten */
+var PAARE = {
+  1: [
+    { key: 'u_q4', r: '<span>Quadrat a = 4 m</span><small>Umfang u?</small>', l: '16 m', hint: 'Quadrat u = 4 · a = 4 · 4 = 16 m' },
+    { key: 'a_r53', r: '<span>Rechteck 5 × 3 m</span><small>Fläche A?</small>', l: '15 m²', hint: 'Rechteck A = 5 · 3 = 15 m²' },
+    { key: 'w_90', r: '<span>Rechter Winkel</span><small>Grad?</small>', l: '90°', hint: 'Ein rechter Winkel (Blattecke) misst genau 90°' },
+    { key: 'a_d64', r: '<span>Dreieck g=6, h=4</span><small>Fläche A?</small>', l: '12 m²', hint: 'Dreieck A = 6 · 4 : 2 = 12 m²' },
+    { key: 'spitz', r: '<span>Winkel 40°</span><small>Art?</small>', l: 'spitz', hint: 'Kleiner als 90° → spitzer Winkel' },
+    { key: 'py345', r: '<span>Dreieck 3 m, 4 m</span><small>Hypotenuse c?</small>', l: '5 m', hint: 'Pythagoras 3² + 4² = 25 → √25 = 5 m' },
+    { key: 'q_a3', r: '<span>Quadrat a = 3 m</span><small>Fläche A?</small>', l: '9 m²', hint: 'Quadrat A = 3 · 3 = 9 m²' }
+  ],
+  2: [
+    { key: 'd_r2', r: '<span>Radius r = 7 cm</span><small>Durchmesser d?</small>', l: '14 cm', hint: 'd = 2 · r = 2 · 7 = 14 cm' },
+    { key: 'k_u10', r: '<span>Kreis d = 10 cm</span><small>Umfang u?</small>', l: '31,4 cm', hint: 'u = 3,14 · 10 = 31,4 cm' },
+    { key: 'w_sum', r: '<span>Dreieck 50°, 60°</span><small>3. Winkel?</small>', l: '70°', hint: '180° − 50° − 60° = 70°' },
+    { key: 'q_v', r: '<span>Quader 4×3×2 dm</span><small>Volumen?</small>', l: '24 l', hint: 'V = 4 · 3 · 2 = 24 dm³ = 24 Liter' },
+    { key: 'l_fl', r: '<span>L-Form 6×5 − 3×2</span><small>Fläche?</small>', l: '24 m²', hint: '30 − 6 = 24 m²' },
+    { key: 'py68', r: '<span>Dreieck 6 m, 8 m</span><small>Hypotenuse c?</small>', l: '10 m', hint: '6² + 8² = 36 + 64 = 100 → √100 = 10 m' },
+    { key: 'w_180', r: '<span>Gestreckter Winkel</span><small>Grad?</small>', l: '180°', hint: 'Gerade Linie = 180°' },
+    { key: 'q_a5', r: '<span>Quadrat A = 25 m²</span><small>Seite a?</small>', l: '5 m', hint: '5 · 5 = 25 → a = 5 m' }
+  ],
+  3: [
+    { key: 'k_a10', r: '<span>Kreis r = 10 cm</span><small>Fläche A?</small>', l: '314 cm²', hint: 'A = 3,14 · 10 · 10 = 314 cm²' },
+    { key: 'py512', r: '<span>Dreieck 5, 12 m</span><small>Hypotenuse c?</small>', l: '13 m', hint: '5² + 12² = 25 + 144 = 169 → √169 = 13 m' },
+    { key: 'py_k', r: '<span>c = 10, a = 6 m</span><small>Kathete b?</small>', l: '8 m', hint: '10² − 6² = 100 − 36 = 64 → √64 = 8 m' },
+    { key: 'zyl_g', r: '<span>Zylinder r=2, h=5 dm</span><small>Volumen?</small>', l: '62,8 l', hint: '3,14 · 2 · 2 · 5 = 62,8 dm³ = 62,8 l' },
+    { key: 'w_aug', r: '<span>Spielwürfel: 2</span><small>Gegenseite?</small>', l: '5 Augen', hint: 'Gegenseiten ergeben zusammen 7 (7 − 2 = 5)' },
+    { key: 'q_ob', r: '<span>Würfel a = 2 dm</span><small>Oberfläche O?</small>', l: '24 dm²', hint: '6 Flächen à 2·2 = 6 · 4 = 24 dm²' },
+    { key: 'a_u42', r: '<span>Rechteck u = 18, b = 3</span><small>Länge a?</small>', l: '6 m', hint: '18 − 6 = 12 → 12 : 2 = 6 m' },
+    { key: 'd_u', r: '<span>Dreieck 5, 6, 7 cm</span><small>Umfang u?</small>', l: '18 cm', hint: '5 + 6 + 7 = 18 cm' },
+    { key: 'k_r1', r: '<span>Kreis d = 20 m</span><small>Umfang u?</small>', l: '62,8 m', hint: '3,14 · 20 = 62,8 m' },
+    { key: 'w_st', r: '<span>Winkel 135°</span><small>Art?</small>', l: 'stumpf', hint: 'Zwischen 90° und 180° → stumpf' }
+  ]
+};
+
+var S = { stufe: 1, chain: [], hand: [], placed: 1, fehler: 0, start: 0 };
+var saved = MB.lies('d8-domino:stufe'); if (saved && PAARE[saved]) S.stufe = saved;
+
+function buildGame(){
+  var pool = D.shuffle(PAARE[S.stufe]).slice(0, S.stufe === 1 ? 6 : S.stufe === 2 ? 8 : 10);
+  // Kette: tile[i] hat rechts einen Impuls r, der zu tile[i+1].l passt!
+  var tiles = [];
+  for (var i = 0; i < pool.length; i++){
+    var cur = pool[i];
+    var nxt = pool[(i + 1) % pool.length];
+    tiles.push({
+      id: i,
+      leftTxt: i === 0 ? 'START' : cur.l,
+      leftKey: i === 0 ? '_start' : cur.key,
+      rightHtml: i === pool.length - 1 ? 'ZIEL<br><small>Geschafft</small>' : nxt.r,
+      rightKey: i === pool.length - 1 ? '_ende' : nxt.key,
+      rightHint: i === pool.length - 1 ? '' : nxt.hint
+    });
+  }
+  S.chain = tiles;
+  S.placed = 1;
+  S.hand = D.shuffle(tiles.slice(1));
+  S.fehler = 0;
+  S.start = Date.now();
+}
+
+function startView(){
+  var r = MB.lies('d8-domino:rekord:' + S.stufe);
+  app.innerHTML =
+    '<div class="run"><span>Dossier 8 · Mini-Spiel · S. 13</span><span>Geo-Domino</span></div>' +
+    '<h1>Geo-Domino</h1>' +
+    '<p class="lead">Legen Sie immer den passenden Stein an die offene Aufgabe rechts an.</p>' +
+    '<h2>Stufe</h2>' +
+    '<div class="seg" role="group" aria-label="Stufe">' +
+    [1, 2, 3].map(function(n){
+      return '<button type="button" data-st="' + n + '" aria-pressed="' + (n === S.stufe) + '"><span class="stern">' + MB.STERNE[n] + '</span></button>';
+    }).join('') +
+    '</div>' +
+    '<p class="hinweis">' + (r ? 'Rekord hier: ' + r.f + ' Fehler (' + Math.round(r.t / 1000) + ' s).' : 'Noch kein Rekord in dieser Stufe.') + '</p>' +
+    '<button type="button" class="btn prim voll" id="go" style="margin-top:20px">Spiel starten (' + (S.stufe === 1 ? 6 : S.stufe === 2 ? 8 : 10) + ' Steine)</button>' +
+    '<p class="fuss">Mathematik für die Berufsschule · FuturX. Punktzahl kann im Heft auf S. 13 notiert werden.</p>';
+  app.querySelectorAll('[data-st]').forEach(function(b){
+    b.addEventListener('click', function(){ S.stufe = Number(b.dataset.st); startView(); });
+  });
+  app.querySelector('#go').addEventListener('click', function(){
+    MB.schreib('d8-domino:stufe', S.stufe);
+    buildGame();
+    renderBoard('Wählen Sie unten den Stein, der zum orangenen Feld passt.');
+  });
+}
+
+function renderBoard(msg, cls){
+  var gesamt = S.chain.length;
+  var openTile = S.chain[S.placed - 1];
+  var sichtbar = S.chain.slice(Math.max(0, S.placed - 3), S.placed);
+  app.innerHTML =
+    '<div class="skopf"><button type="button" class="x" id="bx" aria-label="Beenden">' + MB.ICON.x + '</button>' +
+    '<div class="paare">Gelegt: <b>' + S.placed + '</b> / ' + gesamt + '</div><div class="zuege">Fehler: <b>' + S.fehler + '</b></div></div>' +
+    '<div class="dom-board" aria-label="Domino-Kette">' +
+    (S.placed > 3 ? '<span style="font:800 16px var(--ti);color:var(--k60)">…</span>' : '') +
+    sichtbar.map(function(t, idx){
+      var isLast = (idx === sichtbar.length - 1);
+      return '<div class="dom-placed"><span class="dl">' + t.leftTxt + '</span><span class="dr' + (isLast ? ' open' : '') + '">' + t.rightHtml + '</span></div>';
+    }).join('') +
+    '</div>' +
+    '<div class="meldung ' + (cls || '') + '" id="dmsg" aria-live="polite" style="font-size:16px">' + msg + '</div>' +
+    '<div class="dom-hand" id="hand">' +
+    S.hand.map(function(t, i){
+      return '<button type="button" class="dom-tile" data-i="' + i + '"><span class="dl">' + t.leftTxt + '</span><span class="dr">' + t.rightHtml + '</span></button>';
+    }).join('') +
+    '</div>';
+  app.querySelector('#bx').addEventListener('click', startView);
+  app.querySelectorAll('.dom-tile').forEach(function(btn){
+    btn.addEventListener('click', function(){ pickTile(Number(btn.dataset.i), btn, openTile); });
+  });
+}
+
+function pickTile(hIdx, btn, openTile){
+  var chosen = S.hand[hIdx];
+  if (chosen.leftKey === openTile.rightKey){
+    S.hand.splice(hIdx, 1);
+    S.placed++;
+    if (S.placed === S.chain.length){
+      setTimeout(endView, 250);
+    } else {
+      renderBoard('Stimmt! ' + chosen.leftTxt + ' passt.', 'gut');
+    }
+  } else {
+    S.fehler++;
+    btn.classList.add('falsch');
+    var m = document.getElementById('dmsg');
+    m.className = 'meldung nein';
+    m.textContent = 'Passt nicht: ' + openTile.rightHint;
+    var fEl = app.querySelector('.zuege b');
+    if (fEl) fEl.textContent = String(S.fehler);
+  }
+}
+
+function endView(){
+  var dauer = Date.now() - S.start;
+  var alt = MB.lies('d8-domino:rekord:' + S.stufe);
+  var neu = !alt || S.fehler < alt.f || (S.fehler === alt.f && dauer < alt.t);
+  if (neu) MB.schreib('d8-domino:rekord:' + S.stufe, { f: S.fehler, t: dauer });
+  app.innerHTML =
+    '<div class="run"><span>Dossier 8 · Mini-Spiel · S. 13</span><span>Geo-Domino</span></div>' +
+    '<div class="ende">' +
+    ' <div class="art">Stufe ' + MB.STERNE[S.stufe] + '</div>' +
+    ' <div class="gross">' + S.fehler + '<small> Fehler</small></div>' +
+    ' <p><b>Kette geschlossen!</b> (' + S.chain.length + ' Steine in ' + Math.round(dauer / 1000) + ' s)</p>' +
+    ' <p class="hinweis">Notieren Sie Ihr Ergebnis auf S. 13 im Heft.</p>' +
+    (neu ? '<span class="rekord">Neuer Rekord</span>' : '') +
+    '</div>' +
+    '<div class="zeile" style="margin-top:18px;flex-direction:column">' +
+    ' <button type="button" class="btn prim" id="b-ag">Nochmals spielen</button>' +
+    (S.stufe < 3 ? ' <button type="button" class="btn" id="b-up">Schwieriger: ' + MB.STERNE[S.stufe + 1] + '</button>' : '') +
+    ' <button type="button" class="btn" id="b-st">Andere Stufe</button>' +
+    '</div>' +
+    '<a class="weiter" href="../kreis/abrollen/"><span><b>Weiter im Heft</b><span>S. 14: Kreis abrollen</span></span><span aria-hidden="true">›</span></a>';
+  app.querySelector('#b-ag').addEventListener('click', function(){ buildGame(); renderBoard('Kette neu gestartet!'); });
+  var up = app.querySelector('#b-up'); if (up) up.addEventListener('click', function(){ S.stufe++; buildGame(); renderBoard('Schwierigere Runde!'); });
+  app.querySelector('#b-st').addEventListener('click', startView);
+}
+
+window.DOMINO = { S: S };
+startView();
+})();
+</script>
+</body>
+</html>

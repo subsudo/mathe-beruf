@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer L-Formen &amp; Aussparungen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Geometrie», Seite 6–7: fehlende Masse bestimmen, L-Formen zerlegen/ergänzen, Aussparungen abziehen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d8, fmt = D.fmt, wort = D.wort;
+
+function randL(stufe){
+  var W = stufe === 1 ? r(5, 8) : r(7, 12);
+  var H = stufe === 1 ? r(4, 6) : r(6, 10);
+  var cutW = r(2, W - 2), cutH = r(2, H - 2);
+  return { W: W, H: H, cutW: cutW, cutH: cutH, topW: W - cutW, rightH: H - cutH };
+}
+
+function genMasse(stufe){
+  var L = randL(stufe), suchV = Math.random() < 0.5;
+  var ans = suchV ? L.cutH : L.cutW;
+  return {
+    satz: '<div class="fig-box">' + D.lFormSvg(L.W, L.H, L.cutW, L.cutH, { mode: 'masse', grid: stufe === 1 }) + '</div>Wie lang ist die ' + (suchV ? 'senkrechte' : 'waagrechte') + ' Kante?',
+    frage: ['Kante =', '?', wort('m')],
+    antwort: ans, art: 'Fehlende Seite',
+    weg: [
+      suchV ? 'Senkrecht vergleichen: Gesamt ' + L.H + ' m, rechts ' + L.rightH + ' m' : 'Waagrecht vergleichen: Gesamt ' + L.W + ' m, oben ' + L.topW + ' m',
+      (suchV ? L.H + ' − ' + L.rightH : L.W + ' − ' + L.topW) + ' = <b>' + ans + ' m</b>'
+    ],
+    bild: function(){ return D.lFormSvg(L.W, L.H, L.cutW, L.cutH, { mode: 'masse', reveal: true }); },
+    tipp: 'Gegenüberliegende Kanten müssen gleich lang sein: Gesamt minus bekannt.'
+  };
+}
+
+function genLForm(stufe){
+  var L = randL(stufe);
+  var gross = L.W * L.H, ecke = L.cutW * L.cutH, ans = gross - ecke;
+  var a1 = L.topW * L.cutH, a2 = L.W * L.rightH;
+  return {
+    satz: '<div class="fig-box">' + D.lFormSvg(L.W, L.H, L.cutW, L.cutH, { mode: 'aufg', grid: stufe === 1 }) + '</div>Fläche der ganzen L-Form berechnen.',
+    frage: ['A =', '?', wort('m²')],
+    antwort: ans, art: 'L-Form Fläche',
+    weg: [
+      'Weg 1 (Zerlegen): ' + L.topW + '·' + L.cutH + ' + ' + L.W + '·' + L.rightH + ' = ' + a1 + ' + ' + a2 + ' = ' + ans + ' m²',
+      'Weg 2 (Ergänzen): ' + L.W + '·' + L.H + ' − ' + L.cutW + '·' + L.cutH + ' = ' + gross + ' − ' + ecke + ' = <b>' + ans + ' m²</b>'
+    ],
+    bild: function(){ return D.lFormSvg(L.W, L.H, L.cutW, L.cutH, { mode: 'zerlegen_h' }); },
+    regel: 'Zerlegen (A₁ + A₂) und Ergänzen (Gross − Ecke) ergeben immer dasselbe.',
+    tipp: 'Grosses Rechteck (' + L.W + ' · ' + L.H + ') minus fehlende Ecke (' + L.cutW + ' · ' + L.cutH + ').',
+    diagnose: function(v){
+      if (v === gross) return 'Das ist das ganze umschliessende Rechteck. Die fehlende Ecke noch abziehen!';
+      return '';
+    }
+  };
+}
+
+function genAussparung(stufe){
+  var W = stufe === 1 ? r(5, 8) : r(6, 12);
+  var H = stufe === 1 ? r(4, 6) : r(5, 8);
+  var w2 = r(1, W - 2), h2 = r(1, H - 2);
+  var gross = W * H, loch = w2 * h2, ans = gross - loch;
+  return {
+    satz: '<div class="fig-box">' + D.aussparungSvg(W, H, w2, h2) + '</div>Rechteck (' + W + ' m × ' + H + ' m) mit Loch (' + w2 + ' m × ' + h2 + ' m). Restfläche?',
+    frage: ['A =', '?', wort('m²')],
+    antwort: ans, art: 'Aussparung',
+    weg: [
+      'Ganze Fläche: ' + W + ' · ' + H + ' = ' + gross + ' m²',
+      'Loch abziehen: ' + gross + ' − (' + w2 + ' · ' + h2 + ') = ' + gross + ' − ' + loch + ' = <b>' + ans + ' m²</b>'
+    ],
+    tipp: 'Aussparung bedeutet: ganze Fläche minus Loch.',
+    diagnose: function(v){
+      if (v === gross + loch) return 'Ein Loch wird abgezogen (minus), nicht dazugezählt!';
+      return '';
+    }
+  };
+}
+
+function genBeruf(stufe){
+  if (Math.random() < 0.5){
+    var W = stufe === 1 ? 6 : r(6, 10), H = stufe === 1 ? 3 : r(3, 5);
+    var fw = 2, fh = 1, gross = W * H, ans = gross - fw * fh;
+    return {
+      satz: '<b>Malerei:</b> Eine Wand ist ' + W + ' m breit und ' + H + ' m hoch. Darin ist ein Fenster (' + fw + ' m × ' + fh + ' m). Wie viele m² werden gestrichen?',
+      frage: ['Wand:', '?', wort('m²')],
+      antwort: ans, art: 'Im Beruf',
+      weg: ['Wand ohne Fenster: ' + W + ' · ' + H + ' = ' + gross + ' m²', 'Fenster weg: ' + gross + ' − ' + (fw * fh) + ' = <b>' + ans + ' m²</b>'],
+      bild: function(){ return D.aussparungSvg(W, H, fw, fh); },
+      tipp: 'Fenster wird nicht gestrichen → abziehen!'
+    };
+  }
+  var L = randL(stufe), total = L.W * L.H - L.cutW * L.cutH;
+  return {
+    satz: '<b>Plattenleger:</b> Ein L-förmiger Korridor ist insgesamt ' + L.W + ' m × ' + L.H + ' m gross, die Ecke (' + L.cutW + ' m × ' + L.cutH + ' m) fällt weg. Fläche?',
+    frage: ['Boden:', '?', wort('m²')],
+    antwort: total, art: 'Im Beruf',
+    weg: ['Gross minus Ecke: ' + (L.W * L.H) + ' − ' + (L.cutW * L.cutH) + ' = <b>' + total + ' m²</b>'],
+    bild: function(){ return D.lFormSvg(L.W, L.H, L.cutW, L.cutH, { mode: 'ergaenzen' }); },
+    tipp: 'Grosses Rechteck minus fehlende Ecke rechnen.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd8-lformen',
+  titel: 'Trainer L-Formen & Aussparungen',
+  kopf: '<span>Dossier 8 · Weiter üben · S. 6–7</span><span>Zusammengesetzte Flächen</span>',
+  lead: 'Fehlende Masse finden, zerlegen und Aussparungen abziehen.',
+  bereiche: [
+    { id: 'm', name: 'Fehlende Seite', info: 'Masse ? berechnen', gen: genMasse },
+    { id: 'l', name: 'L-Form Fläche', info: 'zerlegen oder ergänzen', gen: genLForm },
+    { id: 'a', name: 'Aussparung', info: 'Wand mit Fenster/Tür', gen: genAussparung },
+    { id: 'beruf', name: 'Im Beruf', info: 'Malerei & Bodenbelag', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

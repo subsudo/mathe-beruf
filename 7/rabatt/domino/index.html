@@ -1,0 +1,274 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Prozent-Domino · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 7 «Prozentrechnen», Seite 11: Prozent-, Rabatt-, Zuschlags- und MWST-Steine zur geschlossenen Kette legen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d7.css">
+<style>
+.anzahl{margin-top:6px}
+.anzahl button{min-height:44px;font-size:15px;padding:4px 6px}
+.status{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:8px 0 6px;padding:7px 10px;background:var(--t);border-radius:var(--r);font:600 14px/1.2 var(--ti);font-variant-numeric:tabular-nums;color:var(--k80)}
+.status b{color:var(--a-dunkel);font-weight:800}
+.dom-box{padding:8px 10px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;margin-bottom:6px}
+.dom-kopf{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;font-size:13px;color:var(--k60)}
+.start-pill{display:inline-flex;align-items:center;gap:4px;padding:2px 8px;border-radius:99px;background:var(--t);color:var(--a-dunkel);font:700 12.5px var(--ti);font-variant-numeric:tabular-nums}
+.kette{display:flex;flex-wrap:wrap;gap:4px;margin-bottom:8px}
+.kette-chip{padding:2px 7px;border-radius:6px;background:var(--t);border:1px solid var(--k20);font:700 12px/1.2 var(--ti);font-variant-numeric:tabular-nums;color:var(--k80)}
+.kette-chip.neu{background:var(--gut-hell);border-color:var(--gut);color:var(--gut)}
+.akt-stein{display:grid;grid-template-columns:auto 1fr;align-items:stretch;border:2px solid var(--a);border-radius:var(--r);overflow:hidden;background:#fff}
+.akt-links{padding:10px 11px;background:var(--t);color:var(--a-dunkel);font:800 16px/1.2 var(--ti);font-variant-numeric:tabular-nums;display:flex;flex-direction:column;justify-content:center;border-right:2px solid var(--a)}
+.akt-links small{font:600 11px/1 var(--tx);color:var(--k60);margin-bottom:2px}
+.akt-rechts{padding:10px 11px;display:flex;flex-direction:column;justify-content:center}
+.akt-rechts small{font:600 11.5px/1 var(--tx);color:var(--k60);margin-bottom:2px}
+.akt-rechts strong{font:800 16.5px/1.22 var(--ti);color:var(--k)}
+.dom-feedback{min-height:20px;margin:4px 0 2px}
+.dom-feedback.meldung{text-align:center;min-height:22px;margin:4px 0 2px}
+.dom-feedback.erkl{margin:2px 0 6px}
+.vorrat-titel{font:700 13.5px/1.2 var(--ti);color:var(--k60);margin:4px 0 5px}
+.vorrat{display:grid;gap:7px;margin-bottom:8px}
+.dom-stein{display:grid;grid-template-columns:112px 1fr;align-items:stretch;width:100%;min-height:52px;padding:0;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;text-align:left;cursor:pointer;overflow:hidden;transition:border-color .14s ease,transform .1s ease,background .14s ease}
+.dom-stein:hover{border-color:var(--a)}
+.dom-stein:active{transform:scale(.99)}
+.dom-stein.falsch{border:2px solid var(--falsch);background:var(--falsch-hell);animation:wackel .25s ease}
+.dom-l{padding:8px 8px;background:var(--t);border-right:1.5px solid var(--k20);color:var(--a-dunkel);font:800 15px/1.2 var(--ti);font-variant-numeric:tabular-nums;display:flex;align-items:center;justify-content:center;text-align:center}
+.dom-r{padding:8px 10px;color:var(--k);font:600 14.5px/1.25 var(--tx);display:flex;align-items:center}
+@keyframes wackel{0%,100%{transform:translateX(0)}30%{transform:translateX(-4px)}70%{transform:translateX(4px)}}
+.sieg{margin:8px 0;padding:12px;border:1.5px solid var(--gut);border-radius:var(--r);background:var(--gut-hell);color:var(--gut);font:600 15px/1.38 var(--tx);text-align:center}
+.sieg b{font-family:var(--ti);font-weight:800;font-size:16px}
+.dom-leiste .zeile{gap:8px}
+.dom-leiste .btn{min-height:48px}
+@media (max-height:700px){
+ .status{margin:6px 0 5px;padding:6px 9px}
+ .dom-box{padding:7px 9px}
+ .akt-links{padding:8px 9px;font-size:15px}
+ .akt-rechts{padding:8px 10px}
+ .akt-rechts strong{font-size:15.5px}
+ .vorrat{gap:6px}
+ .dom-stein{min-height:50px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Prozent-Domino</span><span>Mini-Spiel · S. 11</span></div>
+
+ <div class="seg anzahl" role="group" aria-label="Anzahl Steine" id="anzahl">
+  <button type="button" data-n="8" aria-pressed="true">8 Steine</button>
+  <button type="button" data-n="10" aria-pressed="false">10 Steine</button>
+ </div>
+
+ <div class="status" aria-live="polite">
+  <span>Gelegt: <b id="gelegt">1 / 8</b></span>
+  <span>Fehler: <b id="fehler">0</b></span>
+ </div>
+
+ <section class="dom-box" id="aktuell" aria-label="Aktuelle Domino-Kette">
+  <div class="dom-kopf">
+   <span class="start-pill">Startwert: <b id="startwert"></b></span>
+   <span>Ring schliessen</span>
+  </div>
+  <div class="kette" id="kette"></div>
+  <div class="akt-stein">
+   <div class="akt-links"><small>Letzter Wert</small><span id="akt-links"></span></div>
+   <div class="akt-rechts"><small>Nächste Rechnung</small><strong id="akt-rechts"></strong></div>
+  </div>
+ </section>
+
+ <p class="meldung dom-feedback" id="meldung" aria-live="polite"></p>
+ <p class="erkl dom-feedback" id="erkl"></p>
+
+ <div class="sieg hidden" id="sieg" role="status" aria-live="polite"></div>
+
+ <div id="hand-bereich">
+  <p class="vorrat-titel" id="vorrat-titel">Passenden Stein wählen:</p>
+  <div class="vorrat" id="vorrat"></div>
+ </div>
+
+ <div class="leiste dom-leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="tipp">Tipp</button>
+   <button type="button" class="btn prim" id="neu">Neue Runde</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer Rabatt &amp; MWST (S. 9)</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+
+var BANK = [
+ { wert: 'CHF\u00a040.–', aufg: '50 % von CHF\u00a080.–', hinweis: '50 % ist die Hälfte: 80 : 2 = 40.' },
+ { wert: 'CHF\u00a060.–', aufg: 'CHF\u00a080.– mit 25 % Rabatt', hinweis: '100 % − 25 % = 75 %, also 80 · 0,75 = 60.' },
+ { wert: 'CHF\u00a080.–', aufg: 'CHF\u00a0100.– mit 20 % Rabatt', hinweis: '100 % − 20 % = 80 %, also 100 · 0,8 = 80.' },
+ { wert: 'CHF\u00a0100.–', aufg: '20 % von CHF\u00a0500.–', hinweis: '20 : 100 = 0,2, also 500 · 0,2 = 100.' },
+ { wert: 'CHF\u00a0108.10', aufg: 'CHF\u00a0100.– plus 8,1 % MWST', hinweis: '100 % + 8,1 % = 108,1 %, also 100 · 1,081 = 108.10.' },
+ { wert: 'CHF\u00a0170.–', aufg: 'CHF\u00a0200.– mit 15 % Rabatt', hinweis: '100 % − 15 % = 85 %, also 200 · 0,85 = 170.' },
+ { wert: 'CHF\u00a0105.–', aufg: 'CHF\u00a0100.– plus 5 % Zuschlag', hinweis: '100 % + 5 % = 105 %, also 100 · 1,05 = 105.' },
+ { wert: 'CHF\u00a090.–', aufg: 'CHF\u00a0100.– mit 10 % Rabatt', hinweis: '100 % − 10 % = 90 %, also 100 · 0,9 = 90.' },
+ { wert: 'CHF\u00a051.30', aufg: 'CHF\u00a050.– plus 2,6 % MWST', hinweis: '100 % + 2,6 % = 102,6 %, also 50 · 1,026 = 51.30.' },
+ { wert: 'CHF\u00a045.–', aufg: 'CHF\u00a050.– mit 10 % Rabatt', hinweis: '10 % von 50 sind 5, also 50 − 5 = 45.' },
+ { wert: 'CHF\u00a064.–', aufg: 'CHF\u00a080.– mit 20 % Rabatt', hinweis: '100 % − 20 % = 80 %, also 80 · 0,8 = 64.' },
+ { wert: 'CHF\u00a0120.–', aufg: 'CHF\u00a0100.– plus 20 % Zuschlag', hinweis: '100 % + 20 % = 120 %, also 100 · 1,2 = 120.' },
+ { wert: 'CHF\u00a030.–', aufg: '25 % von CHF\u00a0120.–', hinweis: '25 % ist ein Viertel: 120 : 4 = 30.' },
+ { wert: 'CHF\u00a024.–', aufg: 'CHF\u00a030.– mit 20 % Rabatt', hinweis: '100 % − 20 % = 80 %, also 30 · 0,8 = 24.' }
+];
+
+var steinAnzahl = 8;
+var steine = [];
+var kette = [];
+var hand = [];
+var fehler = 0;
+var schrittFehler = 0;
+var schritt = 0;
+
+function mischen(arr){
+ var a = arr.slice(), i, j, t;
+ for(i = a.length - 1; i > 0; i--){
+  j = Math.floor(Math.random() * (i + 1));
+  t = a[i]; a[i] = a[j]; a[j] = t;
+ }
+ return a;
+}
+
+function feedback(cls, txt, erklTxt){
+ var m = $('meldung');
+ m.className = 'meldung dom-feedback' + (cls ? ' ' + cls : '');
+ m.textContent = txt || '';
+ $('erkl').textContent = erklTxt || '';
+}
+
+function zeichnen(){
+ $('gelegt').textContent = kette.length + ' / ' + steinAnzahl;
+ $('fehler').textContent = fehler;
+ $('startwert').textContent = steine[0].links;
+
+ var kEl = $('kette');
+ kEl.innerHTML = '';
+ kette.forEach(function(st, i){
+  var sp = document.createElement('span');
+  sp.className = 'kette-chip' + (i === kette.length - 1 ? ' neu' : '');
+  sp.textContent = st.links;
+  kEl.appendChild(sp);
+ });
+
+ var kopf = kette[kette.length - 1];
+ $('aktuell').setAttribute('data-gesucht', kopf.gesucht);
+ $('akt-links').textContent = kopf.links;
+ $('akt-rechts').textContent = kopf.rechts;
+
+ var v = $('vorrat');
+ v.innerHTML = '';
+ if(!hand.length){
+  $('hand-bereich').classList.add('hidden');
+  var s = $('sieg');
+  s.innerHTML = '<b>Ring geschlossen!</b><br>Die letzte Rechnung ergibt ' + kopf.gesucht + ' und schliesst wieder an den Startwert ' + steine[0].links + ' an (' + fehler + ' Fehler).';
+  s.classList.remove('hidden');
+  return;
+ }
+
+ $('hand-bereich').classList.remove('hidden');
+ $('sieg').classList.add('hidden');
+ hand.forEach(function(st){
+  var b = document.createElement('button');
+  b.type = 'button';
+  b.className = 'dom-stein';
+  b.setAttribute('data-id', String(st.id));
+  b.setAttribute('data-links', st.links);
+  b.innerHTML = '<span class="dom-l">' + st.links + '</span><span class="dom-r">' + st.rechts + '</span>';
+  v.appendChild(b);
+ });
+}
+
+function steinWaehlen(id, btn){
+ var kopf = kette[kette.length - 1];
+ var idx = -1, i;
+ for(i = 0; i < hand.length; i++){
+  if(hand[i].id === id){ idx = i; break; }
+ }
+ if(idx < 0) return;
+
+ var gewaehlt = hand[idx];
+ if(gewaehlt.links === kopf.gesucht){
+  hand.splice(idx, 1);
+  kette.push(gewaehlt);
+  schritt++;
+  schrittFehler = 0;
+  if(hand.length){
+   feedback('gut', 'Richtig! ' + kopf.rechts + ' = ' + kopf.gesucht + '.', '');
+  }else{
+   feedback('gut', 'Stark! Alle ' + steinAnzahl + ' Steine richtig angelegt.', '');
+  }
+  zeichnen();
+ }else{
+  fehler++;
+  schrittFehler++;
+  $('fehler').textContent = fehler;
+  btn.classList.remove('falsch');
+  void btn.offsetWidth;
+  btn.classList.add('falsch');
+  feedback('nein', 'Passt noch nicht: ' + gewaehlt.links + ' ist nicht das Resultat von ' + kopf.rechts + '.',
+   schrittFehler >= 2 ? 'Tipp: ' + kopf.hinweis : '');
+ }
+}
+
+function neueRunde(){
+ var auswahl = mischen(BANK).slice(0, steinAnzahl);
+ steine = auswahl.map(function(item, i){
+  var naechster = auswahl[(i + 1) % steinAnzahl];
+  return {
+   id: i,
+   links: item.wert,
+   rechts: naechster.aufg,
+   gesucht: naechster.wert,
+   hinweis: naechster.hinweis
+  };
+ });
+ kette = [steine[0]];
+ hand = mischen(steine.slice(1));
+ fehler = 0;
+ schrittFehler = 0;
+ schritt = 0;
+ feedback('', '', '');
+ $('sieg').classList.add('hidden');
+ zeichnen();
+}
+
+$('anzahl').addEventListener('click', function(e){
+ var b = e.target.closest('button[data-n]');
+ if(!b) return;
+ steinAnzahl = Number(b.getAttribute('data-n'));
+ $('anzahl').querySelectorAll('button').forEach(function(x){
+  x.setAttribute('aria-pressed', x === b ? 'true' : 'false');
+ });
+ neueRunde();
+});
+
+$('vorrat').addEventListener('click', function(e){
+ var b = e.target.closest('.dom-stein');
+ if(!b) return;
+ steinWaehlen(Number(b.getAttribute('data-id')), b);
+});
+
+$('tipp').addEventListener('click', function(){
+ if(!hand.length) return;
+ var kopf = kette[kette.length - 1];
+ $('erkl').textContent = 'Tipp: ' + kopf.hinweis;
+});
+
+$('neu').addEventListener('click', neueRunde);
+
+neueRunde();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,291 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Bruchstreifen: erweitern · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 2 «Brüche», Seite 8: Brüche mit Streifen erweitern und kürzen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.modus{margin-top:8px}
+.ew .stage{margin-top:8px;padding:8px 8px 6px}
+.ew .stage svg{max-height:min(150px,24vh)}
+.fein{animation:ein .22s ease-out both}
+@keyframes ein{from{opacity:0}}
+.weg{animation:aus .7s ease-in forwards}
+@keyframes aus{to{opacity:0}}
+
+/* Rechnung: 2/3 = (2 · 4)/(3 · 4) = 8/12 */
+.rechnung{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 8px;font:800 26px/1.1 var(--ti);margin:8px 0 2px;min-height:64px}
+.rechnung .fr{font-size:1em}
+.rechnung .klein{font-size:.78em}
+.rechnung i{font-style:normal;color:var(--a-dunkel)}
+.rechnung .ziel{color:var(--a-dunkel)}
+.satz2{font-size:15px;color:var(--k80);text-align:center;margin:0 0 6px;min-height:21px}
+
+/* Erweitern: Zähler, Nenner, mal k */
+.ew .stell{margin-top:4px}
+.st.mal{grid-column:1/-1;display:flex;align-items:center;justify-content:space-between;gap:8px;padding:6px 8px}
+.st.mal .lab{margin:0;text-align:left;font-size:15px;color:var(--k80)}
+.st.mal .reihe{gap:10px}
+.st.mal output{color:var(--a-dunkel)}
+
+/* Kürzen: Kette und Teiler-Knöpfe */
+.kette{display:flex;flex-wrap:wrap;align-items:center;justify-content:center;gap:2px 4px;font:800 26px/1.1 var(--ti);margin:8px 0 0;min-height:64px}
+.pfeil{display:inline-flex;flex-direction:column;align-items:center;font:700 13px var(--ti);color:var(--a-dunkel);margin:0 2px}
+.pfeil span:last-child{font-size:22px;line-height:1;color:var(--k60)}
+.kette .jetzt{color:var(--a-dunkel)}
+.kette .fertig{color:var(--gut)}
+.teiler-frage{font:700 14px var(--ti);color:var(--k60);text-align:center;margin:4px 0 6px}
+.teiler{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}
+.teiler button{min-height:56px;border:2px solid var(--a);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1;padding:0}
+.teiler small{font:600 12px var(--tx);color:var(--k60)}
+.teiler b{font:800 24px var(--ti)}
+.teiler button.nein{background:var(--falsch-hell);border-color:var(--falsch);color:var(--falsch)}
+.teiler button:disabled{opacity:.35;cursor:default}
+.ew .meldung{min-height:26px;margin-top:6px;font-size:17px}
+.auftrag{display:flex;align-items:center;justify-content:center;gap:8px;margin:8px 0 0;padding:6px 10px;border-radius:var(--r);border:1.5px dashed var(--a);font:700 17px var(--ti);min-height:52px;text-align:center}
+.auftrag.gut{border-style:solid;border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.auftrag .fr{font-size:20px}
+@media (max-height:700px){
+ .st .lab{margin-bottom:2px;font-size:13px}
+ .st button{width:48px;height:48px}
+ .st output{font-size:27px}
+ .rechnung,.kette{min-height:58px;font-size:24px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz ew">
+ <div class="run"><span>Bruchstreifen</span><span>Ausprobieren · S. 8</span></div>
+
+ <div class="seg modus" role="group" aria-label="Was möchten Sie tun?" id="modus">
+  <button type="button" data-m="erw" aria-pressed="true">Erweitern</button>
+  <button type="button" data-m="kurz" aria-pressed="false">Kürzen</button>
+ </div>
+
+ <div class="stage" id="stage"></div>
+
+ <!-- Erweitern -->
+ <div id="teilErw">
+  <div class="rechnung" id="rechnung" aria-live="polite"></div>
+  <p class="satz2" id="satzErw"></p>
+  <div class="stell">
+   <div class="st" id="stZ"><div class="lab">Zähler</div><div class="reihe"><button type="button" data-d="-1" aria-label="Zähler kleiner">−</button><output></output><button type="button" data-d="1" aria-label="Zähler grösser">+</button></div></div>
+   <div class="st" id="stN"><div class="lab">Nenner</div><div class="reihe"><button type="button" data-d="-1" aria-label="Nenner kleiner">−</button><output></output><button type="button" data-d="1" aria-label="Nenner grösser">+</button></div></div>
+   <div class="st mal" id="stK"><div class="lab">Zähler und Nenner<br><b>mal</b></div><div class="reihe"><button type="button" data-d="-1" aria-label="Faktor kleiner: gröber teilen">−</button><output aria-label="Faktor"></output><button type="button" data-d="1" aria-label="Faktor grösser: feiner teilen">+</button></div></div>
+  </div>
+  <div class="auftrag hidden" id="auftrag" aria-live="polite"></div>
+ </div>
+
+ <!-- Kürzen -->
+ <div id="teilKurz" class="hidden">
+  <div class="kette" id="kette" aria-live="polite"></div>
+  <p class="meldung" id="meldung" aria-live="polite"></p>
+  <p class="teiler-frage">Zähler und Nenner teilen durch …</p>
+  <div class="teiler" id="teiler" role="group" aria-label="Kürzen durch">
+   <button type="button" data-t="2"><small>durch</small><b>2</b></button>
+   <button type="button" data-t="3"><small>durch</small><b>3</b></button>
+   <button type="button" data-t="5"><small>durch</small><b>5</b></button>
+   <button type="button" data-t="7"><small>durch</small><b>7</b></button>
+   <button type="button" data-t="10"><small>durch</small><b>10</b></button>
+  </div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile" id="leisteErw">
+   <button type="button" class="btn prim" id="aufgabe" style="flex:1 1 auto">Aufgabe stellen</button>
+  </div>
+  <div class="zeile hidden" id="leisteKurz">
+   <button type="button" class="btn prim" id="neuKurz" style="flex:1 1 auto">Neues Beispiel</button>
+   <button type="button" class="btn" id="vonVorn">Von vorn</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer kürzen</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var MAXN = 24;
+var ST = {
+  modus: 'erw',
+  z: 2, n: 3, k: 4, ziel: null,                 /* Erweitern (Start wie im Heft: 2/3 = 8/12) */
+  start: [12, 18], kette: [[12, 18]], wege: [], /* Kürzen (Start wie im Heft: 12/18 → 6/9 → 2/3) */
+  fehler: null
+};
+
+/* ---------- Streifen-Bild ---------- */
+var X0 = 52, B = 284, RH = 40, Y1 = 4, Y2 = 4 + RH + 24, H = Y2 + RH + 4;
+var STRICH = '#333';
+
+/* Ein Streifen: n gleiche Teile, die ersten z gefärbt. grob = Nenner, dessen Linien kräftig sind.
+   neu: Nenner, dessen zusätzliche Linien nacheinander erscheinen; alt: Nenner, dessen Linien verschwinden. */
+function streifen(svg, y, z, n, opt){
+  opt = opt || {};
+  var u = B / n, i, x;
+  for (i = 0; i < n; i++) svg.appendChild(MB.svg('rect', { x: X0 + i * u, y: y, width: u + .3, height: RH, fill: i < z ? 'var(--af)' : '#fff' }));
+  if (opt.alt && !MB.reduziert){
+    for (i = 1; i < opt.alt; i++){
+      if ((i * n) % opt.alt === 0) continue;   /* Linie bleibt */
+      x = X0 + B * i / opt.alt;
+      svg.appendChild(MB.svg('line', { x1: x, y1: y, x2: x, y2: y + RH, stroke: STRICH, 'stroke-width': 1, class: 'weg' }));
+    }
+  }
+  var nr = 0;
+  for (i = 1; i < n; i++){
+    x = X0 + i * u;
+    var grob = opt.grob && (i * opt.grob) % n === 0;
+    var a = { x1: x, y1: y, x2: x, y2: y + RH, stroke: STRICH, 'stroke-width': grob || !opt.grob ? 1.8 : 1 };
+    if (opt.grob && !grob && opt.anim){ a['class'] = 'fein'; a.style = 'animation-delay:' + (nr++ * 45) + 'ms'; }
+    svg.appendChild(MB.svg('line', a));
+  }
+  svg.appendChild(MB.svg('rect', { x: X0, y: y, width: B, height: RH, fill: 'none', stroke: STRICH, 'stroke-width': 1.8 }));
+  svg.appendChild(MB.svgFr(24, y + RH / 2 + 1, z, n, 17, opt.farbe || '#111', 800));
+}
+
+function bild(oben, unten, opt){
+  var svg = MB.svg('svg', { viewBox: '0 0 340 ' + H, role: 'img',
+    'aria-label': oben[0] + '/' + oben[1] + ' und ' + unten[0] + '/' + unten[1] + ': gefärbt ist gleich viel' });
+  streifen(svg, Y1, oben[0], oben[1], {});
+  streifen(svg, Y2, unten[0], unten[1], opt);
+  var xe = X0 + B * oben[0] / oben[1];
+  svg.appendChild(MB.svg('line', { x1: xe, y1: 0, x2: xe, y2: H, stroke: '#1f7882', 'stroke-width': 2.4, 'stroke-dasharray': '6 4' }));
+  svg.appendChild(MB.svg('text', { x: 196, y: Y1 + RH + 17, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 700, fill: '#17606a', stroke: '#e3eff0', 'stroke-width': 6, 'paint-order': 'stroke' }, opt.mitte || ''));
+  $('stage').innerHTML = ''; $('stage').appendChild(svg);
+}
+
+/* Stapelbruch mit Rechnung im Zähler und Nenner: (2 · 4)/(3 · 4) */
+function frRech(z, n, op, k){
+  return '<span class="fr klein" role="img" aria-label="' + z + ' ' + (op === '·' ? 'mal' : 'durch') + ' ' + k + ' durch ' + n + ' ' + (op === '·' ? 'mal' : 'durch') + ' ' + k + '">'
+    + '<span class="fz">' + z + ' ' + op + ' <i>' + k + '</i></span><span class="fn">' + n + ' ' + op + ' <i>' + k + '</i></span></span>';
+}
+
+/* ---------- Erweitern ---------- */
+function erw(anim){
+  var z = ST.z, n = ST.n, k = ST.k;
+  bild([z, n], [z * k, n * k], { grob: n, anim: anim, mitte: k > 1 ? 'jedes Teil in ' + k + ' Teile' : '' });
+  if (k === 1) $('rechnung').innerHTML = MB.fr(z, n) + '<span>=</span>' + MB.fr(z, n);
+  else $('rechnung').innerHTML = MB.fr(z, n) + '<span>=</span>' + frRech(z, n, '·', k) + '<span>=</span><span class="ziel">' + MB.fr(z * k, n * k) + '</span>';
+  $('satzErw').textContent = k === 1
+    ? 'Mit + bei «mal» teilen Sie jedes Teil feiner.'
+    : 'Die Teile werden feiner. Gefärbt ist gleich viel.';
+  stZ.setzen(z, 0, n); stN.setzen(n, 1, 12); stK.setzen(k, 1, Math.min(6, Math.floor(MAXN / n)));
+  pruefe();
+}
+function pruefe(){
+  var a = $('auftrag');
+  if (!ST.ziel){ a.classList.add('hidden'); return; }
+  a.classList.remove('hidden');
+  var t = ST.ziel, zielN = t[2];
+  if (ST.z === t[0] && ST.n === t[1] && ST.n * ST.k === zielN){
+    a.className = 'auftrag gut';
+    a.innerHTML = '<span>Richtig: ' + MB.fr(t[0], t[1]) + ' = ' + MB.fr(t[0] * ST.k, zielN) + ' (mal ' + ST.k + ')</span>';
+  } else {
+    a.className = 'auftrag';
+    var w = MB.nennerWort(zielN, 2);
+    a.innerHTML = '<span>Erweitern Sie ' + MB.fr(t[0], t[1]) + ' auf ' + (w ? w : 'den Nenner ' + zielN) + ': ' + MB.fr(t[0], t[1]) + ' = <span class="fr"><span class="fz">?</span><span class="fn">' + zielN + '</span></span></span>';
+  }
+}
+
+var stZ = MB.stell($('stZ'), ST.z, 0, ST.n, function(v){ ST.z = v; erw(false); });
+var stN = MB.stell($('stN'), ST.n, 1, 12, function(v){
+  ST.n = v; ST.z = Math.min(ST.z, v);
+  ST.k = Math.min(ST.k, Math.min(6, Math.floor(MAXN / v)));
+  erw(true);
+});
+var stK = MB.stell($('stK'), ST.k, 1, 6, function(v){ ST.k = v; erw(true); });
+
+$('aufgabe').addEventListener('click', function(){
+  var alt = ST.ziel, t;
+  do {
+    var n = MB.wahl([2, 3, 4, 5, 6, 8]), z = MB.zufall(1, n - 1);
+    if (MB.ggt(z, n) !== 1) continue;
+    var ks = [2, 3, 4, 5, 6].filter(function(k){ return n * k <= MAXN && [4, 6, 8, 9, 10, 12, 15, 16, 18, 20, 24].indexOf(n * k) >= 0; });
+    if (!ks.length) continue;
+    t = [z, n, n * MB.wahl(ks)];
+  } while (!t || (alt && alt.join() === t.join()));
+  ST.ziel = t; ST.z = t[0]; ST.n = t[1]; ST.k = 1;
+  this.textContent = 'Neue Aufgabe';
+  erw(true);
+});
+
+/* ---------- Kürzen ---------- */
+function aktuell(){ return ST.kette[ST.kette.length - 1]; }
+function kurz(altN){
+  var c = aktuell(), s = ST.start, g = MB.ggt(c[0], c[1]);
+  bild(s, c, { alt: altN, mitte: ST.kette.length > 1 ? 'gröber geteilt' : '' });
+  var h = '';
+  ST.kette.forEach(function(b, i){
+    if (i > 0) h += '<span class="pfeil"><span>: ' + ST.wege[i - 1] + '</span><span>→</span></span>';
+    var cls = i === ST.kette.length - 1 ? (g === 1 ? 'fertig' : (i > 0 ? 'jetzt' : '')) : '';
+    h += '<span class="' + cls + '">' + MB.fr(b[0], b[1]) + '</span>';
+  });
+  $('kette').innerHTML = h;
+  var m = $('meldung');
+  if (ST.fehler){
+    m.className = 'meldung nein'; m.innerHTML = ST.fehler;
+  } else if (g === 1){
+    m.className = 'meldung gut';
+    m.innerHTML = ST.kette.length > 1 ? 'So weit wie möglich gekürzt.' : 'Dieser Bruch lässt sich nicht kürzen.';
+  } else {
+    m.className = 'meldung';
+    m.textContent = ST.kette.length > 1 ? 'Geht es noch weiter?' : 'Welche Zahl passt in Zähler und Nenner?';
+  }
+  [].forEach.call($('teiler').querySelectorAll('button'), function(b){
+    b.className = ''; b.disabled = g === 1;
+  });
+}
+$('teiler').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b || b.disabled) return;
+  var t = Number(b.getAttribute('data-t')), c = aktuell();
+  if (c[0] % t === 0 && c[1] % t === 0){
+    ST.fehler = null;
+    ST.kette.push([c[0] / t, c[1] / t]); ST.wege.push(t);
+    kurz(c[1]);
+  } else {
+    var welche = c[0] % t !== 0 && c[1] % t !== 0 ? 'Zähler und Nenner gehen' : (c[0] % t !== 0 ? MB.fmt(c[0]) + ' geht' : MB.fmt(c[1]) + ' geht');
+    ST.fehler = welche + ' nicht durch ' + t + '.';
+    kurz(null);
+    b.className = 'nein';
+    if (!MB.reduziert) b.classList.add('wackeln');
+  }
+});
+function neuesBeispiel(){
+  var alt = ST.start, s;
+  do {
+    var n = MB.wahl([2, 3, 4, 5, 6, 7, 8]), z = MB.zufall(1, n - 1);
+    if (MB.ggt(z, n) !== 1) continue;
+    var ms = [2, 3, 4, 5, 6, 7, 8, 9, 10, 12].filter(function(m){ return n * m <= MAXN; });
+    var m = MB.wahl(ms);
+    s = [z * m, n * m];
+  } while (!s || s.join() === alt.join());
+  ST.start = s; ST.kette = [s]; ST.wege = []; ST.fehler = null;
+  kurz(null);
+}
+$('neuKurz').addEventListener('click', neuesBeispiel);
+$('vonVorn').addEventListener('click', function(){ ST.kette = [ST.start]; ST.wege = []; ST.fehler = null; kurz(null); });
+
+/* ---------- Umschalten ---------- */
+$('modus').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  ST.modus = b.getAttribute('data-m');
+  [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  var k = ST.modus === 'kurz';
+  $('teilErw').classList.toggle('hidden', k); $('leisteErw').classList.toggle('hidden', k);
+  $('teilKurz').classList.toggle('hidden', !k); $('leisteKurz').classList.toggle('hidden', !k);
+  if (k) kurz(null); else erw(true);
+});
+
+erw(true);
+})();
+</script>
+</body>
+</html>

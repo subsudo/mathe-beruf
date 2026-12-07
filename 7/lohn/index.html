@@ -1,0 +1,308 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Budget-Planer · Mathematik für die Berufsschule</title>
+<meta name="description" content="Vorlage zu Dossier 7 «Prozentrechnen», Seite 18: Bruttolohn, Sozialabzüge, Nettolohn und persönliches Monatsbudget berechnen und als A4 drucken.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d7.css">
+<style>
+.print-kopf,.print-notiz{display:none}
+.box{padding:10px 11px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;margin-top:8px}
+.box h2{margin:0 0 8px;font:800 16px/1.2 var(--ti);color:var(--a-dunkel)}
+.lohn-kopf{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.lohn-kopf label{font:700 14.5px var(--tx);color:var(--k80)}
+.lohn-kopf .chip{min-height:46px;font:800 20px/1 var(--ti);padding:0 24px 0 12px;font-variant-numeric:tabular-nums}
+.schnell-lohn{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin-bottom:9px}
+.schnell-lohn button{min-height:44px;padding:2px 4px;border:1.5px solid var(--k20);border-radius:8px;background:#fff;color:var(--k80);font:700 13px/1.15 var(--ti);font-variant-numeric:tabular-nums;cursor:pointer}
+.schnell-lohn button[aria-pressed="true"]{border-color:var(--a);background:var(--t);color:var(--a-dunkel)}
+.lohn-tab{width:100%;border-collapse:collapse;font:600 14px/1.3 var(--tx);font-variant-numeric:tabular-nums}
+.lohn-tab td{padding:5px 2px;border-bottom:1px solid var(--k10)}
+.lohn-tab td:nth-child(2){text-align:right;color:var(--k60);width:76px;padding-right:10px;white-space:nowrap}
+.lohn-tab td:nth-child(3){text-align:right;font-family:var(--ti);font-weight:700;width:108px}
+.lohn-tab tr.sum td{border-top:1.5px solid var(--k20);border-bottom:none;font-weight:700;padding-top:7px}
+.lohn-tab tr.netto td{background:var(--t);color:var(--a-dunkel);font:800 15px/1.3 var(--ti);border-bottom:none;padding:7px 6px}
+.bud-balken{display:flex;height:20px;border-radius:99px;overflow:hidden;background:var(--t);border:1.5px solid var(--k20);margin-bottom:9px}
+.bud-balken.ueber{border-color:var(--falsch)}
+.bud-seg{height:100%;transition:width .2s ease}
+.bud-liste{display:grid;gap:6px}
+.bud-zeile{display:grid;grid-template-columns:12px 1fr auto 44px 44px;align-items:center;gap:6px;padding-bottom:6px;border-bottom:1px solid var(--k10)}
+.bud-zeile:last-child{border-bottom:none;padding-bottom:0}
+.punkt{width:11px;height:11px;border-radius:3px}
+.bud-name{font:700 14.5px/1.2 var(--tx);color:var(--k)}
+.bud-werte{text-align:right;font:700 13.5px/1.2 var(--ti);font-variant-numeric:tabular-nums}
+.bud-werte small{display:block;font:600 12px/1.15 var(--tx);color:var(--k60)}
+.step-btn{min-width:44px;min-height:44px;border:1.5px solid var(--k20);border-radius:8px;background:#fff;color:var(--k);font:800 18px/1 var(--ti);cursor:pointer;display:grid;place-items:center}
+.step-btn:hover{border-color:var(--a);color:var(--a-dunkel)}
+.step-btn:disabled{opacity:.35;cursor:default}
+.bud-summe{display:flex;justify-content:space-between;align-items:center;gap:8px;margin-top:9px;padding:8px 10px;border-radius:8px;background:var(--t);font:600 13.5px/1.25 var(--tx);font-variant-numeric:tabular-nums}
+.bud-summe b{font-family:var(--ti);font-weight:800;color:var(--a-dunkel)}
+.bud-warn{margin:6px 0 0;padding:7px 9px;border-radius:8px;background:var(--falsch-hell);border:1.5px solid var(--falsch);color:var(--falsch);font:700 13.5px/1.3 var(--tx)}
+.lohn-leiste .zeile{gap:8px}
+.lohn-leiste .btn{min-height:48px}
+@media print{
+ @page{size:A4 portrait;margin:13mm}
+ body{background:#fff;color:#000}
+ main.wrap{max-width:none;min-height:0!important;padding:0;margin:0;display:block}
+ .run,.schnell-lohn,.step-btn,.lohn-leiste,.weiter,.blatt-hg,.aendern{display:none!important}
+ .print-kopf{display:flex;justify-content:space-between;align-items:flex-end;gap:16px;padding-bottom:8px;margin-bottom:10px;border-bottom:2px solid #5e4a8c}
+ .print-kopf h1{margin:0;font:800 20px/1.15 var(--ti);color:#000}
+ .print-kopf .meta{font:600 12.5px/1.6 var(--tx);color:#222;text-align:right}
+ .box{margin-top:9px;padding:10px 12px;border-color:#999}
+ .chip{border:none!important;background:transparent!important;padding:0!important;min-height:auto!important;color:#000!important;font-size:17px!important}
+ .chip::after,.chip svg,.chip .stift{display:none!important;content:none!important}
+ .lohn-tab td{padding:4px 2px}
+ .lohn-tab tr.netto td,.bud-balken,.bud-seg,.punkt{-webkit-print-color-adjust:exact;print-color-adjust:exact}
+ .bud-zeile{grid-template-columns:12px 1fr auto;gap:8px;padding:4px 0}
+ .bud-summe{border:1px solid #bbb}
+ .print-notiz{display:block;margin-top:12px;padding:10px 12px;border:1.5px solid #999;border-radius:8px}
+ .print-notiz p{margin:0 0 8px;font:700 13.5px var(--ti);color:#000}
+ .notiz-linie{height:24px;border-bottom:1px solid #aaa}
+ .fuss{margin-top:10px;font-size:11px;color:#555}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Budget-Planer</span><span>Vorlage · S. 18</span></div>
+
+ <header class="print-kopf">
+  <div>
+   <h1>Mein Lehrlingsbudget</h1>
+   <div style="font:600 12.5px/1.3 var(--tx);color:#444">Dossier 7 «Prozentrechnen», Seite 18 · Alle Beträge pro Monat</div>
+  </div>
+  <div class="meta">Name: __________________________<br>Datum: _______________</div>
+ </header>
+
+ <section class="box" aria-label="Lohn als Lernende">
+  <h2>1. Lohn als Lernende (Abzüge &amp; Nettolohn)</h2>
+  <div class="lohn-kopf">
+   <label for="chip-brutto">Bruttolohn pro Monat:</label>
+   <button type="button" class="chip" id="chip-brutto" aria-label="Bruttolohn ändern"><span id="chip-text">CHF 1000.–</span></button>
+  </div>
+  <div class="schnell-lohn" id="schnell-lohn" role="group" aria-label="Schnellwahl Bruttolohn">
+   <button type="button" data-lohn="800" aria-pressed="false">CHF 800.–</button>
+   <button type="button" data-lohn="1000" aria-pressed="true">CHF 1000.–</button>
+   <button type="button" data-lohn="1200" aria-pressed="false">CHF 1200.–</button>
+   <button type="button" data-lohn="1400" aria-pressed="false">CHF 1400.–</button>
+  </div>
+  <table class="lohn-tab">
+   <tbody>
+    <tr><td>Bruttolohn</td><td>100 %</td><td id="v-brutto">CHF 1000.–</td></tr>
+    <tr><td>− AHV / IV / EO</td><td>5,3 %</td><td id="v-ahv">CHF 53.–</td></tr>
+    <tr><td>− ALV</td><td>1,1 %</td><td id="v-alv">CHF 11.–</td></tr>
+    <tr><td>− NBU</td><td>1,0 %</td><td id="v-nbu">CHF 10.–</td></tr>
+    <tr class="sum"><td>Total Abzüge</td><td>7,4 %</td><td id="v-abz">CHF 74.–</td></tr>
+    <tr class="netto"><td>Nettolohn (Auszahlung)</td><td>92,6 %</td><td id="v-netto">CHF 926.–</td></tr>
+   </tbody>
+  </table>
+ </section>
+
+ <section class="box" aria-label="Budget aufteilen">
+  <h2>2. Budget aufteilen (% vom Nettolohn)</h2>
+  <div class="bud-balken" id="bud-balken" aria-hidden="true"></div>
+  <div class="bud-liste" id="bud-liste"></div>
+  <div class="bud-summe" aria-live="polite">
+   <span>Verplant: <b id="v-verplant-p">85 %</b> (<span id="v-verplant-c">CHF 787.10</span>)</span>
+   <span>Rest frei: <b id="v-rest-p">15 %</b> (<span id="v-rest-c">CHF 138.90</span>)</span>
+  </div>
+  <p class="bud-warn hidden" id="bud-warn" role="alert"></p>
+ </section>
+
+ <section class="print-notiz" aria-label="Notizen">
+  <p>Notizen und persönliches Sparziel:</p>
+  <div class="notiz-linie"></div>
+  <div class="notiz-linie"></div>
+  <div class="notiz-linie"></div>
+ </section>
+
+ <div class="leiste lohn-leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="drucken">Als A4 drucken</button>
+   <button type="button" class="btn" id="beispiel">Heftbeispiel</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../../"><span><b>Alle Online-Seiten</b><br>Übersicht Dossier 7 «Prozentrechnen»</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+
+<div class="blatt-hg hidden" id="blatt">
+ <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="bkopf"><b id="bt">Bruttolohn ändern</b><button type="button" class="x" id="bzu" aria-label="Schliessen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#333" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="bwert" id="bwert" aria-live="polite"></div>
+  <p class="bhin" id="bhin">Zwischen CHF 300.– und CHF 9000.–</p>
+  <div class="tasten" id="btasten">
+   <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+   <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+   <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+   <button type="button" data-k="zur" class="leise" aria-label="Löschen"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 6h12a2 2 0 012 2v12a2 2 0 01-2 2H11l-8-8z" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M13 11l6 6M19 11l-6 6" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button type="button" data-k="0">0</button>
+   <button type="button" data-k="ok" class="ok" id="bok">OK</button>
+  </div>
+ </div>
+</div>
+
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var chf = MB.chf, r5 = MB.runde5;
+
+var START_POSTEN = [
+ { id: 'oev', name: 'ÖV-Abo', pct: 10, farbe: '#5e4a8c' },
+ { id: 'handy', name: 'Handy', pct: 5, farbe: '#7d68b2' },
+ { id: 'freizeit', name: 'Freizeit', pct: 25, farbe: '#9b89c9' },
+ { id: 'kleider', name: 'Kleider', pct: 15, farbe: '#c49a3a' },
+ { id: 'sparen', name: 'Sparen', pct: 30, farbe: '#2e7d4f' }
+];
+
+var brutto = 1000;
+var posten = START_POSTEN.map(function(p){ return { id: p.id, name: p.name, pct: p.pct, farbe: p.farbe }; });
+var blattText = '';
+
+function berechne(){
+ var ahv = r5(brutto * 0.053);
+ var alv = r5(brutto * 0.011);
+ var nbu = r5(brutto * 0.010);
+ var abz = r5(ahv + alv + nbu);
+ var netto = r5(brutto - abz);
+
+ $('chip-text').textContent = chf(brutto);
+ $('v-brutto').textContent = chf(brutto);
+ $('v-ahv').textContent = chf(ahv);
+ $('v-alv').textContent = chf(alv);
+ $('v-nbu').textContent = chf(nbu);
+ $('v-abz').textContent = chf(abz);
+ $('v-netto').textContent = chf(netto);
+
+ $('schnell-lohn').querySelectorAll('button').forEach(function(b){
+  b.setAttribute('aria-pressed', Number(b.getAttribute('data-lohn')) === brutto ? 'true' : 'false');
+ });
+
+ var balken = $('bud-balken');
+ var liste = $('bud-liste');
+ balken.innerHTML = '';
+ liste.innerHTML = '';
+
+ var sumPct = 0;
+ posten.forEach(function(p){ sumPct += p.pct; });
+ var gesamtRef = Math.max(100, sumPct);
+ balken.classList.toggle('ueber', sumPct > 100);
+
+ var verplantChf = 0;
+ posten.forEach(function(p, idx){
+  var betrag = r5(netto * p.pct / 100);
+  verplantChf = r5(verplantChf + betrag);
+
+  var seg = document.createElement('div');
+  seg.className = 'bud-seg';
+  seg.style.width = (p.pct / gesamtRef * 100).toFixed(2) + '%';
+  seg.style.background = p.farbe;
+  balken.appendChild(seg);
+
+  var row = document.createElement('div');
+  row.className = 'bud-zeile';
+  row.innerHTML =
+   '<span class="punkt" style="background:' + p.farbe + '"></span>' +
+   '<span class="bud-name">' + p.name + '</span>' +
+   '<span class="bud-werte">' + p.pct + '\u00a0%<small>' + chf(betrag) + '</small></span>' +
+   '<button type="button" class="step-btn" data-idx="' + idx + '" data-d="-5" aria-label="' + p.name + ' minus 5 Prozent"' + (p.pct <= 0 ? ' disabled' : '') + '>−</button>' +
+   '<button type="button" class="step-btn" data-idx="' + idx + '" data-d="5" aria-label="' + p.name + ' plus 5 Prozent"' + (p.pct >= 100 ? ' disabled' : '') + '>+</button>';
+  liste.appendChild(row);
+ });
+
+ var restPct = 100 - sumPct;
+ var restChf = r5(netto - verplantChf);
+ $('v-verplant-p').textContent = sumPct + '\u00a0%';
+ $('v-verplant-c').textContent = chf(verplantChf);
+ $('v-rest-p').textContent = Math.max(0, restPct) + '\u00a0%';
+ $('v-rest-c').textContent = chf(Math.max(0, restChf));
+
+ var warn = $('bud-warn');
+ if(sumPct > 100){
+  warn.textContent = 'Achtung: ' + (sumPct - 100) + '\u00a0% über dem Nettolohn (' + chf(r5(verplantChf - netto)) + ' zu viel verplant).';
+  warn.classList.remove('hidden');
+ }else{
+  warn.classList.add('hidden');
+  warn.textContent = '';
+ }
+}
+
+function blattAktualisieren(){
+ var w = blattText === '' ? '0' : blattText;
+ $('bwert').textContent = 'CHF\u00a0' + w;
+ var n = Number(blattText);
+ $('bok').disabled = !(blattText !== '' && n >= 300 && n <= 9000);
+}
+
+function blattOeffnen(){
+ blattText = String(brutto);
+ blattAktualisieren();
+ $('blatt').classList.remove('hidden');
+}
+
+function blattSchliessen(){
+ $('blatt').classList.add('hidden');
+}
+
+$('chip-brutto').addEventListener('click', blattOeffnen);
+$('bzu').addEventListener('click', blattSchliessen);
+$('blatt').addEventListener('click', function(e){
+ if(e.target === $('blatt')) blattSchliessen();
+});
+
+$('btasten').addEventListener('click', function(e){
+ var b = e.target.closest('button[data-k]');
+ if(!b) return;
+ var k = b.getAttribute('data-k');
+ if(k === 'zur'){
+  blattText = blattText.slice(0, -1);
+  blattAktualisieren();
+ }else if(k === 'ok'){
+  var n = Number(blattText);
+  if(n >= 300 && n <= 9000){
+   brutto = n;
+   blattSchliessen();
+   berechne();
+  }
+ }else if(blattText.length < 4){
+  blattText = (blattText === '0' ? k : blattText + k);
+  blattAktualisieren();
+ }
+});
+
+$('schnell-lohn').addEventListener('click', function(e){
+ var b = e.target.closest('button[data-lohn]');
+ if(!b) return;
+ brutto = Number(b.getAttribute('data-lohn'));
+ berechne();
+});
+
+$('bud-liste').addEventListener('click', function(e){
+ var b = e.target.closest('.step-btn');
+ if(!b) return;
+ var idx = Number(b.getAttribute('data-idx'));
+ var d = Number(b.getAttribute('data-d'));
+ var neu = Math.max(0, Math.min(100, posten[idx].pct + d));
+ posten[idx].pct = neu;
+ berechne();
+});
+
+$('drucken').addEventListener('click', function(){ window.print(); });
+$('beispiel').addEventListener('click', function(){
+ brutto = 1000;
+ posten = START_POSTEN.map(function(p){ return { id: p.id, name: p.name, pct: p.pct, farbe: p.farbe }; });
+ berechne();
+});
+
+berechne();
+})();
+</script>
+</body>
+</html>

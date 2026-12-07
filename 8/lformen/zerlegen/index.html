@@ -1,0 +1,140 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>L-Formen zerlegen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Geometrie», Seite 6: Fehlende Masse finden, L-Form zerlegen und ergänzen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d8.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 6</span><span>L-Formen</span></div>
+
+ <div class="pills" id="presets" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-p="0" aria-pressed="true">Heft 6×5 m</button>
+  <button type="button" class="pill" data-p="1" aria-pressed="false">Büro 8×6 m</button>
+  <button type="button" class="pill" data-p="2" aria-pressed="false">Werkstatt 7×4 m</button>
+ </div>
+
+ <div class="pills" id="modi" role="group" aria-label="Schritt wählen">
+  <button type="button" class="pill" data-m="masse" aria-pressed="true">1. Masse ?</button>
+  <button type="button" class="pill" data-m="zerlegen_h" aria-pressed="false">2. Zerlegen</button>
+  <button type="button" class="pill" data-m="ergaenzen" aria-pressed="false">3. Ergänzen</button>
+ </div>
+
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="buehne"></div>
+
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="res"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-alt" style="flex:1">Schnitt drehen</button>
+   <button type="button" class="btn prim" id="b-next" style="flex:2">Nächster Schritt</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <span><b>Weiter üben</b><span>Trainer L-Formen &amp; Aussparungen (S. 7)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8;
+var PRESETS = [
+  { W: 6, H: 5, cutW: 3, cutH: 2 },
+  { W: 8, H: 6, cutW: 5, cutH: 2 },
+  { W: 7, H: 4, cutW: 4, cutH: 2 }
+];
+var S = { pIdx: 0, mode: 'masse', reveal: false, vert: false };
+
+function render(){
+  var P = PRESETS[S.pIdx];
+  var topW = P.W - P.cutW, rightH = P.H - P.cutH;
+  var gross = P.W * P.H, ecke = P.cutW * P.cutH, total = gross - ecke;
+
+  document.querySelectorAll('#presets .pill').forEach(function(b){ b.setAttribute('aria-pressed', String(Number(b.dataset.p) === S.pIdx)); });
+  document.querySelectorAll('#modi .pill').forEach(function(b){
+    var m = b.dataset.m;
+    var active = (m === S.mode) || (m === 'zerlegen_h' && S.mode === 'zerlegen_v');
+    b.setAttribute('aria-pressed', String(active));
+  });
+
+  var bAlt = document.getElementById('b-alt');
+  if (S.mode === 'masse'){
+    bAlt.textContent = S.reveal ? 'Verstecken (?)' : 'Masse ? zeigen';
+    bAlt.disabled = false;
+  } else if (S.mode === 'zerlegen_h' || S.mode === 'zerlegen_v'){
+    bAlt.textContent = S.mode === 'zerlegen_h' ? 'Senkrecht schneiden' : 'Waagrecht schneiden';
+    bAlt.disabled = false;
+  } else {
+    bAlt.textContent = 'Grosses Rechteck';
+    bAlt.disabled = true;
+  }
+
+  var reg = document.getElementById('regel');
+  var schr = [], res = '';
+  if (S.mode === 'masse'){
+    reg.innerHTML = '<b>Schritt 1:</b> Fehlende Masse an den Gegenkanten ablesen (gesamt minus bekannt).';
+    schr.push('<li data-n="→">Waagrecht: ' + P.W + ' m − ' + topW + ' m = <b>' + (S.reveal ? P.cutW + ' m' : '?') + '</b></li>');
+    schr.push('<li data-n="↓">Senkrecht: ' + P.H + ' m − ' + rightH + ' m = <b>' + (S.reveal ? P.cutH + ' m' : '?') + '</b></li>');
+    res = S.reveal ? 'Alle Masse sind bekannt: jetzt zerlegen oder ergänzen!' : 'Tippen Sie auf «Masse ? zeigen» oder «Nächster Schritt».';
+  } else if (S.mode === 'zerlegen_h'){
+    var a1 = topW * P.cutH, a2 = P.W * rightH;
+    reg.innerHTML = '<b>Weg 1 (Zerlegen waagrecht):</b> L-Form in zwei Rechtecke teilen und zusammenzählen.';
+    schr.push('<li data-n="A₁">Oben: ' + topW + ' · ' + P.cutH + ' = <b>' + a1 + ' m²</b></li>');
+    schr.push('<li data-n="A₂">Unten: ' + P.W + ' · ' + rightH + ' = <b>' + a2 + ' m²</b></li>');
+    res = 'Gesamtfläche: ' + a1 + ' + ' + a2 + ' = <b>' + total + ' m²</b>';
+  } else if (S.mode === 'zerlegen_v'){
+    var v1 = topW * P.H, v2 = P.cutW * rightH;
+    reg.innerHTML = '<b>Weg 1 (Zerlegen senkrecht):</b> Anders geschnitten — gleiches Resultat!';
+    schr.push('<li data-n="A₁">Links: ' + topW + ' · ' + P.H + ' = <b>' + v1 + ' m²</b></li>');
+    schr.push('<li data-n="A₂">Rechts: ' + P.cutW + ' · ' + rightH + ' = <b>' + v2 + ' m²</b></li>');
+    res = 'Gesamtfläche: ' + v1 + ' + ' + v2 + ' = <b>' + total + ' m²</b>';
+  } else {
+    reg.innerHTML = '<b>Weg 2 (Ergänzen):</b> Grosses Rechteck rechnen und schraffierte Ecke abziehen.';
+    schr.push('<li data-n="1.">Grosses Rechteck: ' + P.W + ' · ' + P.H + ' = <b>' + gross + ' m²</b></li>');
+    schr.push('<li data-n="2.">Fehlende Ecke abziehen: − (' + P.cutW + ' · ' + P.cutH + ') = <b>− ' + ecke + ' m²</b></li>');
+    res = 'Kontrolle: ' + gross + ' − ' + ecke + ' = <b>' + total + ' m²</b> (gleich wie Zerlegen!)';
+  }
+
+  document.getElementById('buehne').innerHTML = D.lFormSvg(P.W, P.H, P.cutW, P.cutH, { mode: S.mode, reveal: S.reveal });
+  document.getElementById('schritte').innerHTML = schr.join('');
+  document.getElementById('res').innerHTML = res;
+}
+
+document.querySelectorAll('#presets .pill').forEach(function(b){
+  b.addEventListener('click', function(){ S.pIdx = Number(b.dataset.p); S.reveal = false; render(); });
+});
+document.querySelectorAll('#modi .pill').forEach(function(b){
+  b.addEventListener('click', function(){ S.mode = b.dataset.m; if (S.mode !== 'masse') S.reveal = true; render(); });
+});
+document.getElementById('b-alt').addEventListener('click', function(){
+  if (S.mode === 'masse') S.reveal = !S.reveal;
+  else if (S.mode === 'zerlegen_h') S.mode = 'zerlegen_v';
+  else if (S.mode === 'zerlegen_v') S.mode = 'zerlegen_h';
+  render();
+});
+document.getElementById('b-next').addEventListener('click', function(){
+  if (S.mode === 'masse' && !S.reveal){ S.reveal = true; }
+  else if (S.mode === 'masse'){ S.mode = 'zerlegen_h'; }
+  else if (S.mode === 'zerlegen_h' || S.mode === 'zerlegen_v'){ S.mode = 'ergaenzen'; }
+  else { S.mode = 'masse'; S.reveal = false; }
+  render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>

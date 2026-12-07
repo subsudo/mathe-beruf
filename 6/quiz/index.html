@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Quiz Zuordnungen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Quiz zu Dossier 6 «Zuordnungen und Dreisatz», Seite 21: Proportionale, umgekehrte, gemischte und alltägliche Dreisatz-Fragen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d6.css">
+<style>
+.quiz-karte{margin:8px 0;padding:14px 12px;border:2px solid var(--a);border-radius:var(--r);background:#fff}
+.quiz-kat{display:inline-block;padding:2px 8px;border-radius:99px;background:var(--t);color:var(--a-dunkel);font:700 12px var(--ti);margin-bottom:6px}
+.quiz-frage{margin:0;font:700 17.5px/1.35 var(--ti);color:var(--k)}
+.quiz-sieg{margin:10px 0;padding:14px;border:1.5px solid var(--gut);border-radius:var(--r);background:var(--gut-hell);color:var(--gut);text-align:center;font:600 15.5px/1.4 var(--tx)}
+.quiz-sieg b{font-family:var(--ti);font-weight:800;font-size:17px}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Quiz · S. 21</span><span>Zuordnungen &amp; Dreisatz</span></div>
+ <h1 style="margin-top:10px">Quiz Zuordnungen</h1>
+ <p class="lead" style="margin-bottom:8px">Wähle die richtige Antwort — Proportional, umgekehrt oder Mischverhältnis.</p>
+
+ <div class="stat-leiste" aria-live="polite">
+  <span>Frage: <b id="stand">1 / 10</b></span>
+  <span>Punkte: <b id="punkte">0</b></span>
+ </div>
+
+ <div id="quiz-bereich">
+  <div class="quiz-karte">
+   <span class="quiz-kat" id="kat"></span>
+   <p class="quiz-frage" id="frage"></p>
+  </div>
+
+  <div class="quiz-opts" id="opts"></div>
+
+  <p class="meldung" id="meldung" aria-live="polite" style="min-height:22px;text-align:center"></p>
+  <p class="erkl" id="erkl" style="min-height:38px"></p>
+
+  <div class="leiste">
+   <div class="zeile">
+    <button type="button" class="btn prim hidden" id="b-weiter" style="flex:1">Nächste Frage</button>
+    <button type="button" class="btn" id="b-neu">Neu mischen</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="quiz-sieg hidden" id="sieg" role="status" aria-live="polite"></div>
+
+ <a class="weiter" href="../anlass/"><span><b>Weiter zur Vorlage</b><span>Anlassplaner (S. 22)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+
+var FRAGEN = [
+  {
+    kat: 'Proportional',
+    q: '4 Brötchen kosten CHF 6.–. Wie viel kosten 10 Brötchen?',
+    ok: 'CHF 15.–',
+    falsch: ['CHF 12.–', 'CHF 24.–', 'CHF 2,40'],
+    w: '1 Brötchen kostet CHF 1,50 → 10 · 1,50 = CHF 15.–.'
+  },
+  {
+    kat: 'Umgekehrt proportional',
+    q: '3 Pumpen füllen ein Becken in 8 Stunden. Wie lange brauchen 4 gleiche Pumpen?',
+    ok: '6 Stunden',
+    falsch: ['10,7 Stunden', '4 Stunden', '12 Stunden'],
+    w: 'Produkt bleibt konstant: 3 · 8 = 24 Pumpenstunden. 24 : 4 = 6 Stunden.'
+  },
+  {
+    kat: 'Diagramm erkennen',
+    q: 'Woran erkennst du eine proportionale Zuordnung im Koordinatensystem?',
+    ok: 'Gerade durch (0 | 0)',
+    falsch: ['Jede gerade Linie', 'Gebogene Kurve', 'Waagrechte Linie'],
+    w: 'Nur eine gerade Linie direkt durch den Ursprung (0 | 0) ist proportional.'
+  },
+  {
+    kat: 'Zwischenwert',
+    q: '6 Meter Kabel kosten CHF 15.–. Wie viel kosten 9 Meter? (Schlauer Zwischenwert!)',
+    ok: 'CHF 22,50',
+    falsch: ['CHF 18.–', 'CHF 27.–', 'CHF 20.–'],
+    w: 'Über 3 Meter rechnen: 3 m kosten CHF 7,50 → 9 m kosten 3 · 7,50 = CHF 22,50.'
+  },
+  {
+    kat: 'Umgekehrt proportional',
+    q: 'Ein Vorrat reicht für 12 Gäste genau 6 Tage. Wie lange reicht er für 8 Gäste?',
+    ok: '9 Tage',
+    falsch: ['4 Tage', '16 Tage', '8 Tage'],
+    w: '12 · 6 = 72 Tagesrationen. 72 : 8 = 9 Tage.'
+  },
+  {
+    kat: 'Nicht proportional',
+    q: 'Ein Handy-Abo kostet CHF 20.– Grundgebühr plus CHF 0,10 pro Minute. Ist das proportional?',
+    ok: 'Nein, wegen der Grundgebühr',
+    falsch: ['Ja, genau proportional', 'Ja, umgekehrt proportional', 'Nur am Wochenende'],
+    w: 'Bei 0 Minuten zahlt man schon CHF 20.– statt CHF 0.– → doppelte Minuten kosten nicht das Doppelte.'
+  },
+  {
+    kat: 'Mischverhältnis',
+    q: 'Sirup und Wasser im Verhältnis 1 : 4 mischen für 15 Liter Getränk. Wie viel Sirup braucht es?',
+    ok: '3 Liter',
+    falsch: ['3,75 Liter', '12 Liter', '5 Liter'],
+    w: '1 + 4 = 5 Teile total. 15 : 5 = 3 Liter Sirup (und 12 Liter Wasser).'
+  },
+  {
+    kat: 'Verteilen',
+    q: 'Lea (2 Anteile) und Ben (3 Anteile) teilen CHF 45.– gerecht auf. Wie viel bekommt Ben?',
+    ok: 'CHF 27.–',
+    falsch: ['CHF 18.–', 'CHF 15.–', 'CHF 22,50'],
+    w: 'Summe: 2 + 3 = 5 Anteile. 1 Anteil = CHF 9.– → Ben bekommt 3 · 9 = CHF 27.–.'
+  },
+  {
+    kat: 'Tempo & Zeit',
+    q: 'Mit 60 km/h dauert der Weg 4 Stunden. Wie lange dauert er mit 80 km/h?',
+    ok: '3 Stunden',
+    falsch: ['5,3 Stunden', '2 Stunden', '3,5 Stunden'],
+    w: 'Strecke = 60 · 4 = 240 km. 240 : 80 = 3 Stunden.'
+  },
+  {
+    kat: 'Einheitspreis',
+    q: '5 kg Äpfel kosten CHF 17,50. Wie viel kostet 1 kg?',
+    ok: 'CHF 3,50',
+    falsch: ['CHF 2,50', 'CHF 4,50', 'CHF 3.–'],
+    w: '17,50 : 5 = CHF 3,50 pro Kilogramm.'
+  }
+];
+
+var deck = [], idx = 0, punkte = 0, gesperrt = false;
+
+function starten(){
+  deck = D.shuffle(FRAGEN);
+  idx = 0;
+  punkte = 0;
+  document.getElementById('quiz-bereich').classList.remove('hidden');
+  document.getElementById('sieg').className = 'quiz-sieg hidden';
+  zeigen();
+}
+
+function zeigen(){
+  gesperrt = false;
+  var f = deck[idx];
+  document.getElementById('stand').textContent = (idx + 1) + ' / ' + deck.length;
+  document.getElementById('punkte').textContent = String(punkte);
+  document.getElementById('kat').textContent = f.kat;
+  document.getElementById('frage').textContent = f.q;
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  document.getElementById('erkl').textContent = '';
+  document.getElementById('b-weiter').classList.add('hidden');
+
+  var opts = D.shuffle([f.ok].concat(f.falsch));
+  var box = document.getElementById('opts');
+  box.innerHTML = '';
+  opts.forEach(function(opt){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'quiz-opt';
+    btn.textContent = opt;
+    btn.addEventListener('click', function(){ pruefe(opt, btn); });
+    box.appendChild(btn);
+  });
+}
+
+function pruefe(opt, btn){
+  if (gesperrt) return;
+  gesperrt = true;
+  var f = deck[idx];
+  var meld = document.getElementById('meldung');
+  var erkl = document.getElementById('erkl');
+  if (opt === f.ok){
+    punkte++;
+    btn.classList.add('gut');
+    meld.className = 'meldung gut';
+    meld.textContent = 'Richtig!';
+  } else {
+    btn.classList.add('falsch');
+    document.querySelectorAll('#opts .quiz-opt').forEach(function(b){
+      if (b.textContent === f.ok) b.classList.add('gut');
+    });
+    meld.className = 'meldung falsch';
+    meld.textContent = 'Nicht ganz — richtig ist «' + f.ok + '».';
+  }
+  document.getElementById('punkte').textContent = String(punkte);
+  erkl.textContent = f.w;
+  var bw = document.getElementById('b-weiter');
+  bw.textContent = idx < deck.length - 1 ? 'Nächste Frage' : 'Auswertung anzeigen';
+  bw.classList.remove('hidden');
+}
+
+document.getElementById('b-weiter').addEventListener('click', function(){
+  if (idx < deck.length - 1){
+    idx++;
+    zeigen();
+  } else {
+    document.getElementById('quiz-bereich').classList.add('hidden');
+    var s = document.getElementById('sieg');
+    s.className = 'quiz-sieg';
+    s.innerHTML = '<b>Geschafft!</b> ' + punkte + ' von ' + deck.length + ' Fragen richtig beantwortet.<br><br><button type="button" class="btn prim" id="b-nochmal">Nochmal spielen</button>';
+    document.getElementById('b-nochmal').addEventListener('click', starten);
+  }
+});
+document.getElementById('b-neu').addEventListener('click', starten);
+window.QUIZ = { start: starten, deck: function(){ return deck; }, current: function(){ return deck[idx]; } };
+starten();
+})();
+</script>
+</body>
+</html>

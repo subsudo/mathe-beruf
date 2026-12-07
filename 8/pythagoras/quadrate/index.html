@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Pythagoras Quadrate · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Geometrie», Seite 10: Im rechtwinkligen Dreieck gilt a² + b² = c² sichtbar an den Quadraten.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d8.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 10</span><span>Pythagoras</span></div>
+
+ <div class="pills" id="tripel" role="group" aria-label="Dreieck wählen">
+  <button type="button" class="pill" data-t="0" aria-pressed="true">3 – 4 – 5</button>
+  <button type="button" class="pill" data-t="1" aria-pressed="false">6 – 8 – 10</button>
+  <button type="button" class="pill" data-t="2" aria-pressed="false">5 – 12 – 13</button>
+ </div>
+
+ <div class="pills" id="ziel" role="group" aria-label="Was ist gesucht?">
+  <button type="button" class="pill" data-z="c" aria-pressed="true">Hypotenuse c</button>
+  <button type="button" class="pill" data-z="b" aria-pressed="false">Kathete b</button>
+ </div>
+
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="buehne"></div>
+
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="res"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-zur" style="flex:1">Zurück</button>
+   <button type="button" class="btn prim" id="b-next" style="flex:2">Weiter</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <span><b>Weiter üben</b><span>Trainer Pythagoras (S. 11)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8;
+var TRIPEL = [[3, 4, 5], [6, 8, 10], [5, 12, 13]];
+var S = { tIdx: 0, ziel: 'c', step: 2 };
+
+function render(){
+  var tr = TRIPEL[S.tIdx], a = tr[0], b = tr[1], c = tr[2];
+  document.querySelectorAll('#tripel .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(Number(p.dataset.t) === S.tIdx)); });
+  document.querySelectorAll('#ziel .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(p.dataset.z === S.ziel)); });
+
+  var modes = ['seite', 'klein', 'alle'];
+  var mode = modes[S.step];
+  var reg = document.getElementById('regel');
+  var schr = [], res = '';
+
+  if (S.step === 0){
+    reg.innerHTML = '<b>Schritt 1:</b> Gegenüber dem rechten Winkel (90°) liegt die <b>längste Seite c</b>.';
+    schr.push('<li data-n="1.">Kurze Seiten (Katheten): a = ' + a + ' m, b = ' + (S.ziel === 'b' ? '?' : b + ' m') + '</li>');
+    schr.push('<li data-n="2.">Längste Seite (Hypotenuse): <b>c = ' + (S.ziel === 'c' ? '?' : c + ' m') + '</b></li>');
+    res = S.ziel === 'c' ? 'Gesucht ist die längste Seite c → <b>plus</b> rechnen.' : 'Kurze Seite b gesucht → <b>minus</b> rechnen (c² − a²).';
+  } else if (S.step === 1){
+    reg.innerHTML = '<b>Schritt 2:</b> Quadrate auf den Seiten bilden: ' + a + '² = ' + (a * a) + ' und ' + b + '² = ' + (b * b) + '.';
+    if (S.ziel === 'c'){
+      schr.push('<li data-n="1.">Kleine Quadrate zusammen: ' + (a * a) + ' + ' + (b * b) + ' = <b>' + (c * c) + '</b></li>');
+    } else {
+      schr.push('<li data-n="1.">Grosses minus bekanntes Quadrat: ' + (c * c) + ' − ' + (a * a) + ' = <b>' + (b * b) + '</b></li>');
+    }
+    res = 'Das gefundene Quadrat hat Fläche <b>' + (S.ziel === 'c' ? c * c : b * b) + ' m²</b>.';
+  } else {
+    reg.innerHTML = '<b>Schritt 3:</b> Die beiden kleinen Quadrate (' + (a * a) + ' + ' + (b * b) + ') sind zusammen genau gleich gross wie das grosse (' + (c * c) + ')!';
+    if (S.ziel === 'c'){
+      schr.push('<li data-n="1.">a² + b² = ' + (a * a) + ' + ' + (b * b) + ' = <b>' + (c * c) + '</b></li>');
+      schr.push('<li data-n="2.">Wurzel ziehen: √' + (c * c) + ' = <b>' + c + ' m</b></li>');
+      res = '<b>c = ' + c + ' m</b> (Kontrolle: längste Seite!)';
+    } else {
+      schr.push('<li data-n="1.">c² − a² = ' + (c * c) + ' − ' + (a * a) + ' = <b>' + (b * b) + '</b></li>');
+      schr.push('<li data-n="2.">Wurzel ziehen: √' + (b * b) + ' = <b>' + b + ' m</b></li>');
+      res = '<b>b = ' + b + ' m</b> (Kontrolle: kürzer als c = ' + c + ' m!)';
+    }
+  }
+
+  document.getElementById('buehne').innerHTML = D.pythagorasSvg(a, b, c, {
+    mode: mode, gesucht: S.ziel === 'b' ? 'b' : (S.step === 0 ? 'c' : null),
+    bLbl: S.ziel === 'b' && S.step === 0 ? 'b = ?' : null
+  });
+  document.getElementById('schritte').innerHTML = schr.join('');
+  document.getElementById('res').innerHTML = res;
+  document.getElementById('b-zur').disabled = S.step === 0;
+  document.getElementById('b-next').textContent = S.step >= 2 ? 'Von vorn' : 'Weiter (' + (S.step + 1) + '/3)';
+}
+
+document.querySelectorAll('#tripel .pill').forEach(function(p){
+  p.addEventListener('click', function(){ S.tIdx = Number(p.dataset.t); render(); });
+});
+document.querySelectorAll('#ziel .pill').forEach(function(p){
+  p.addEventListener('click', function(){ S.ziel = p.dataset.z; render(); });
+});
+document.getElementById('b-zur').addEventListener('click', function(){ if (S.step > 0){ S.step--; render(); } });
+document.getElementById('b-next').addEventListener('click', function(){ S.step = (S.step + 1) % 3; render(); });
+
+render();
+})();
+</script>
+</body>
+</html>

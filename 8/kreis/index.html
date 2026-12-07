@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Kreis · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Geometrie», Seite 14–15: Radius/Durchmesser, Umfang u = π · d und Fläche A = π · r · r (π ≈ 3,14).">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d8, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+
+function genRD(stufe){
+  var einh = wahl(['cm', 'm', 'dm']);
+  var rv = stufe === 1 ? r(3, 25) : stufe === 2 ? clean(wahl([2.5, 3.5, 4.5, 7.5, 12.5, 15])) : clean(wahl([1.2, 3.4, 5.6, 8.5, 14.5]));
+  var dv = clean(2 * rv);
+  if (Math.random() < 0.5){
+    return {
+      satz: '<div class="fig-box">' + D.kreisSvg(dv, { mode: 'rd', einh: einh, showR: false, showD: true }) + '</div>Durchmesser d = ' + fmt(dv) + ' ' + einh + '. Wie gross ist der Radius r?',
+      frage: ['r =', '?', wort(einh)],
+      antwort: rv, komma: true, art: 'r ↔ d',
+      weg: ['Radius ist halb so lang wie der Durchmesser: r = d : 2', fmt(dv) + ' : 2 = <b>' + fmt(rv) + ' ' + einh + '</b>'],
+      tipp: 'r ist immer die Hälfte von d.',
+      diagnose: function(v){ return Math.abs(v - clean(dv * 2)) < 1e-9 ? 'Nicht mal 2! Der Radius geht nur von der Mitte zum Rand (d : 2).' : ''; }
+    };
+  }
+  return {
+    satz: '<div class="fig-box">' + D.kreisSvg(dv, { mode: 'rd', einh: einh, showR: true, showD: false }) + '</div>Radius r = ' + fmt(rv) + ' ' + einh + '. Wie gross ist der Durchmesser d?',
+    frage: ['d =', '?', wort(einh)],
+    antwort: dv, komma: true, art: 'r ↔ d',
+    weg: ['Durchmesser ist doppelt so lang wie der Radius: d = 2 · r', '2 · ' + fmt(rv) + ' = <b>' + fmt(dv) + ' ' + einh + '</b>'],
+    tipp: 'd geht ganz quer durch den Kreis: 2 · r.'
+  };
+}
+
+function genUmfang(stufe){
+  var einh = wahl(['cm', 'm']);
+  var gibtR = stufe > 1 && Math.random() < 0.5;
+  var d = stufe === 1 ? wahl([10, 20, 30, 40, 50, 100]) : stufe === 2 ? wahl([4, 6, 8, 12, 14, 15, 25]) : clean(wahl([3, 5, 7, 9, 1.5, 2.5]));
+  var rv = clean(d / 2), u = clean(3.14 * d);
+  return {
+    satz: '<div class="fig-box">' + D.kreisSvg(d, { mode: 'aufg', einh: einh, showR: gibtR, showD: !gibtR }) + '</div>Kreisumfang u berechnen (π ≈ 3,14).',
+    frage: ['u =', '?', wort(einh)],
+    antwort: u, komma: true, art: 'Umfang u',
+    weg: (gibtR ? ['Zuerst Durchmesser: d = 2 · ' + fmt(rv) + ' = ' + fmt(d) + ' ' + einh] : []).concat([
+      'u = π · d = 3,14 · ' + fmt(d),
+      '3,14 · ' + fmt(d) + ' = <b>' + fmt(u) + ' ' + einh + '</b>'
+    ]),
+    bild: function(){ return D.kreisSvg(d, { mode: 'abrollen', einh: einh, schritt: 3.14 }); },
+    regel: 'Umfang ist gut 3-mal der Durchmesser: u = 3,14 · d.',
+    tipp: gibtR ? 'Zuerst r verdoppeln für d, dann mal 3,14!' : 'u = 3,14 · d rechnen.',
+    diagnose: function(v){
+      if (gibtR && Math.abs(v - clean(3.14 * rv)) < 0.05) return 'Achtung: Du hast 3,14 · r gerechnet. Für u braucht es den Durchmesser d = 2 · r!';
+      return '';
+    }
+  };
+}
+
+function genFlaeche(stufe){
+  var einh = wahl(['cm', 'm']);
+  var gibtD = stufe > 1 && Math.random() < 0.5;
+  var rv = stufe === 1 ? wahl([1, 2, 5, 10]) : stufe === 2 ? wahl([3, 4, 6, 7, 8, 20]) : clean(wahl([1.5, 2.5, 9, 15]));
+  var dv = clean(2 * rv), A = clean(3.14 * rv * rv);
+  return {
+    satz: '<div class="fig-box">' + D.kreisSvg(dv, { mode: 'aufg', einh: einh, showR: !gibtD, showD: gibtD }) + '</div>Kreisfläche A berechnen (π ≈ 3,14).',
+    frage: ['A =', '?', wort(einh + '²')],
+    antwort: A, komma: true, art: 'Fläche A',
+    weg: (gibtD ? ['Achtung d gegeben → erst halbieren: r = ' + fmt(dv) + ' : 2 = ' + fmt(rv) + ' ' + einh] : []).concat([
+      'A = π · r · r = 3,14 · ' + fmt(rv) + ' · ' + fmt(rv),
+      '<b>' + fmt(A) + ' ' + einh + '²</b>'
+    ]),
+    bild: function(){ return D.kreisSvg(dv, { mode: 'flaeche', einh: einh }); },
+    regel: 'Für die Fläche immer r (nicht d) zweimal malnehmen: A = 3,14 · r · r.',
+    tipp: gibtD ? 'Falle vermeiden: zuerst r = d : 2 bestimmen!' : 'A = 3,14 · r · r (Radius zweimal malnehmen).',
+    diagnose: function(v){
+      if (gibtD && Math.abs(v - clean(3.14 * dv * dv)) < 0.1) return 'Falle: Du hast d statt r genommen! Vorher halbieren: r = ' + fmt(rv) + '.';
+      if (Math.abs(v - clean(3.14 * dv)) < 0.05) return 'Das ist der Umfang (3,14 · d), gesucht ist die Fläche (3,14 · r · r)!';
+      return '';
+    }
+  };
+}
+
+function genBeruf(stufe){
+  if (Math.random() < 0.5){
+    var d = stufe === 1 ? wahl([20, 40, 50]) : wahl([30, 60, 80]), u = clean(3.14 * d);
+    return {
+      satz: '<b>Schreinerei:</b> Eine runde Tischplatte hat Durchmesser d = ' + d + ' cm. Wie lang ist das Kantenband (Umfang)?',
+      frage: ['Band:', '?', wort('cm')],
+      antwort: u, komma: true, art: 'Im Beruf',
+      weg: ['u = 3,14 · d', '3,14 · ' + d + ' = <b>' + fmt(u) + ' cm</b>'],
+      bild: function(){ return D.kreisSvg(d, { mode: 'abrollen', einh: 'cm', schritt: 3.14 }); },
+      tipp: 'Kantenband rundherum = Umfang (3,14 · d).'
+    };
+  }
+  var rv = stufe === 1 ? wahl([2, 5, 10]) : wahl([3, 4, 6, 15]), A = clean(3.14 * rv * rv);
+  return {
+    satz: '<b>Gartenbau · Küche:</b> Eine runde Fläche (Beet oder Backform) hat Radius r = ' + rv + ' m. Fläche?',
+    frage: ['Fläche:', '?', wort('m²')],
+    antwort: A, komma: true, art: 'Im Beruf',
+    weg: ['A = 3,14 · r · r', '3,14 · ' + rv + ' · ' + rv + ' = <b>' + fmt(A) + ' m²</b>'],
+    bild: function(){ return D.kreisSvg(2 * rv, { mode: 'flaeche', einh: 'm' }); },
+    tipp: 'A = 3,14 · r · r.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd8-kreis',
+  titel: 'Trainer Kreis',
+  kopf: '<span>Dossier 8 · Weiter üben · S. 14–15</span><span>Kreis (π ≈ 3,14)</span>',
+  lead: 'Radius und Durchmesser, Umfang (π · d) und Fläche (π · r · r).',
+  bereiche: [
+    { id: 'rd', name: 'r ↔ d', info: 'Radius & Durchmesser', gen: genRD },
+    { id: 'u', name: 'Umfang u', info: 'π · d (π ≈ 3,14)', gen: genUmfang },
+    { id: 'a', name: 'Fläche A', info: 'π · r · r (erst d : 2!)', gen: genFlaeche },
+    { id: 'beruf', name: 'Im Beruf', info: 'Tisch, Rad, Beet', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Dreieck im Rechteck · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Geometrie», Seite 8: Jedes Dreieck ist ein halbes Rechteck (A = g · h : 2).">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d8.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 8</span><span>Dreieck</span></div>
+
+ <div class="stell">
+  <div class="st">
+   <div class="lab">Grundlinie g</div>
+   <div class="reihe">
+    <button type="button" id="g-m" aria-label="Grundlinie kleiner">−</button>
+    <output id="g-v">6 m</output>
+    <button type="button" id="g-p" aria-label="Grundlinie grösser">+</button>
+   </div>
+  </div>
+  <div class="st">
+   <div class="lab">Höhe h</div>
+   <div class="reihe">
+    <button type="button" id="h-m" aria-label="Höhe kleiner">−</button>
+    <output id="h-v">4 m</output>
+    <button type="button" id="h-p" aria-label="Höhe grösser">+</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="pills" id="spitze" role="group" aria-label="Spitze verschieben">
+  <button type="button" class="pill" data-sp="0.15" aria-pressed="false">Spitze links</button>
+  <button type="button" class="pill" data-sp="0.5" aria-pressed="true">Mitte</button>
+  <button type="button" class="pill" data-sp="0.85" aria-pressed="false">rechts</button>
+ </div>
+
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="buehne"></div>
+
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="res"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-zur" style="flex:1">Zurück</button>
+   <button type="button" class="btn prim" id="b-next" style="flex:2">Weiter</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <span><b>Weiter üben</b><span>Trainer Dreieck (S. 9)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8;
+var MODES = ['rechteck', 'haelfte', 'hoehe'];
+var S = { g: 6, h: 4, sp: 0.5, step: 1 };
+
+function render(){
+  document.getElementById('g-v').textContent = S.g + ' m';
+  document.getElementById('h-v').textContent = S.h + ' m';
+  document.getElementById('g-m').disabled = S.g <= 2;
+  document.getElementById('g-p').disabled = S.g >= 10;
+  document.getElementById('h-m').disabled = S.h <= 2;
+  document.getElementById('h-p').disabled = S.h >= 6;
+  document.querySelectorAll('#spitze .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(Number(b.dataset.sp) === S.sp));
+  });
+
+  var mode = MODES[S.step];
+  var rectA = S.g * S.h, triA = rectA / 2;
+  var reg = document.getElementById('regel');
+  var schr = [], res = '';
+  if (mode === 'rechteck'){
+    reg.innerHTML = '<b>Schritt 1:</b> Rechteck um das Dreieck denken (g · h).';
+    schr.push('<li data-n="1.">Rechteck: ' + S.g + ' · ' + S.h + ' = <b>' + rectA + ' m²</b></li>');
+    res = 'Das Dreieck füllt genau die Hälfte dieses Rechtecks.';
+  } else if (mode === 'haelfte'){
+    reg.innerHTML = '<b>Schritt 2:</b> Die weissen Ecken aussen sind zusammen genau gleich gross wie das blaue Dreieck.';
+    schr.push('<li data-n="1.">Rechteck: ' + S.g + ' · ' + S.h + ' = ' + rectA + ' m²</li>');
+    schr.push('<li data-n="2.">Halbieren: ' + rectA + ' : 2 = <b>' + D.fmt(triA) + ' m²</b></li>');
+    res = '<b>A = g · h : 2 = ' + D.fmt(triA) + ' m²</b> (egal wo die Spitze steht!)';
+  } else {
+    reg.innerHTML = '<b>Schritt 3 (Achtung Falle):</b> Immer die senkrechte Höhe h nehmen (90°), nie die schräge Seite!';
+    schr.push('<li data-n="✓">Höhe steht senkrecht auf g: <b>h = ' + S.h + ' m</b></li>');
+    schr.push('<li data-n="✗">Schräge Seite ist länger — nicht zum Flächenrechnen nehmen.</li>');
+    res = 'Fläche bleibt exakt <b>' + D.fmt(triA) + ' m²</b>.';
+  }
+
+  document.getElementById('buehne').innerHTML = D.dreieckSvg(S.g, S.h, { mode: mode, apexFrac: S.sp });
+  document.getElementById('schritte').innerHTML = schr.join('');
+  document.getElementById('res').innerHTML = res;
+  document.getElementById('b-zur').disabled = S.step === 0;
+  document.getElementById('b-next').textContent = S.step >= 2 ? 'Von vorn' : 'Weiter (' + (S.step + 1) + '/3)';
+}
+
+document.getElementById('g-m').addEventListener('click', function(){ if (S.g > 2){ S.g--; render(); } });
+document.getElementById('g-p').addEventListener('click', function(){ if (S.g < 10){ S.g++; render(); } });
+document.getElementById('h-m').addEventListener('click', function(){ if (S.h > 2){ S.h--; render(); } });
+document.getElementById('h-p').addEventListener('click', function(){ if (S.h < 6){ S.h++; render(); } });
+document.querySelectorAll('#spitze .pill').forEach(function(b){
+  b.addEventListener('click', function(){ S.sp = Number(b.dataset.sp); render(); });
+});
+document.getElementById('b-zur').addEventListener('click', function(){ if (S.step > 0){ S.step--; render(); } });
+document.getElementById('b-next').addEventListener('click', function(){ S.step = (S.step + 1) % 3; render(); });
+
+render();
+})();
+</script>
+</body>
+</html>

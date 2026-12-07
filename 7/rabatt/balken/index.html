@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Rabatt &amp; Zuschlag · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 7 «Prozentrechnen», Seite 8: Rabatt, Zuschlag und Schweizer MWST (8,1 % und 2,6 %) am Prozentbalken verstehen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d7.css">
+<style>
+.artwahl{margin-top:4px}
+.artwahl button{min-height:44px;font-size:15px;padding:4px 4px}
+.wege{margin-top:6px}
+.wege button{font-size:15px;min-height:44px;padding:4px 6px}
+.gl{font-size:22px;gap:5px}
+.regel{margin:5px 2px;font-size:14.5px;line-height:1.32;color:var(--k80);min-height:36px;text-align:center}
+.pb-stage{background:var(--t);border-radius:var(--r);padding:8px 8px 6px;margin-bottom:4px}
+.pb-stage svg{display:block;width:100%;height:auto;overflow:visible}
+.pb-stage text{font-family:var(--ti);font-variant-numeric:tabular-nums}
+.anim-balken{transition:width .45s cubic-bezier(.3,.75,.3,1),x .45s cubic-bezier(.3,.75,.3,1)}
+@media (max-width:420px){
+ .gl{font-size:20px}
+ .chip{min-height:48px;padding:0 .5em 0 .28em}
+}
+ @media (max-height:700px){
+ .karte{padding:4px 0 2px}
+ .gl{font-size:20px}
+ .chip{min-height:46px}
+ .aendern{margin:2px 0 0}
+ .regel{margin:3px 2px;font-size:14px;min-height:34px}
+}
+@media (prefers-reduced-motion:reduce){.anim-balken{transition:none}}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Rabatt &amp; Zuschlag</span><span>Ausprobieren · S. 8</span></div>
+
+ <div class="seg artwahl" role="group" aria-label="Modus" id="artwahl">
+  <button type="button" data-a="rabatt" aria-pressed="true">Rabatt (−)</button>
+  <button type="button" data-a="zuschlag" aria-pressed="false">Zuschlag (+)</button>
+  <button type="button" data-a="mwst" aria-pressed="false">MWST</button>
+ </div>
+
+ <section class="karte" aria-label="Aufgabe">
+  <div class="gl" id="gl"></div>
+  <div class="kopf" id="kopf"></div>
+  <p class="aendern"><span id="ahint">Zahl antippen</span><button type="button" class="gen-btn" id="zufall"><svg viewBox="0 0 20 20" width="16" height="16" aria-hidden="true"><rect x="2.5" y="2.5" width="15" height="15" rx="3.2" fill="none" stroke="currentColor" stroke-width="1.7"/><circle cx="7" cy="7" r="1.25" fill="currentColor"/><circle cx="13" cy="7" r="1.25" fill="currentColor"/><circle cx="10" cy="10" r="1.25" fill="currentColor"/><circle cx="7" cy="13" r="1.25" fill="currentColor"/><circle cx="13" cy="13" r="1.25" fill="currentColor"/></svg>Zufällig generieren</button></p>
+ </section>
+
+ <div class="seg wege" role="group" aria-label="Rechenweg" id="wege">
+  <button type="button" data-w="schritte" aria-pressed="true">Zwei Schritte</button>
+  <button type="button" data-w="direkt" aria-pressed="false">Direkt (· Faktor)</button>
+ </div>
+ <p class="regel" id="regel"></p>
+
+ <div class="pb-stage" id="stage"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim gross" id="weiter">Erster Schritt</button>
+   <button type="button" class="btn" id="alle">Alle</button>
+   <button type="button" class="btn" id="nochmals">Nochmals</button>
+  </div>
+ </div>
+
+ <ol class="schritte" id="schritte" aria-live="polite"></ol>
+ <p class="resultat hidden" id="resultat" aria-live="polite"></p>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer Rabatt &amp; MWST</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+
+<div class="blatt-hg hidden" id="blatt">
+ <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="bkopf"><b id="bt">Zahl ändern</b><button type="button" class="x" id="bzu" aria-label="Schliessen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#333" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="bwert" id="bwert" aria-live="polite"></div>
+  <p class="bhin" id="bhin"></p>
+  <div class="tasten" id="btasten">
+   <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+   <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+   <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+   <button type="button" data-k="zur" class="leise" aria-label="Löschen"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 6h12a2 2 0 012 2v12a2 2 0 01-2 2H11l-8-8z" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M13 11l6 6M19 11l-6 6" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button type="button" data-k="0">0</button>
+   <button type="button" data-k="ok" class="ok" id="bok">OK</button>
+  </div>
+ </div>
+</div>
+
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var fmt = MB.fmt, chf = MB.chf, r5 = MB.runde5;
+
+var START = {
+  rabatt:   { G: 80, p: 20 },
+  zuschlag: { G: 300, p: 10 },
+  mwst:     { G: 100, p: 8.1 }
+};
+var POOL_G = [20, 40, 50, 60, 75, 80, 90, 100, 120, 150, 180, 200, 240, 250, 300, 350, 400, 480, 500, 650, 800, 950];
+var POOL_P = [5, 8, 10, 12, 15, 20, 25, 30, 35, 40, 50];
+var st = { art: 'rabatt', G: 80, p: 20, weg: 'schritte', step: 0 };
+
+function zufallsAufgabe(){
+  var G, p;
+  do {
+    G = MB.wahl(POOL_G);
+    p = st.art === 'mwst' ? MB.wahl([8.1, 2.6]) : MB.wahl(POOL_P);
+  } while (G === st.G && p === st.p);
+  st.G = G;
+  st.p = p;
+  st.step = 0;
+  zeichne();
+}
+
+function r3(x){ return Math.round(x * 1000) / 1000; }
+
+function zeichne(){
+  var G = st.G, p = st.p, istRab = st.art === 'rabatt';
+  var betragRoh = G * p / 100;
+  var endRoh = istRab ? G - betragRoh : G + betragRoh;
+  var betrag = r5(betragRoh);
+  var endPreis = r5(endRoh);
+  var neuP = r3(istRab ? 100 - p : 100 + p);
+  var faktor = Math.round(neuP * 1000) / 100000;
+  var pDez = Math.round(p * 1000) / 100000;
+  var fertig = st.step >= 2;
+
+  /* Modus-Segment */
+  $('artwahl').querySelectorAll('button').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.a === st.art));
+  });
+
+  /* Gleichung oben */
+  var opTxt = istRab ? '−' : '+';
+  var pLabel = fmt(p) + ' %';
+  $('gl').innerHTML =
+    '<button type="button" class="chip" data-edit="G" aria-label="Grundpreis ändern: ' + chf(G) + '">' + chf(G) + '</button>'
+    + '<span class="op">' + opTxt + '</span>'
+    + '<button type="button" class="chip" data-edit="p" aria-label="Prozentsatz ' + (st.art === 'mwst' ? 'wechseln' : 'ändern') + ': ' + pLabel + '">' + pLabel + '</button>'
+    + '<span class="erg-gr"><span class="op">=</span><span class="erg' + (fertig ? '' : ' offen') + '">' + (fertig ? chf(endPreis) : '?') + '</span></span>';
+
+  $('ahint').textContent = st.art === 'mwst' ? 'MWST antippen' : 'Zahl antippen';
+
+  var opP = istRab ? '−' : '+';
+  $('kopf').textContent = st.weg === 'schritte'
+    ? (st.step >= 1 ? fmt(p) + ' % von ' + chf(G) + ' = ' + chf(r3(betragRoh)) + (fertig ? ' → ' + chf(endPreis) : '') : '')
+    : (st.step >= 1 ? '100 % ' + opP + ' ' + fmt(p) + ' % = ' + fmt(neuP) + ' % (· ' + fmt(faktor) + ')' + (fertig ? ' → ' + chf(endPreis) : '') : '');
+
+  $('regel').innerHTML = st.weg === 'schritte'
+    ? (istRab ? '<b>Zwei Schritte:</b> Erst den Rabatt berechnen, dann vom Preis abziehen.' : '<b>Zwei Schritte:</b> Erst den Zuschlag berechnen, dann zum Preis zählen.')
+    : (istRab ? '<b>Direkt:</b> 100 % − ' + fmt(p) + ' % = <b>' + fmt(neuP) + ' %</b>, also Grundpreis · ' + fmt(faktor) + '.' : '<b>Direkt:</b> 100 % + ' + fmt(p) + ' % = <b>' + fmt(neuP) + ' %</b>, also Grundpreis · ' + fmt(faktor) + '.');
+
+  /* SVG Stage */
+  var W = 340, H = 196;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Prozentbalken zu Rabatt oder Zuschlag">'];
+  var bx = 18, by = 22, bh = 26;
+
+  if (istRab){
+    var bw = 304;
+    var wRest = bw * (neuP / 100);
+    var wCut = bw - wRest;
+    o.push('<text x="' + bx + '" y="14" font-size="11.5" font-weight="700" fill="#555">0 %</text>');
+    o.push('<text x="' + (bx + bw) + '" y="14" text-anchor="end" font-size="11.5" font-weight="800" fill="#333">100 % = ' + chf(G) + '</text>');
+    /* Grundbalken */
+    o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="5" fill="#fff" stroke="#333" stroke-width="1.8"/>');
+    if (st.step >= 1){
+      /* Restpreis links hell/dunkel, abgeschnittener Rabatt rechts gestrichelt */
+      o.push('<rect class="anim-balken" x="' + bx + '" y="' + by + '" width="' + wRest.toFixed(1) + '" height="' + bh + '" rx="4" fill="' + (st.step >= 2 ? '#5e4a8c' : '#c5bcdb') + '"/>');
+      o.push('<rect x="' + (bx + wRest).toFixed(1) + '" y="' + by + '" width="' + wCut.toFixed(1) + '" height="' + bh + '" rx="3" fill="#f9e3e1" stroke="#b3261e" stroke-width="1.5" stroke-dasharray="4 3"/>');
+      o.push('<line x1="' + (bx + wRest).toFixed(1) + '" y1="' + (by - 2) + '" x2="' + (bx + wRest).toFixed(1) + '" y2="' + (by + bh + 4) + '" stroke="#493870" stroke-width="2"/>');
+      var cutMid = bx + wRest + wCut / 2;
+      if (wCut >= 34){
+        o.push('<text x="' + cutMid.toFixed(1) + '" y="' + (by + 17) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#b3261e">−' + fmt(p) + ' %</text>');
+      }
+      o.push('<text x="' + (bx + bw) + '" y="' + (by + bh + 15) + '" text-anchor="end" font-size="11" font-weight="800" fill="#b3261e">Rabatt: −' + chf(r3(betragRoh)) + '</text>');
+    }
+    if (st.step >= 2){
+      o.push('<text x="' + bx + '" y="' + (by + bh + 15) + '" font-size="11.5" font-weight="800" fill="#493870">' + fmt(neuP) + ' % = ' + chf(endPreis) + '</text>');
+    }
+  } else {
+    /* Zuschlag / MWST: 100 % Balken bei ~74 % Breite, Zuschlag haengt rechts an */
+    var bw100 = 224;
+    var wAdd = Math.max(12, Math.min(82, bw100 * (p / 100)));
+    o.push('<text x="' + bx + '" y="14" font-size="11.5" font-weight="700" fill="#555">0 %</text>');
+    o.push('<text x="' + (bx + bw100) + '" y="14" text-anchor="middle" font-size="11.5" font-weight="800" fill="#333">100 % = ' + chf(G) + '</text>');
+    o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw100 + '" height="' + bh + '" rx="4" fill="' + (st.step >= 2 ? '#5e4a8c' : '#c5bcdb') + '" stroke="#333" stroke-width="1.8"/>');
+    if (st.step >= 1){
+      o.push('<rect class="anim-balken" x="' + (bx + bw100).toFixed(1) + '" y="' + by + '" width="' + wAdd.toFixed(1) + '" height="' + bh + '" rx="4" fill="' + (st.step >= 2 ? '#b8dec6' : '#dcedc8') + '" stroke="#2e7d4f" stroke-width="1.6"/>');
+      o.push('<line x1="' + (bx + bw100) + '" y1="' + (by - 2) + '" x2="' + (bx + bw100) + '" y2="' + (by + bh + 4) + '" stroke="#333" stroke-width="2"/>');
+      if (wAdd >= 36){
+        o.push('<text x="' + (bx + bw100 + wAdd / 2).toFixed(1) + '" y="' + (by + 16.5) + '" text-anchor="middle" font-size="10" font-weight="800" fill="#2e7d4f">+' + fmt(p) + ' %</text>');
+      } else {
+        o.push('<text x="' + (bx + bw100 + wAdd + 4).toFixed(1) + '" y="' + (by + 16.5) + '" font-size="10.5" font-weight="800" fill="#2e7d4f">+' + fmt(p) + ' %</text>');
+      }
+      o.push('<text x="' + (bx + bw100 + 2) + '" y="' + (by + bh + 15) + '" font-size="11" font-weight="800" fill="#2e7d4f">+' + chf(r3(betragRoh)) + '</text>');
+    }
+    if (st.step >= 2){
+      o.push('<text x="' + bx + '" y="' + (by + bh + 15) + '" font-size="11.5" font-weight="800" fill="#493870">' + fmt(neuP) + ' % = ' + chf(endPreis) + '</text>');
+    }
+  }
+
+  /* Rechenmodell darunter (2 Boxen) */
+  if (st.weg === 'schritte'){
+    o.push('<rect x="20" y="80" width="300" height="44" rx="8" fill="#fff" stroke="' + (st.step >= 1 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.6"/>');
+    o.push('<text x="32" y="107" font-size="13.5" font-weight="800" fill="#493870">1.</text>');
+    o.push('<text x="52" y="107" font-size="14" font-weight="800" fill="#111">' + fmt(p) + ' % von ' + chf(G) + ' =</text>');
+    o.push('<text x="308" y="107" text-anchor="end" font-size="15.5" font-weight="800" fill="' + (st.step >= 1 ? '#493870' : '#aaa') + '">' + (st.step >= 1 ? chf(r3(betragRoh)) : '?') + '</text>');
+
+    o.push('<rect x="20" y="136" width="300" height="48" rx="8" fill="' + (st.step >= 2 ? '#ebe7f3' : '#fff') + '" stroke="' + (st.step >= 2 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.8"/>');
+    o.push('<text x="32" y="165" font-size="13.5" font-weight="800" fill="#493870">2.</text>');
+    o.push('<text x="52" y="165" font-size="14" font-weight="800" fill="#111">' + chf(G) + ' ' + opP + ' ' + (st.step >= 1 ? chf(r3(betragRoh)) : '?') + ' =</text>');
+    o.push('<text x="308" y="165" text-anchor="end" font-size="16" font-weight="800" fill="' + (st.step >= 2 ? '#493870' : '#aaa') + '">' + (st.step >= 2 ? chf(endPreis) : '?') + '</text>');
+  } else {
+    o.push('<rect x="20" y="80" width="300" height="44" rx="8" fill="#fff" stroke="' + (st.step >= 1 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.6"/>');
+    o.push('<text x="32" y="107" font-size="13.5" font-weight="800" fill="#493870">1.</text>');
+    o.push('<text x="52" y="107" font-size="13.8" font-weight="800" fill="#111">100 % ' + opP + ' ' + fmt(p) + ' % = ' + (st.step >= 1 ? fmt(neuP) + ' %' : '?') + '</text>');
+    o.push('<text x="308" y="107" text-anchor="end" font-size="14.5" font-weight="800" fill="' + (st.step >= 1 ? '#493870' : '#aaa') + '">' + (st.step >= 1 ? '· ' + fmt(faktor) : '') + '</text>');
+
+    o.push('<rect x="20" y="136" width="300" height="48" rx="8" fill="' + (st.step >= 2 ? '#ebe7f3' : '#fff') + '" stroke="' + (st.step >= 2 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.8"/>');
+    o.push('<text x="32" y="165" font-size="13.5" font-weight="800" fill="#493870">2.</text>');
+    o.push('<text x="52" y="165" font-size="14" font-weight="800" fill="#111">' + chf(G) + ' · ' + (st.step >= 1 ? fmt(faktor) : '?') + ' =</text>');
+    o.push('<text x="308" y="165" text-anchor="end" font-size="16" font-weight="800" fill="' + (st.step >= 2 ? '#493870' : '#aaa') + '">' + (st.step >= 2 ? chf(endPreis) : '?') + '</text>');
+  }
+
+  o.push('</svg>');
+  $('stage').innerHTML = o.join('');
+
+  /* Schrittliste */
+  var li = [];
+  if (st.weg === 'schritte'){
+    if (st.step >= 1) li.push('<li data-n="1">' + fmt(p) + ' % von ' + chf(G) + ': ' + chf(G) + ' · ' + fmt(pDez) + ' = ' + chf(r3(betragRoh)) + '</li>');
+    if (st.step >= 2) li.push('<li data-n="2">' + (istRab ? 'Abziehen: ' : 'Dazuzählen: ') + chf(G) + ' ' + opP + ' ' + chf(r3(betragRoh)) + ' = <b>' + chf(endPreis) + '</b></li>');
+  } else {
+    if (st.step >= 1) li.push('<li data-n="1">100 % ' + opP + ' ' + fmt(p) + ' % = ' + fmt(neuP) + ' % (Faktor ' + fmt(faktor) + ')</li>');
+    if (st.step >= 2) li.push('<li data-n="2">' + chf(G) + ' · ' + fmt(faktor) + ' = <b>' + chf(endPreis) + '</b></li>');
+  }
+  $('schritte').innerHTML = li.join('');
+
+  var res = $('resultat');
+  if (fertig){
+    var extra = Math.abs(endPreis - endRoh) > 1e-4 ? ' (auf 5 Rappen gerundet)' : '';
+    var tipp = istRab && p === 15 ? ' Prüfungstipp: Bei 15 % Rabatt sparen Sie Zeit, wenn Sie direkt 85 % rechnen.' : '';
+    res.innerHTML = 'Neuer Preis: <b>' + chf(endPreis) + '</b>' + extra + '.' + tipp;
+    res.classList.remove('hidden');
+  } else res.classList.add('hidden');
+
+  $('weiter').textContent = st.step === 0 ? 'Erster Schritt' : st.step === 1 ? 'Zweiter Schritt' : 'Fertig';
+  $('weiter').classList.toggle('hidden', fertig);
+  $('alle').classList.toggle('hidden', fertig);
+  $('nochmals').classList.toggle('prim', fertig);
+}
+
+/* Steuerung */
+$('artwahl').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-a]'); if (!b) return;
+  var a = b.dataset.a; if (a === st.art) return;
+  st.art = a;
+  var ex = START[a];
+  st.G = ex.G; st.p = ex.p; st.step = 0;
+  zeichne();
+});
+$('wege').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-w]'); if (!b) return;
+  st.weg = b.dataset.w;
+  $('wege').querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+  zeichne();
+});
+$('weiter').addEventListener('click', function(){ if (st.step < 2){ st.step++; zeichne(); } });
+$('alle').addEventListener('click', function(){ st.step = 2; zeichne(); });
+$('nochmals').addEventListener('click', function(){ st.step = 0; zeichne(); });
+$('zufall').addEventListener('click', zufallsAufgabe);
+
+/* Ziffern-Blatt zum Aendern */
+var blatt = { f: null, wert: '', frisch: true };
+function grenze(f){ return f === 'p' ? [1, 80] : [10, 5000]; }
+function blattAuf(f){
+  if (f === 'p' && st.art === 'mwst'){
+    st.p = st.p === 8.1 ? 2.6 : 8.1; st.step = 0; zeichne(); return;
+  }
+  blatt.f = f; blatt.wert = String(Math.round(st[f])); blatt.frisch = true;
+  var g = grenze(f);
+  $('bt').textContent = f === 'p' ? 'Prozentsatz (%)' : 'Grundpreis (CHF)';
+  $('bhin').textContent = 'Ganze Zahl von ' + g[0] + ' bis ' + fmt(g[1]);
+  $('bhin').classList.remove('fehler');
+  blattZeigen();
+  $('blatt').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  $('bok').focus({ preventScroll: true });
+}
+function blattZu(){ $('blatt').classList.add('hidden'); document.body.style.overflow = ''; blatt.f = null; }
+function blattZeigen(){
+  var w = $('bwert');
+  w.textContent = blatt.wert === '' ? '' : fmt(Number(blatt.wert));
+  w.classList.toggle('frisch', blatt.frisch);
+}
+function blattTaste(k){
+  if (k === 'zur'){ blatt.wert = blatt.frisch ? '' : blatt.wert.slice(0, -1); blatt.frisch = false; }
+  else if (k === 'ok'){
+    var g = grenze(blatt.f), v = Number(blatt.wert);
+    if (blatt.wert === '' || v < g[0] || v > g[1]){
+      var h = $('bhin'); h.classList.add('fehler'); h.classList.remove('wackeln'); void h.offsetWidth; h.classList.add('wackeln'); return;
+    }
+    st[blatt.f] = v; st.step = 0; blattZu(); zeichne(); return;
+  } else if (/^[0-9]$/.test(k)){
+    if (blatt.frisch){ blatt.wert = k; blatt.frisch = false; }
+    else if (blatt.wert.length < 4) blatt.wert = (blatt.wert === '0' ? '' : blatt.wert) + k;
+  }
+  blattZeigen();
+}
+$('gl').addEventListener('click', function(e){ var b = e.target.closest('[data-edit]'); if (b) blattAuf(b.dataset.edit); });
+$('btasten').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (b) blattTaste(b.dataset.k); });
+$('bzu').addEventListener('click', blattZu);
+$('blatt').addEventListener('click', function(e){ if (e.target === $('blatt')) blattZu(); });
+document.addEventListener('keydown', function(e){
+  if (blatt.f){
+    if (/^[0-9]$/.test(e.key)) blattTaste(e.key);
+    else if (e.key === 'Backspace') blattTaste('zur');
+    else if (e.key === 'Enter') blattTaste('ok');
+    else if (e.key === 'Escape') blattZu();
+    else return;
+    e.preventDefault();
+  }
+});
+
+zeichne();
+})();
+</script>
+</body>
+</html>

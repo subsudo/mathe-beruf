@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Wurzel als Seitenlänge · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 1 «Ganze Zahlen», Seite 20: Die Quadratwurzel als Seitenlänge eines Quadrats erleben (auch bei Nicht-Quadratzahlen wie √50).">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../kopfrechnen/rechenstrich.css">
+<style>
+:root{--af:#f4cbc0}
+.presets{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.pill{min-height:48px;min-width:48px;padding:0 11px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 15.5px var(--ti);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+.stell{display:flex;align-items:center;justify-content:center;gap:10px;margin:4px 0}
+.stell button{width:48px;height:48px;border:2px solid var(--a);border-radius:10px;background:var(--t);color:var(--a-dunkel);font:800 26px/1 var(--ti);cursor:pointer;padding:0}
+.stell button:disabled{opacity:.35;cursor:default}
+.stage{padding:8px;display:flex;justify-content:center}
+.stage svg{max-height:220px;width:100%}
+@media (min-height:720px){ .stage svg{max-height:260px} }
+</style>
+</head>
+<body>
+<main class="wrap rs">
+ <div class="run"><span>Dossier 1 · Ausprobieren · S. 20</span><span>Quadratwurzel √</span></div>
+
+ <section class="karte" aria-label="Fläche wählen">
+  <div class="gl">
+   <span>√</span>
+   <button type="button" class="chip" id="ch-a" aria-label="Fläche eingeben">49</button>
+   <span class="op">m² =</span>
+   <span class="erg offen" id="erg">7 m</span>
+  </div>
+  <div class="stell">
+   <button type="button" id="m1" aria-label="Fläche minus 1">−</button>
+   <span style="font-size:15px;color:var(--k60)">Fläche antippen oder mit −/+ ändern</span>
+   <button type="button" id="p1" aria-label="Fläche plus 1">+</button>
+  </div>
+ </section>
+
+ <div class="presets" id="pre" role="group" aria-label="Beispiele aus dem Heft">
+  <button type="button" class="pill" data-v="16">16 m²</button>
+  <button type="button" class="pill" data-v="49" aria-pressed="true">49 m²</button>
+  <button type="button" class="pill" data-v="50">50 m² (Heft)</button>
+  <button type="button" class="pill" data-v="64">64 m²</button>
+  <button type="button" class="pill" data-v="90">90 m²</button>
+ </div>
+
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="stage"></div>
+
+ <ol class="schritte" id="schritte"></ol>
+ <p class="resultat" id="res"></p>
+
+ <a class="weiter" href="../">
+  <span><b>Weiter üben</b><span>Trainer Potenzen &amp; Wurzeln (S. 20)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var area = 49;
+
+function svgSquare(A){
+  var lo = Math.floor(Math.sqrt(A));
+  var exakt = (lo * lo === A);
+  var gridN = exakt ? lo : lo + 1;
+  var maxPx = 144;
+  var u = Math.min(26, maxPx / Math.max(gridN, 2));
+  var W = gridN * u, exactW = Math.sqrt(A) * u;
+  var o = [];
+  if (!exakt){
+    // Nächstgrösseres Ganzzahlquadrat gestrichelt zeigen
+    o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + W.toFixed(1) + '" fill="#fff" stroke="#aaa" stroke-width="1.2" stroke-dasharray="4 3"/>');
+  }
+  // Exaktes Wurzel-Quadrat in Tönung/Akzent
+  o.push('<rect x="0" y="0" width="' + exactW.toFixed(1) + '" height="' + exactW.toFixed(1) + '" style="fill:var(--t)" stroke="var(--a)" stroke-width="2.4"/>');
+  // Ganzzahl-Quadrat (lo × lo) gefüllt mit Raster
+  for (var r = 0; r < lo; r++){
+    for (var c = 0; c < lo; c++){
+      o.push('<rect x="' + (c * u).toFixed(1) + '" y="' + (r * u).toFixed(1) + '" width="' + u.toFixed(1) + '" height="' + u.toFixed(1) + '" style="fill:var(--af)" stroke="#fff" stroke-width="1.2"/>');
+    }
+  }
+  o.push('<rect x="0" y="0" width="' + (lo * u).toFixed(1) + '" height="' + (lo * u).toFixed(1) + '" fill="none" stroke="#222" stroke-width="1.5"/>');
+  if (!exakt){
+    // Restkästchen rechts/unten angedeutet (A - lo^2)
+    var rest = A - lo * lo;
+    o.push('<rect x="' + (lo * u + 2).toFixed(1) + '" y="2" width="' + Math.max(6, u - 4).toFixed(1) + '" height="' + Math.max(6, u - 4).toFixed(1) + '" fill="var(--a)" fill-opacity=".35" stroke="var(--a)" stroke-width="1"/>');
+    o.push('<text x="' + (W + 10).toFixed(1) + '" y="' + (u * 0.7).toFixed(1) + '" font-size="11.5" font-weight="700" fill="var(--a-dunkel)">+' + rest + ' Rest</text>');
+  }
+  var rootTxt = exakt ? String(lo) + ' m' : '≈ ' + MB.fmt(Math.round(Math.sqrt(A) * 100) / 100) + ' m';
+  o.push('<text x="' + (exactW / 2).toFixed(1) + '" y="' + (exactW + 18).toFixed(1) + '" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--a-dunkel)">Seite a ' + (exakt ? '= ' : '') + rootTxt + '</text>');
+  o.push('<text x="-8" y="' + (exactW / 2 + 4).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="700" fill="#222">' + (exakt ? lo + ' m' : Math.round(Math.sqrt(A) * 10) / 10 + ' m') + '</text>');
+  if (A <= 169){
+    o.push('<rect x="' + (lo * u / 2 - 28).toFixed(1) + '" y="' + (lo * u / 2 - 11).toFixed(1) + '" width="56" height="20" rx="4" fill="#fff" fill-opacity=".9"/>');
+    o.push('<text x="' + (lo * u / 2).toFixed(1) + '" y="' + (lo * u / 2 + 4).toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#111">' + A + ' m²</text>');
+  }
+  return '<svg viewBox="-52 -8 ' + (W + 114).toFixed(1) + ' ' + (Math.max(W, exactW) + 34).toFixed(1) + '" role="img" aria-label="Quadrat mit Fläche ' + A + ' m²">' + o.join('') + '</svg>';
+}
+
+function openBlatt(){
+  var bg = document.createElement('div'); bg.className = 'blatt-hg';
+  var val = String(area), frisch = true;
+  bg.innerHTML =
+    '<div class="blatt" role="dialog" aria-modal="true" aria-label="Fläche wählen">' +
+    ' <div class="bkopf"><span>Quadratfläche wählen (1–225 m²)</span><button type="button" class="x" aria-label="Schliessen">' + MB.ICON.x + '</button></div>' +
+    ' <div class="bwert frisch" id="bw">' + val + '</div>' +
+    ' <p class="bhin" id="bh">Ganze Zahl zwischen 1 und 225</p>' +
+    ' <div class="tasten">' + ['1','2','3','4','5','6','7','8','9','zur','0','ok'].map(function(k){
+      if (k === 'zur') return '<button type="button" class="leise" data-k="zur" aria-label="Löschen">' + MB.ICON.back + '</button>';
+      if (k === 'ok') return '<button type="button" class="ok" data-k="ok">OK</button>';
+      return '<button type="button" data-k="' + k + '">' + k + '</button>';
+    }).join('') + '</div></div>';
+  document.body.appendChild(bg);
+  var bw = bg.querySelector('#bw'), bh = bg.querySelector('#bh');
+  function zeichne(){ bw.textContent = val || '0'; bw.classList.toggle('frisch', frisch); bh.classList.remove('fehler'); }
+  function zu(){ document.body.removeChild(bg); }
+  bg.addEventListener('click', function(e){
+    if (e.target === bg || e.target.closest('.x')) return zu();
+    var b = e.target.closest('[data-k]'); if (!b) return;
+    var k = b.dataset.k;
+    if (k === 'ok'){
+      var n = Number(val);
+      if (!Number.isInteger(n) || n < 1 || n > 225){ bh.classList.add('fehler'); return; }
+      area = n; zu(); render(); return;
+    }
+    if (k === 'zur'){ val = frisch ? '' : val.slice(0, -1); frisch = false; zeichne(); return; }
+    if (frisch){ val = ''; frisch = false; }
+    if (val.length < 3){ val = (val === '0' ? '' : val) + k; zeichne(); }
+  });
+}
+
+function render(){
+  var lo = Math.floor(Math.sqrt(area)), hi = lo + 1;
+  var exakt = lo * lo === area;
+  var root = Math.sqrt(area);
+  document.getElementById('ch-a').textContent = String(area);
+  document.getElementById('erg').textContent = exakt ? lo + ' m' : '≈ ' + MB.fmt(Math.round(root * 100) / 100) + ' m';
+  document.getElementById('m1').disabled = area <= 1;
+  document.getElementById('p1').disabled = area >= 225;
+  document.querySelectorAll('#pre .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(Number(p.dataset.v) === area)); });
+
+  document.getElementById('regel').innerHTML = exakt
+    ? '<b>Quadratzahl!</b> Die Wurzel geht glatt auf: ' + lo + ' · ' + lo + ' = ' + area + '.'
+    : '<b>Keine Quadratzahl:</b> ' + area + ' liegt zwischen ' + (lo * lo) + ' (' + lo + '²) und ' + (hi * hi) + ' (' + hi + '²).';
+  document.getElementById('stage').innerHTML = svgSquare(area);
+  document.getElementById('schritte').innerHTML = exakt
+    ? '<li data-n="1.">Frage: Welche Zahl mal sich selbst gibt <b>' + area + '</b>?</li><li data-n="2.">' + lo + ' · ' + lo + ' = ' + area + ' → <b>√' + area + ' = ' + lo + '</b></li>'
+    : '<li data-n="1.">Kleineres Quadrat: <b>' + lo + '² = ' + (lo * lo) + '</b> (' + (area - lo * lo) + ' Rest)</li>' +
+      '<li data-n="2.">Grösseres Quadrat: <b>' + hi + '² = ' + (hi * hi) + '</b> → √' + area + ' liegt zwischen ' + lo + ' und ' + hi + '</li>';
+  document.getElementById('res').innerHTML = exakt
+    ? '<b>√' + area + ' = ' + lo + ' m</b> Seitenlänge'
+    : 'Mit Taschenrechner (√): <b>√' + area + ' ≈ ' + MB.fmt(Math.round(root * 100) / 100) + ' m</b> (nächste ganze Zahl: <b>' + Math.round(root) + '</b>)';
+}
+
+document.getElementById('ch-a').addEventListener('click', openBlatt);
+document.getElementById('m1').addEventListener('click', function(){ if (area > 1){ area--; render(); } });
+document.getElementById('p1').addEventListener('click', function(){ if (area < 225){ area++; render(); } });
+document.querySelectorAll('#pre .pill').forEach(function(p){
+  p.addEventListener('click', function(){ area = Number(p.dataset.v); render(); });
+});
+
+render();
+})();
+</script>
+</body>
+</html>

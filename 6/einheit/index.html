@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Über die Einheit · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 6 «Zuordnungen und Dreisatz», Seite 7: Erst auf 1 Einheit herunterrechnen, dann vervielfachen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d6.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6, r = MB.zufall, wahl = MB.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+var SACHEN = [
+  ['Eier', 'Stück', [0.5, 0.7, 0.8, 1]],
+  ['Bananen', 'kg', [2, 2.5, 3, 3.5]],
+  ['Leisten', 'm', [4, 4.5, 5, 6]],
+  ['Öl', 'Liter', [2.5, 3, 4, 5]],
+  ['Kaffee', 'Tassen', [3, 3.5, 4, 4.5]]
+];
+
+function genAufEins(stufe){
+  var s = wahl(SACHEN);
+  var n = stufe === 1 ? r(2, 5) : r(4, 9);
+  var ein = stufe === 1 ? r(2, 8) : wahl(s[2]);
+  var ges = D.clean(n * ein);
+  return {
+    art: 'Auf 1',
+    satz: n + ' ' + s[1] + ' ' + s[0] + ' kosten zusammen CHF ' + fmt(ges) + '. Was kostet 1 ' + (s[1] === 'Stück' ? 'Stück' : s[1]) + '?',
+    frage: [z(1), w(s[1]), w('='), w('CHF'), '?'],
+    antwort: ein,
+    komma: ein % 1 !== 0,
+    oben: D.balkenSvg(n + ' ' + s[1] + ' = CHF ' + D.chf(ges), '1 ' + s[1] + ' = ?', 1 / n),
+    weg: [
+      'Teile den Gesamtpreis durch die Anzahl ' + n + ':',
+      fmt(ges) + ' : ' + n + ' = CHF ' + fmt(ein) + '.'
+    ],
+    tipp: 'Teile CHF ' + fmt(ges) + ' gleichmässig auf ' + n + ' Teile auf.'
+  };
+}
+
+function genUeberEins(stufe, mitKomma){
+  var s = wahl(SACHEN);
+  var a = stufe === 1 ? r(2, 4) : r(3, 7);
+  var b = a;
+  while (b === a || b % a === 0) b = stufe === 1 ? r(3, 6) : r(4, 11);
+  var ein = mitKomma ? wahl([1.5, 2.5, 0.8, 1.2, 3.5]) : r(2, 7);
+  var wa = D.clean(a * ein);
+  var wb = D.clean(b * ein);
+  return {
+    art: mitKomma ? 'Über 1 (Komma)' : 'Über 1',
+    satz: a + ' ' + s[1] + ' ' + s[0] + ' kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + b + ' ' + s[1] + '?',
+    frage: [z(b), w(s[1]), w('='), w('CHF'), '?'],
+    antwort: wb,
+    komma: mitKomma || wb % 1 !== 0,
+    oben: D.dsSvg(s[1], 'CHF', [[String(a), D.chf(wa)], ['1', '?'], [String(b), '?']], [': ' + a, '· ' + b], [': ' + a, '· ' + b]),
+    weg: [
+      '1 ' + s[1] + ': ' + fmt(wa) + ' : ' + a + ' = CHF ' + fmt(ein) + '.',
+      b + ' ' + s[1] + ': ' + fmt(ein) + ' · ' + b + ' = CHF ' + fmt(wb) + '.'
+    ],
+    tipp: 'Rechne zuerst den Preis für 1 ' + s[1] + ' aus (durch ' + a + ' teilen).',
+    diagnose: function(v){
+      if (Math.abs(v - ein) < 1e-6) return 'CHF ' + fmt(ein) + ' ist erst der Preis für 1 ' + s[1] + '! Multipliziere jetzt noch mit ' + b + '.';
+    }
+  };
+}
+
+function genBeruf(stufe){
+  var roll = r(0, 2);
+  if (roll === 0){
+    var h1 = r(3, 6), lohn1 = stufe === 3 ? wahl([26, 28, 32]) : wahl([20, 25, 30]);
+    var h2 = h1;
+    while (h2 === h1) h2 = r(4, 10);
+    var w1 = h1 * lohn1, erg = h2 * lohn1;
+    return {
+      art: 'Im Beruf',
+      satz: 'In ' + h1 + ' Stunden verdient ein Lernender CHF ' + fmt(w1) + '. Wie viel verdient er in ' + h2 + ' Stunden?',
+      frage: [z(h2), w('h'), w('='), w('CHF'), '?'],
+      antwort: erg,
+      weg: [
+        'Pro Stunde: ' + fmt(w1) + ' : ' + h1 + ' = CHF ' + fmt(lohn1) + '.',
+        'Für ' + h2 + ' Stunden: ' + fmt(lohn1) + ' · ' + h2 + ' = CHF ' + fmt(erg) + '.'
+      ]
+    };
+  }
+  if (roll === 1){
+    var p1 = r(3, 6), je = wahl([12, 15, 20, 25]), p2 = p1;
+    while (p2 === p1) p2 = r(4, 9);
+    var g1 = p1 * je, erg2 = p2 * je;
+    return {
+      art: 'Im Beruf',
+      satz: 'In ' + p1 + ' Schachteln liegen zusammen ' + g1 + ' Schrauben. Wie viele Schrauben sind in ' + p2 + ' Schachteln?',
+      frage: [z(p2), w('Schachteln'), w('='), '?', w('Schrauben')],
+      antwort: erg2,
+      weg: [
+        '1 Schachtel: ' + g1 + ' : ' + p1 + ' = ' + je + ' Schrauben.',
+        p2 + ' Schachteln: ' + je + ' · ' + p2 + ' = ' + erg2 + ' Schrauben.'
+      ]
+    };
+  }
+  return genUeberEins(stufe, true);
+}
+
+MB.Trainer({
+  schluessel: 'd6-einheit',
+  titel: 'Trainer Über die Einheit',
+  kopf: 'Dossier 6 · Seite 7',
+  lead: 'Zuerst durch die Ausgangsmenge teilen (= 1 Einheit), dann mit der Zielmenge malnehmen.',
+  komma: true,
+  weiter: { url: 'balken/', titel: 'Ausprobieren: Einheits-Balken (S. 6)' },
+  bereiche: [
+    { id: 'auf1', name: 'Preis für 1', info: 'Den Wert einer einzigen Einheit bestimmen.', gen: genAufEins },
+    { id: 'ganz', name: 'Über 1 hoch', info: 'Mit ganzen Zahlen über 1 rechnen.', gen: function(st){ return genUeberEins(st, false); } },
+    { id: 'komma', name: 'Mit Komma', info: 'Einheitspreise mit Rappen (z. B. 2,50).', gen: function(st){ return genUeberEins(st, true); } },
+    { id: 'beruf', name: 'Im Beruf', info: 'Stundenlohn, Werkstatt und Lager.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

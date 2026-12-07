@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Komma-Trick · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 4 «Grössen», Seite 6–7: Mit 10, 100, 1000 malnehmen und teilen mit dem Komma-Trick.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d4, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+var REGEL = 'Mal 10/100/1000: Komma nach <b>rechts</b>. Durch 10/100/1000: Komma nach <b>links</b>. Leere Felder bekommen eine 0.';
+
+function parseNum(v){
+  var s = String(clean(v));
+  if (s.indexOf('.') < 0) return { z: s, p: s.length };
+  var sp = s.split('.');
+  return { z: sp[0] + sp[1], p: sp[0].length };
+}
+
+function genMal(stufe){
+  var vals = stufe === 1 ? [2.5, 3.4, 1.8, 0.6, 4.2, 7.5]
+    : stufe === 2 ? [2.35, 1.48, 0.45, 3.06, 12.5, 0.08]
+    : [0.025, 0.305, 1.008, 4.75, 0.125];
+  var k = stufe === 1 ? wahl([1, 2]) : wahl([1, 2, 3]);
+  var x = wahl(vals), f = Math.pow(10, k), ans = clean(x * f);
+  var ps = parseNum(x);
+  return {
+    frage: [tok(x), '·', f, '=', '?'],
+    antwort: ans, komma: true, art: 'Mal 10 / 100 / 1000',
+    weg: [
+      '<b>' + k + (k === 1 ? ' Null' : ' Nullen') + '</b> bei ' + fmt(f) + ': Komma um ' + k + (k === 1 ? ' Stelle' : ' Stellen') + ' nach <b>rechts</b>.',
+      '<span class="zahl">' + fmt(x) + ' · ' + fmt(f) + ' = <b>' + fmt(ans) + '</b></span>'
+    ],
+    bild: function(){ return D.kommaSvg(ps.z, ps.p, k, k); },
+    regel: REGEL, tipp: 'Nach rechts schieben um ' + k + (k === 1 ? ' Stelle.' : ' Stellen.'),
+    diagnose: function(v){
+      if (Math.abs(v - clean(x / f)) < 1e-9) return 'Falsche Richtung: Bei «mal» wandert das Komma nach rechts.';
+      if (Math.abs(v - ans * 10) < 1e-9 || Math.abs(v - ans / 10) < 1e-9) return 'Eine Stelle daneben: Zählen Sie die Nullen bei ' + fmt(f) + '.';
+      return '';
+    }
+  };
+}
+
+function genDurch(stufe){
+  var vals = stufe === 1 ? [45, 80, 230, 14, 7]
+    : stufe === 2 ? [23.5, 4.5, 180, 62, 0.8]
+    : [3.6, 0.5, 12.4, 85, 2.5];
+  var k = stufe === 1 ? wahl([1, 2]) : wahl([1, 2, 3]);
+  var x = wahl(vals), f = Math.pow(10, k), ans = clean(x / f);
+  var ps = parseNum(x);
+  return {
+    frage: [tok(x), ':', f, '=', '?'],
+    antwort: ans, komma: true, art: 'Durch 10 / 100 / 1000',
+    weg: [
+      '<b>' + k + (k === 1 ? ' Null' : ' Nullen') + '</b> bei ' + fmt(f) + ': Komma um ' + k + (k === 1 ? ' Stelle' : ' Stellen') + ' nach <b>links</b>.',
+      '<span class="zahl">' + fmt(x) + ' : ' + fmt(f) + ' = <b>' + fmt(ans) + '</b></span>'
+    ],
+    bild: function(){ return D.kommaSvg(ps.z, ps.p, -k, k); },
+    regel: REGEL, tipp: 'Nach links schieben um ' + k + (k === 1 ? ' Stelle.' : ' Stellen.'),
+    diagnose: function(v){
+      if (Math.abs(v - clean(x * f)) < 1e-9) return 'Falsche Richtung: Bei «geteilt» wandert das Komma nach links.';
+      if (Math.abs(v - ans * 10) < 1e-9 || Math.abs(v - ans / 10) < 1e-9) return 'Eine Stelle daneben: Zählen Sie die Nullen bei ' + fmt(f) + '.';
+      return '';
+    }
+  };
+}
+
+function genMasse(stufe){
+  var liste = stufe === 1 ? [
+    [2.5, 'm', 2, 'cm', 1], [1.8, 'km', 3, 'm', 1], [450, 'cm', 2, 'm', -1], [35, 'mm', 1, 'cm', -1]
+  ] : stufe === 2 ? [
+    [0.45, 'm', 2, 'cm', 1], [3.2, 'kg', 3, 'g', 1], [85, 'cm', 2, 'm', -1], [650, 'g', 3, 'kg', -1]
+  ] : [
+    [0.08, 'km', 3, 'm', 1], [1.05, 'm', 3, 'mm', 1], [45, 'm', 3, 'km', -1], [75, 'ml', 3, 'l', -1]
+  ];
+  var c = wahl(liste), x = c[0], e1 = c[1], k = c[2], e2 = c[3], dir = c[4];
+  var f = Math.pow(10, k), ans = clean(dir > 0 ? x * f : x / f);
+  var ps = parseNum(x);
+  return {
+    frage: [tok(x), wort(e1), '=', '?', wort(e2)],
+    antwort: ans, komma: true, art: 'Masse mit Komma',
+    weg: [
+      'Umrechnungszahl <b>' + fmt(f) + '</b> (' + k + (k === 1 ? ' Stelle' : ' Stellen') + ' nach ' + (dir > 0 ? 'rechts' : 'links') + ')',
+      '<span class="zahl">' + fmt(x) + ' ' + e1 + ' = <b>' + fmt(ans) + ' ' + e2 + '</b></span>'
+    ],
+    bild: function(){ return D.kommaSvg(ps.z, ps.p, dir * k, k); },
+    regel: REGEL, tipp: 'Faktor ist ' + fmt(f) + ' → ' + k + ' Stellen schieben.'
+  };
+}
+
+function genBeruf(stufe){
+  var bspe = stufe === 1 ? [
+    function(){ var p = wahl([1.2, 2.5, 3.8, 0.9]); return {
+      satz: 'Detailhandel: 1 Heft kostet CHF ' + fmt(p) + '. Wie viel kosten 10 Hefte?',
+      frage: ['CHF', '?'], a: clean(p * 10), x: p, k: 1 }; },
+    function(){ var kg = wahl([15, 24, 38]); return {
+      satz: 'Lager: 10 Pakete wiegen zusammen ' + kg + ' kg.',
+      frage: ['1 Paket:', '?', wort('kg')], a: clean(kg / 10), x: kg, k: -1 }; }
+  ] : stufe === 2 ? [
+    function(){ var p = wahl([0.45, 0.85, 1.35]); return {
+      satz: 'Elektro: 1 Klemme kostet CHF ' + fmt(p) + '. Sie bestellen 100 Stück.',
+      frage: ['CHF', '?'], a: clean(p * 100), x: p, k: 2 }; },
+    function(){ var g = wahl([250, 480, 75]); return {
+      satz: 'Küche: 100 Servietten wiegen ' + g + ' g.',
+      frage: ['1 Serviette:', '?', wort('g')], a: clean(g / 100), x: g, k: -2 }; }
+  ] : [
+    function(){ var ml = wahl([1.5, 2.25, 0.75]); return {
+      satz: 'Chemie · Labor: 1 Probe braucht ' + fmt(ml) + ' ml. Wie viel brauchen 1000 Proben?',
+      frage: ['Menge:', '?', wort('ml')], a: clean(ml * 1000), x: ml, k: 3 }; },
+    function(){ var kg = wahl([450, 820, 125]); return {
+      satz: 'Bäckerei: 1000 Brötchen brauchen ' + kg + ' g Salz? Nein — ' + kg + ' kg Mehl? Passend: 1000 Schrauben wiegen ' + kg + ' g.',
+      frage: ['1 Schraube:', '?', wort('g')], a: clean(kg / 1000), x: kg, k: -3 }; }
+  ];
+  var c = wahl(bspe)();
+  if (c.satz.indexOf('Nein') >= 0){
+    var gr = wahl([450, 820, 125]);
+    c = { satz: 'Metallbau: 1000 Muttern wiegen zusammen ' + gr + ' g.',
+          frage: ['1 Mutter:', '?', wort('g')], a: clean(gr / 1000), x: gr, k: -3 };
+  }
+  var ps = parseNum(c.x), dir = c.k > 0 ? 1 : -1, absK = Math.abs(c.k);
+  return {
+    satz: c.satz, frage: c.frage, antwort: c.a, komma: true, art: 'Im Beruf',
+    weg: [
+      'Komma um ' + absK + (absK === 1 ? ' Stelle' : ' Stellen') + ' nach ' + (dir > 0 ? 'rechts' : 'links') + ':',
+      '<span class="zahl">' + fmt(c.x) + ' ' + (dir > 0 ? '· ' : ': ') + Math.pow(10, absK) + ' = <b>' + fmt(c.a) + '</b></span>'
+    ],
+    bild: function(){ return D.kommaSvg(ps.z, ps.p, c.k, absK); },
+    regel: REGEL, tipp: 'Multiplizieren → rechts; Teilen → links.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd4-komma',
+  titel: 'Trainer Komma-Trick',
+  kopf: '<span>Dossier 4 · Weiter üben · S. 6–7</span><span>Komma-Trick</span>',
+  lead: 'Mit 10, 100 und 1000 sicher schieben.',
+  bereiche: [
+    { id: 'mal', name: 'Mal 10 / 100 / 1000', info: 'Komma nach rechts', gen: genMal },
+    { id: 'durch', name: 'Durch 10 / 100 / 1000', info: 'Komma nach links', gen: genDurch },
+    { id: 'masse', name: 'Masse mit Komma', info: 'm, cm, kg, g, l, ml', gen: genMasse },
+    { id: 'beruf', name: 'Im Beruf', info: 'Preise, Gewichte, Mengen', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

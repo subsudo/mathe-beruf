@@ -1,0 +1,6 @@
+# Interne Notizen und Werkzeuge, nicht veröffentlichen
+_test/
+_qr/
+PLAN.md
+ADRESSEN.md
+__pycache__/

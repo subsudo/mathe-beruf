@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Dreisatz-Memory · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 6 «Zuordnungen und Dreisatz», Seite 13: Zusammengehörige proportionale und umgekehrte Paare aufdecken.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+<style>
+.groesse{margin-top:6px}
+.groesse button{min-height:44px;font-size:14.5px;padding:4px 6px}
+.brett{display:grid;grid-template-columns:repeat(4,1fr);gap:7px;margin:8px 0}
+.brett.g12{grid-template-columns:repeat(3,1fr)}
+.karte{min-height:74px;padding:6px 5px;border:1.5px solid var(--k20);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 18px/1.1 var(--ti);cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;text-align:center;transition:transform .12s ease,background .15s ease,border-color .15s ease}
+.karte:hover{border-color:var(--a)}
+.karte.offen{background:#fff;border-color:var(--a);color:var(--k)}
+.karte.paar{background:var(--gut-hell);border-color:var(--gut);color:var(--gut);cursor:default}
+.karte.falsch{background:var(--falsch-hell);border-color:var(--falsch);color:var(--falsch)}
+.k-art{font:700 11px/1.1 var(--tx);color:var(--a-dunkel)}
+.k-txt{font:700 13.5px/1.2 var(--ti);color:var(--k)}
+.karte.paar .k-txt,.karte.paar .k-art{color:var(--gut)}
+.sieg{margin:8px 0;padding:12px;border:1.5px solid var(--gut);border-radius:var(--r);background:var(--gut-hell);color:var(--gut);text-align:center;font:600 15px/1.38 var(--tx)}
+.sieg b{font-family:var(--ti);font-weight:800;font-size:16px}
+@media (max-height:700px){
+ .karte{min-height:66px;padding:5px 4px}
+ .k-txt{font-size:12.5px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Mini-Spiel · S. 13</span><span>Dreisatz-Memory</span></div>
+
+ <div class="seg groesse" role="group" aria-label="Spielfeldgrösse" id="groessen">
+  <button type="button" data-n="12" aria-pressed="true">12 Karten</button>
+  <button type="button" data-n="16" aria-pressed="false">16 Karten</button>
+  <button type="button" data-n="20" aria-pressed="false">20 Karten</button>
+ </div>
+
+ <div class="stat-leiste" aria-live="polite">
+  <span>Paare: <b id="paare">0 / 6</b></span>
+  <span>Züge: <b id="zuege">0</b></span>
+ </div>
+
+ <div class="brett g12" id="brett"></div>
+
+ <p class="meldung" id="meldung" aria-live="polite" style="min-height:22px;text-align:center"></p>
+ <div class="sieg hidden" id="sieg" role="status" aria-live="polite"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="neu" style="flex:1">Neu mischen</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../sicher/"><span><b>Weiter üben</b><span>Trainer Sicher im Dreisatz (S. 11)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+
+var PAARE = [
+  { id: 1, art: 'Proportional', a: '2 kg Äpfel = CHF 6.–', b: '5 kg Äpfel = CHF 15.–' },
+  { id: 2, art: 'Proportional', a: '3 m Kabel = CHF 12.–', b: '7 m Kabel = CHF 28.–' },
+  { id: 3, art: 'Proportional', a: '4 h Arbeit = CHF 100.–', b: '6 h Arbeit = CHF 150.–' },
+  { id: 4, art: 'Umgekehrt', a: '2 Pumpen = 6 Stunden', b: '4 Pumpen = 3 Stunden' },
+  { id: 5, art: 'Umgekehrt', a: '3 Maler = 8 Stunden', b: '6 Maler = 4 Stunden' },
+  { id: 6, art: 'Proportional', a: '5 Brötchen = CHF 7,50', b: '2 Brötchen = CHF 3.–' },
+  { id: 7, art: 'Umgekehrt', a: '60 km/h = 3 Stunden', b: '90 km/h = 2 Stunden' },
+  { id: 8, art: 'Verhältnis', a: 'Sirup 1 : 4 (10 l total)', b: '2 l Sirup + 8 l Wasser' },
+  { id: 9, art: 'Proportional', a: '6 Hefte = CHF 10.–', b: '9 Hefte = CHF 15.–' },
+  { id: 10, art: 'Umgekehrt', a: '12 Gäste = 5 Tage Vorrat', b: '10 Gäste = 6 Tage Vorrat' }
+];
+
+var nKarten = 12;
+var karten = [], offen = [], gefunden = 0, zuege = 0, sperre = false;
+
+function starten(){
+  var gewaehlt = D.shuffle(PAARE).slice(0, nKarten / 2);
+  var roh = [];
+  gewaehlt.forEach(function(p){
+    roh.push({ pid: p.id, art: p.art, txt: p.a, offen: false, paar: false });
+    roh.push({ pid: p.id, art: p.art, txt: p.b, offen: false, paar: false });
+  });
+  karten = D.shuffle(roh);
+  offen = [];
+  gefunden = 0;
+  zuege = 0;
+  sperre = false;
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  document.getElementById('sieg').className = 'sieg hidden';
+  zeichne();
+}
+
+function zeichne(){
+  document.querySelectorAll('#groessen button').forEach(function(b){
+    b.setAttribute('aria-pressed', String(Number(b.dataset.n) === nKarten));
+  });
+  document.getElementById('paare').textContent = gefunden + ' / ' + (nKarten / 2);
+  document.getElementById('zuege').textContent = String(zuege);
+
+  var brett = document.getElementById('brett');
+  brett.className = 'brett' + (nKarten === 12 ? ' g12' : '');
+  brett.innerHTML = '';
+  karten.forEach(function(k, i){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'karte' + (k.paar ? ' paar' : k.offen ? ' offen' : '');
+    if (k.offen || k.paar){
+      btn.innerHTML = '<span class="k-art">' + k.art + '</span><span class="k-txt">' + k.txt + '</span>';
+    } else {
+      btn.textContent = '?';
+      btn.setAttribute('aria-label', 'Karte ' + (i + 1) + ' aufdecken');
+    }
+    btn.addEventListener('click', function(){ tipp(i, btn); });
+    brett.appendChild(btn);
+  });
+}
+
+function tipp(i){
+  if (sperre) return;
+  var k = karten[i];
+  if (k.offen || k.paar) return;
+  k.offen = true;
+  offen.push(i);
+  zeichne();
+  if (offen.length === 2){
+    zuege++;
+    var i1 = offen[0], i2 = offen[1];
+    var meld = document.getElementById('meldung');
+    if (karten[i1].pid === karten[i2].pid){
+      karten[i1].paar = true;
+      karten[i2].paar = true;
+      offen = [];
+      gefunden++;
+      meld.className = 'meldung gut';
+      meld.textContent = 'Passendes Paar gefunden!';
+      zeichne();
+      if (gefunden === nKarten / 2){
+        var sieg = document.getElementById('sieg');
+        sieg.className = 'sieg';
+        sieg.innerHTML = '<b>Alle Paare gefunden!</b> Du hast ' + zuege + ' Züge gebraucht.';
+      }
+    } else {
+      sperre = true;
+      meld.className = 'meldung falsch';
+      meld.textContent = 'Passt nicht zusammen.';
+      setTimeout(function(){
+        karten[i1].offen = false;
+        karten[i2].offen = false;
+        offen = [];
+        sperre = false;
+        meld.textContent = '';
+        meld.className = 'meldung';
+        zeichne();
+      }, 850);
+    }
+  }
+}
+
+document.querySelectorAll('#groessen button').forEach(function(b){
+  b.addEventListener('click', function(){
+    nKarten = Number(b.dataset.n);
+    starten();
+  });
+});
+document.getElementById('neu').addEventListener('click', starten);
+window.MEMORY = { start: starten, karten: function(){ return karten; } };
+starten();
+})();
+</script>
+</body>
+</html>

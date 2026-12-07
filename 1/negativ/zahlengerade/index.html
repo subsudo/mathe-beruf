@@ -1,0 +1,508 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Zahlengerade · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 1 «Ganze Zahlen», Seite 14 und 15: plus und minus mit negativen Zahlen als Gehen auf der Zahlengeraden.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<style>
+/* Zahlengerade (Ausprobieren S. 14/15). Bausteine wie der Rechenstrich: Aufgabe oben antippbar, Bild, Schritte, Knopfleiste unten. */
+.zg-seite{padding-bottom:0}
+.zg-seite .run{font-size:14px}
+.auf{text-align:center;padding:8px 0 2px}
+.gl{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 8px;font:800 34px/1.1 var(--ti);font-variant-numeric:tabular-nums}
+.gl .op{color:var(--k60);font-weight:700}
+.chip{font:inherit;min-width:1.9em;min-height:54px;padding:0 .22em;border:2px solid var(--a);border-radius:10px;background:var(--t);color:var(--k);cursor:pointer;position:relative;white-space:nowrap}
+.chip::after{content:"";position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-right:2.5px solid var(--a);border-bottom:2.5px solid var(--a);transform:rotate(45deg) translate(-2px,-2px);opacity:.75}
+.chip.rz{min-width:1.35em;color:var(--a-dunkel)}
+.chip.rz::after{display:none}
+.chip:active{transform:translateY(1px)}
+.chip:disabled{cursor:default}
+.erg{min-width:1.4em}
+.erg.offen{color:var(--a)}
+.aendern{display:flex;justify-content:center;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:0;font-size:15px;color:var(--k60)}
+.link{border:0;background:none;padding:10px 4px;min-height:44px;font:700 15px var(--ti);color:var(--a-dunkel);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.sachen{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:4px}
+.sachen button{min-height:48px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 16px var(--ti);cursor:pointer;display:flex;align-items:center;justify-content:center;gap:6px;padding:0 4px}
+.sachen button svg{width:20px;height:20px;flex:none}
+.sachen button[aria-pressed="true"]{border-color:var(--a);background:var(--t);box-shadow:inset 0 0 0 1.5px var(--a)}
+.satz{display:flex;gap:10px;align-items:flex-start;margin:8px 2px 0;font-size:17px;line-height:1.35;max-width:none}
+.satz svg{width:24px;height:24px;flex:none;margin-top:1px}
+.regel{margin:8px 2px 6px;font-size:15px;line-height:1.35;color:var(--k80)}
+.regel b{font-family:var(--ti)}
+.regel.fehler{color:var(--falsch);font-weight:700}
+.stage{background:var(--t);border-radius:var(--r);padding:2px 0;margin-bottom:4px;touch-action:manipulation}
+.stage svg{display:block;width:100%;height:auto;overflow:visible}
+.stage text{font-family:var(--ti);font-variant-numeric:tabular-nums}
+ol.schritte{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:2px;font-variant-numeric:tabular-nums}
+ol.schritte li{font-size:17px;line-height:1.3}
+ol.schritte li::before{content:attr(data-n);display:inline-block;width:26px;color:var(--a-dunkel);font:800 17px var(--ti)}
+ol.schritte li b{font-family:var(--ti)}
+.resultat{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--k20);font-size:19px;line-height:1.4}
+.resultat b{font-family:var(--ti)}
+.resultat small{display:block;font-size:16px;color:var(--k80);margin-top:2px}
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{flex-wrap:nowrap}
+.leiste .btn{padding:0 12px;font-size:17px;white-space:nowrap}
+.leiste .btn.gross{flex:1 1 auto}
+.leiste .btn:not(.gross){flex:0 1 auto}
+.weiter{margin-top:22px;padding:14px 16px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
+.weiter b{font:700 17px var(--ti)}
+.weiter span{color:var(--k60);font-size:15px}
+.zg-seite .fuss{padding-bottom:20px}
+/* Blatt zum Zahl-Ändern (wie Rechenstrich), mit Taste ± */
+.blatt-hg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.blatt{width:100%;max-width:480px;background:#fff;border-radius:16px 16px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.bkopf{display:flex;justify-content:space-between;align-items:center;font:800 19px var(--ti)}
+.bkopf .x{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;cursor:pointer;margin-right:-10px}
+.bkopf .x svg{width:22px;height:22px}
+.bwert{margin:4px auto 2px;min-height:64px;max-width:220px;border:2.5px solid var(--a);border-radius:12px;display:grid;place-items:center;font:800 40px var(--ti);font-variant-numeric:tabular-nums}
+.bwert.frisch{color:var(--k60)}
+.bhin{text-align:center;margin:4px 0 10px;font-size:15px;color:var(--k60);min-height:21px}
+.bhin.fehler{color:var(--falsch);font-weight:700}
+.blatt .tasten button{min-height:54px}
+.blatt .ok{grid-column:1/-1;min-height:54px}
+@media (max-width:360px){ .gl{font-size:30px} .sachen button{font-size:15px} }
+@media (min-width:600px){ .zg-seite{max-width:640px} }
+</style>
+</head>
+<body>
+<main class="wrap zg-seite">
+ <div class="run"><span>Zahlengerade</span><span>Ausprobieren · S. 14</span></div>
+
+ <section class="auf" aria-label="Aufgabe">
+  <div class="gl" id="gl"></div>
+  <p class="aendern"><span>Antippen zum Ändern</span><button type="button" class="link" id="zufall">Neues Beispiel</button></p>
+ </section>
+
+ <div class="sachen" role="group" aria-label="Beispiele aus dem Alltag">
+  <button type="button" data-sache="temp" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M10 4a2 2 0 014 0v10.3a4 4 0 11-4 0z" fill="none" stroke="#333" stroke-width="1.8"/><circle cx="12" cy="17.5" r="2" fill="#c8553d"/><path d="M12 15.5V9" stroke="#c8553d" stroke-width="2" stroke-linecap="round"/></svg>Temperatur</button>
+  <button type="button" data-sache="lift" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2" fill="none" stroke="#333" stroke-width="1.8"/><path d="M9 10l3-3 3 3M9 14l3 3 3-3" fill="none" stroke="#c8553d" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/></svg>Lift</button>
+  <button type="button" data-sache="konto" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="8.5" fill="none" stroke="#333" stroke-width="1.8"/><path d="M12 7v10M9.3 9.6c.6-1.4 4.8-1.6 5.2.4.5 2.4-5.6 1.6-5.2 4.2.3 2 4.6 1.8 5.4.4" fill="none" stroke="#c8553d" stroke-width="1.7" stroke-linecap="round"/></svg>Konto</button>
+ </div>
+ <p class="satz hidden" id="satz"></p>
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="stage"></div>
+
+ <ol class="schritte" id="schritte" aria-live="polite"></ol>
+ <p class="resultat hidden" id="resultat" aria-live="polite"></p>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim gross" id="weiter">Los</button>
+   <button type="button" class="btn" id="alle">Alle</button>
+   <button type="button" class="btn" id="nochmals">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer negative Zahlen</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+
+<div class="blatt-hg hidden" id="blatt">
+ <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="bkopf"><b id="bt">Startzahl</b><button type="button" class="x" id="bzu" aria-label="Schliessen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#333" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="bwert" id="bwert" aria-live="polite"></div>
+  <p class="bhin" id="bhin"></p>
+  <div class="tasten" id="btasten">
+   <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+   <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+   <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+   <button type="button" data-k="vz" class="zeichen" id="bvz" aria-label="Vorzeichen wechseln">+/−</button>
+   <button type="button" data-k="0">0</button>
+   <button type="button" data-k="zur" class="leise" aria-label="Löschen"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 6h12a2 2 0 012 2v12a2 2 0 01-2 2H11l-8-8z" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M13 11l6 6M19 11l-6 6" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button type="button" data-k="ok" class="ok" id="bok">OK</button>
+  </div>
+ </div>
+</div>
+
+<script src="../../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var M = MB.M, fmt = MB.fmt, r = MB.zufall;
+var AKZENT = '#c8553d', MIN = -20, MAX = 20;
+/* Spezialfarben wie Heft S. 14 (css/heft.css): negativ Blaugrau, positiv Hauptfarbe */
+var NEG = '#4a6f82', NEG_T = '#cfdde5', POS = '#a8432e';
+function farbe(v){ return v < 0 ? NEG : v > 0 ? POS : '#111'; }
+var $ = function(id){ return document.getElementById(id); };
+var stage = $('stage');
+var DUR = MB.reduziert ? 0 : 1;   // Faktor für alle Animationsdauern
+
+/* Zustand. b = Zahl hinter dem Rechenzeichen (mit Vorzeichen), bPlus = ausdrücklich (+6). */
+var st = { a: 3, op: '-', b: -4, bPlus: false, sache: null, var: 0,
+           phase: 0, busy: false, pos: 3, dir: 0, besucht: [], spur: false, fertig: false };
+
+/* Beispiele aus dem Heft S. 14/15 */
+var SACHEN = {
+  temp: [
+    { a: -6, op: '+', b: 11, satz: 'Am Morgen −6 °C. Bis Mittag wird es 11 Grad wärmer.' },
+    { a: 3, op: '-', b: 7, satz: 'Am Abend 3 °C. In der Nacht wird es 7 Grad kälter.' } ],
+  lift: [
+    { a: 3, op: '-', b: 5, satz: 'Sie sind im 3. Stock und fahren 5 Stockwerke hinunter in die Tiefgarage.' },
+    { a: -2, op: '+', b: 6, satz: 'Sie sind in der Tiefgarage −2 und fahren 6 Stockwerke hinauf.' } ],
+  konto: [
+    { a: -12, op: '-', b: -8, satz: 'Konto: CHF −12.–. Eine Schuld von 8 Franken wird gestrichen.', merke: 'Schulden wegnehmen ist wie Geld bekommen.' },
+    { a: 5, op: '+', b: -9, satz: 'Konto: CHF 5.–. Eine Schuld von 9 Franken kommt dazu.' } ]
+};
+
+function klammer(b, plus){ return b < 0 ? '(' + fmt(b) + ')' : plus ? '(+' + fmt(b) + ')' : fmt(b); }
+function wert(v){
+  if (st.sache === 'temp') return fmt(v) + ' °C';
+  if (st.sache === 'konto') return 'CHF ' + fmt(v) + '.–';
+  return fmt(v);
+}
+function resultat(a, op, b){ return op === '+' ? a + b : a - b; }
+
+/* Plan: Blickrichtung, Umdrehen, Schritte */
+function plan(){
+  var dir0 = st.op === '+' ? 1 : -1, neg = st.b < 0, n = Math.abs(st.b);
+  var p = { dir0: dir0, neg: neg, dir: neg ? -dir0 : dir0, n: n, res: resultat(st.a, st.op, st.b), schritte: [] };
+  p.ok = p.res >= MIN && p.res <= MAX;
+  p.schritte.push('schauen');
+  if (neg || st.bPlus) p.schritte.push('zahl');
+  p.schritte.push('gehen');
+  return p;
+}
+var P = plan();
+
+/* ---------- Zeichnen ---------- */
+var H = 158, BASE = 120, geo;
+function bereich(){
+  var lo = Math.min(st.a, P.ok ? P.res : st.a), hi = Math.max(st.a, P.ok ? P.res : st.a);
+  if (lo >= -10 && hi <= 10) return [-10, 10];           // wie im Heft S. 14
+  lo = Math.min(lo, 0); hi = Math.max(hi, 0);              // 0 immer sichtbar
+  var l = Math.floor(lo / 5) * 5;
+  if (hi - l <= 20) return [l, l + 20];                    // Ausschnitt von 20 Schritten, gut lesbar
+  return [MIN, MAX];
+}
+function zeichne(){
+  var W = Math.max(300, Math.round(stage.clientWidth)), b = bereich(), lo = b[0], hi = b[1], pad = 20;
+  var u = (W - 2 * pad) / (hi - lo), X = function(v){ return pad + (v - lo) * u; };
+  geo = { X: X, u: u, W: W };
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" width="' + W + '" height="' + H + '" role="img" aria-label="">',
+    '<defs><marker id="pz" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.4" markerHeight="4.4" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="' + AKZENT + '"/></marker></defs>'];
+  // Streifen negativ / positiv wie Heft S. 14
+  var x0 = X(0);
+  var band = function(breit, lang, k){ return breit >= 180 ? lang : breit >= 70 ? k : ''; };
+  o.push('<rect x="' + X(lo).toFixed(1) + '" y="6" width="' + (x0 - X(lo)).toFixed(1) + '" height="20" fill="' + NEG_T + '"/>');
+  o.push('<rect x="' + x0.toFixed(1) + '" y="6" width="' + (X(hi) - x0).toFixed(1) + '" height="20" fill="' + AKZENT + '" fill-opacity=".14"/>');
+  o.push('<text x="' + ((X(lo) + x0) / 2).toFixed(1) + '" y="21" text-anchor="middle" font-size="13" font-weight="700" fill="' + NEG + '">' + band(x0 - X(lo), 'negativ: kleiner als 0', 'negativ') + '</text>');
+  o.push('<text x="' + ((X(hi) + x0) / 2).toFixed(1) + '" y="21" text-anchor="middle" font-size="13" font-weight="700" fill="' + POS + '">' + band(X(hi) - x0, 'positiv: grösser als 0', 'positiv') + '</text>');
+  // Gerade mit Strichen
+  o.push('<line x1="' + (X(lo) - 12).toFixed(1) + '" y1="' + BASE + '" x2="' + (X(hi) + 12).toFixed(1) + '" y2="' + BASE + '" stroke="#333" stroke-width="2"/>');
+  for (var v = lo; v <= hi; v++){
+    var h = v === 0 ? 11 : v % 5 === 0 ? 8 : 4.5;
+    o.push('<line x1="' + X(v).toFixed(1) + '" y1="' + (BASE - h) + '" x2="' + X(v).toFixed(1) + '" y2="' + (BASE + h) + '" stroke="#333" stroke-width="' + (v === 0 ? 2.6 : v % 5 === 0 ? 1.8 : 1.2) + '"/>');
+  }
+  // Beschriftung: Start, Ziel, 0, dann regelmässig (nie überlappend)
+  var schritt = u >= 30 ? 1 : u >= 16 ? 2 : 5, lab = [], belegt = [];
+  lab.push({ v: st.a, w: 800 });
+  if (st.fertig && P.res !== st.a) lab.push({ v: P.res, w: 800 });
+  lab.push({ v: 0, w: 800 });
+  for (var k = lo; k <= hi; k++) if (k % schritt === 0) lab.push({ v: k, w: 500 });
+  lab.forEach(function(l){
+    var x = X(l.v), breit = 13 + String(Math.abs(l.v)).length * 9 + (l.v < 0 ? 8 : 0);
+    if (belegt.some(function(q){ return Math.abs(q[0] - x) < (q[1] + breit) / 2 + 3; })) return;
+    belegt.push([x, breit]);
+    o.push('<text x="' + x.toFixed(1) + '" y="' + (BASE + 30) + '" text-anchor="middle" font-size="' + (l.w > 600 ? 18 : 16) + '" font-weight="' + l.w + '" fill="' + farbe(l.v) + '">' + fmt(l.v) + '</text>');
+  });
+  // Spuren der Schritte
+  st.besucht.forEach(function(v){ o.push('<circle cx="' + X(v).toFixed(1) + '" cy="' + (BASE + 0.5) + '" r="3.6" fill="' + AKZENT + '"/>'); });
+  // Sprungbogen vom Start zum Ziel (wie Heft S. 15)
+  if (st.spur && P.res !== st.a) o.push(bogen(X(st.a), X(P.res), P.res - st.a));
+  // Figur
+  o.push('<g id="fig" transform="' + figTrans(X(st.pos), 0) + '">' +
+    '<g id="figdreh" transform="scale(' + (st.dir || 1) + ',1)">' +
+      '<path d="M-10 -1L10 -1L5 -19Q0 -22 -5 -19Z" fill="' + AKZENT + '"/><circle cx="0" cy="-28" r="8.5" fill="' + AKZENT + '"/>' +
+      '<g id="seite"' + (st.dir ? '' : ' opacity="0"') + '><circle cx="4.2" cy="-29" r="2.6" fill="#fff"/><circle cx="5.2" cy="-29" r="1.3" fill="#111"/>' +
+        '<path d="M14 -17L20 -11.5L14 -6" fill="none" stroke="#333" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></g>' +
+      '<g id="vorn"' + (st.dir ? ' opacity="0"' : '') + '><circle cx="-3.2" cy="-29" r="2.3" fill="#fff"/><circle cx="3.2" cy="-29" r="2.3" fill="#fff"/><circle cx="-3.2" cy="-28.6" r="1.1" fill="#111"/><circle cx="3.2" cy="-28.6" r="1.1" fill="#111"/></g>' +
+    '</g>' +
+    '<g id="schild"' + (st.fertig ? ' class="hidden"' : '') + '><rect id="srect" x="-20" y="-66" width="40" height="25" rx="6" fill="#fff" stroke="' + AKZENT + '" stroke-width="2"/>' +
+      '<text id="stext" x="0" y="-48" text-anchor="middle" font-size="16" font-weight="800" fill="#111">' + wert(st.pos) + '</text></g>' +
+  '</g>');
+  o.push('</svg>');
+  stage.innerHTML = o.join('');
+  stage.firstChild.setAttribute('aria-label', 'Zahlengerade von ' + fmt(lo) + ' bis ' + fmt(hi) + '. Die Figur steht bei ' + fmt(st.pos) + (st.dir ? ' und schaut nach ' + (st.dir > 0 ? 'rechts' : 'links') : '') + '.');
+  schildBreite();
+}
+function figTrans(x, dy){ return 'translate(' + x.toFixed(1) + ',' + (BASE - 3 - dy).toFixed(1) + ')'; }
+function schildBreite(){
+  var t = $('stext'), rc = $('srect'); if (!t || !rc) return;
+  var w = 0; try { w = t.getComputedTextLength(); } catch (e) {}
+  if (!w) w = t.textContent.length * 9.5;
+  rc.setAttribute('x', (-(w / 2) - 8).toFixed(1)); rc.setAttribute('width', (w + 16).toFixed(1));
+}
+function bogen(x1, x2, d){
+  var s = x2 > x1 ? 1 : -1, dx = Math.abs(x2 - x1), y0 = BASE - 9, hh = Math.min(40, 14 + dx * .2);
+  var a1 = x1 + s * 4, a2 = x2 - s * 14, cx = (x1 + x2) / 2;
+  return '<path d="M' + a1.toFixed(1) + ' ' + y0 + ' Q' + cx.toFixed(1) + ' ' + (y0 - 2 * hh).toFixed(1) + ' ' + a2.toFixed(1) + ' ' + y0 + '" fill="none" stroke="' + AKZENT + '" stroke-width="2.6" stroke-linecap="round" marker-end="url(#pz)"/>' +
+    (dx >= 34 ? '<text x="' + cx.toFixed(1) + '" y="' + (y0 - hh - 9).toFixed(1) + '" text-anchor="middle" font-size="18" font-weight="800" fill="' + AKZENT + '">' + (d < 0 ? M : '+') + ' ' + Math.abs(d) + '</text>' : '');
+}
+
+/* ---------- Animation (rAF mit Sicherung, falls die Seite im Hintergrund läuft) ---------- */
+function tween(ms, fn){
+  ms = ms * DUR;
+  return new Promise(function(fertig){
+    if (!ms){ fn(1); fertig(); return; }
+    var t0 = null, ende = false;
+    function fin(){ if (ende) return; ende = true; fn(1); fertig(); }
+    setTimeout(fin, ms + 250);
+    function f(ts){
+      if (ende) return;
+      if (t0 === null) t0 = ts;
+      var t = Math.min(1, (ts - t0) / ms);
+      if (t < 1){ fn(t); requestAnimationFrame(f); } else fin();   // fn(1) genau einmal (in fin)
+    }
+    requestAnimationFrame(f);
+  });
+}
+function pause(ms){ return new Promise(function(res){ setTimeout(res, ms * DUR); }); }
+function drehen(ziel){
+  var von = st.dir, dreh = $('figdreh'), seite = $('seite'), vorn = $('vorn');
+  if (von === ziel) return tween(260, function(t){ $('fig').setAttribute('transform', figTrans(geo.X(st.pos), Math.sin(Math.PI * t) * 6)); });
+  return tween(von === 0 ? 300 : 420, function(t){
+    var sx;
+    if (von === 0){ sx = ziel * Math.max(.05, t); seite.setAttribute('opacity', t); vorn.setAttribute('opacity', 1 - t); }
+    else sx = von * Math.cos(Math.PI * t);
+    if (Math.abs(sx) < .05) sx = sx < 0 ? -.05 : .05;
+    dreh.setAttribute('transform', 'scale(' + sx.toFixed(3) + ',1)');
+    if (t >= 1){ st.dir = ziel; dreh.setAttribute('transform', 'scale(' + ziel + ',1)'); seite.setAttribute('opacity', 1); vorn.setAttribute('opacity', 0); }
+  });
+}
+function gehen(onSchritt){
+  var n = P.n, d = P.dir, dauer = Math.max(140, Math.min(330, 2600 / Math.max(n, 1))), i = 0;
+  function eins(){
+    if (i >= n) return Promise.resolve();
+    var von = st.pos;
+    return tween(dauer, function(t){
+      var x = geo.X(von + d * t), dy = Math.sin(Math.PI * t) * Math.min(14, 5 + geo.u * .5);
+      $('fig').setAttribute('transform', figTrans(x, dy));
+      if (t >= 1){
+        st.pos = von + d; i++;
+        st.besucht.push(st.pos);
+        $('stext').textContent = wert(st.pos); schildBreite();
+        var c = document.createElementNS('http://www.w3.org/2000/svg', 'circle');
+        c.setAttribute('cx', geo.X(st.pos).toFixed(1)); c.setAttribute('cy', BASE + .5); c.setAttribute('r', 3.6); c.setAttribute('fill', AKZENT);
+        stage.firstChild.insertBefore(c, $('fig'));
+        onSchritt(i);
+      }
+    }).then(eins);
+  }
+  return eins();
+}
+
+/* ---------- Texte ---------- */
+function chip(f){
+  if (f === 'op') return '<button type="button" class="chip rz" data-edit="op" aria-label="Rechenzeichen wechseln: jetzt ' + (st.op === '+' ? 'plus' : 'minus') + '">' + (st.op === '+' ? '+' : M) + '</button>';
+  var txt = f === 'a' ? fmt(st.a) : klammer(st.b, st.bPlus);
+  return '<button type="button" class="chip" data-edit="' + f + '" aria-label="' + (f === 'a' ? 'Startzahl ändern: ' : 'Zahl ändern: ') + txt + '">' + txt + '</button>';
+}
+function schrittText(name, live){
+  var n = P.n;
+  if (name === 'schauen') return st.op === '+' ? '<b>plus</b>: nach rechts schauen' : '<b>minus</b>: nach links schauen';
+  if (name === 'zahl') return P.neg ? klammer(st.b) + ' ist negativ: <b>umdrehen</b>, jetzt nach ' + (P.dir > 0 ? 'rechts' : 'links')
+                                    : klammer(st.b, true) + ' ist positiv: Richtung bleibt';
+  if (!n) return '0 Schritte: Man bleibt bei ' + fmt(st.a) + '.';
+  var t = n + (n === 1 ? ' Schritt' : ' Schritte') + ' nach ' + (P.dir > 0 ? 'rechts' : 'links') + ': ' + fmt(st.a) + ' → ';
+  return live != null && live < n ? t + '<span style="color:var(--k60)">' + live + ' von ' + n + '</span>' : t + '<b>' + fmt(P.res) + '</b>';
+}
+function texte(live){
+  $('gl').innerHTML = chip('a') + chip('op') + chip('b') + '<span class="op">=</span>' +
+    (st.fertig ? '<span class="erg">' + fmt(P.res) + '</span>' : '<span class="erg offen">?</span>');
+  var rg = $('regel');
+  if (!P.ok){
+    rg.innerHTML = 'Das Resultat wäre ' + fmt(P.res) + '. Die Zahlengerade geht nur von ' + fmt(MIN) + ' bis ' + fmt(MAX) + '. Ändern Sie eine Zahl.';
+    rg.classList.add('fehler'); rg.classList.remove('hidden');
+  } else {
+    rg.innerHTML = '<b>+</b> nach rechts schauen · <b>' + M + '</b> nach links schauen · negative Zahl: umdrehen';
+    rg.classList.remove('fehler');
+    rg.classList.toggle('hidden', st.phase > 0);            // während des Ablaufs ersetzen die Schritte die Regel
+  }
+  var li = [];
+  for (var j = 0; j < st.phase; j++) li.push('<li data-n="' + (j + 1) + '">' + schrittText(P.schritte[j], j === st.phase - 1 ? live : null) + '</li>');
+  $('schritte').innerHTML = li.join('');
+  var re = $('resultat');
+  if (st.fertig){
+    var gl = fmt(st.a) + ' ' + (st.op === '+' ? '+' : M) + ' ' + klammer(st.b, st.bPlus), t = gl + ' = ';
+    if (P.neg || st.bPlus) t += fmt(st.a) + ' ' + (P.dir > 0 ? '+' : M) + ' ' + P.n + ' = ';
+    t += '<b>' + fmt(P.res) + '</b>';
+    var zus = '';
+    if (P.neg || st.bPlus) zus = (P.dir > 0 ? 'Gleiche Zeichen nebeneinander ergeben plus.' : 'Verschiedene Zeichen nebeneinander ergeben minus.');
+    var s = st.sache ? SACHEN[st.sache][st.var] : null;
+    if (s) zus = antwort(P.res) + ' ' + (s.merke || zus);
+    re.innerHTML = t + (zus ? '<small>' + zus + '</small>' : '');
+    re.classList.remove('hidden');
+  } else re.classList.add('hidden');
+  var ende = st.phase >= P.schritte.length;
+  var w = $('weiter');
+  w.textContent = ende ? 'Weiterrechnen mit ' + fmt(P.res) : st.phase === 0 ? 'Los' : 'Weiter';
+  w.disabled = st.busy || !P.ok;
+  $('alle').classList.toggle('hidden', ende);
+  $('alle').disabled = st.busy || !P.ok;
+  $('nochmals').disabled = st.busy;
+  document.querySelectorAll('.chip,#zufall,.sachen button').forEach(function(b){ b.disabled = st.busy; });
+}
+function antwort(v){
+  if (st.sache === 'temp') return 'Jetzt: ' + fmt(v) + ' °C.';
+  if (st.sache === 'konto') return 'Kontostand jetzt: CHF ' + fmt(v) + '.–';
+  if (v < 0) return 'Der Lift hält im Untergeschoss ' + fmt(v) + '.';
+  return v === 0 ? 'Der Lift hält im Erdgeschoss (0).' : 'Der Lift hält im ' + v + '. Stock.';
+}
+function sacheZeigen(){
+  document.querySelectorAll('[data-sache]').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.sache === st.sache); });
+  var s = $('satz');
+  if (st.sache){
+    var ic = document.querySelector('[data-sache="' + st.sache + '"] svg').outerHTML;
+    s.innerHTML = ic + '<span>' + SACHEN[st.sache][st.var].satz + '</span>'; s.classList.remove('hidden');
+  } else s.classList.add('hidden');
+}
+
+/* ---------- Ablauf ---------- */
+function neu(){
+  P = plan();
+  st.phase = 0; st.pos = st.a; st.dir = 0; st.besucht = []; st.spur = false; st.fertig = false; st.busy = false;
+  zeichne(); texte(); sacheZeigen();
+}
+function weiter(){
+  if (st.busy || !P.ok) return Promise.resolve();
+  if (st.phase >= P.schritte.length){ weiterrechnen(); return Promise.resolve(); }
+  var name = P.schritte[st.phase];
+  st.busy = true; st.phase++; texte(name === 'gehen' ? 0 : null);
+  var p;
+  if (name === 'schauen') p = drehen(P.dir0);
+  else if (name === 'zahl') p = P.neg ? pause(150).then(function(){ return drehen(-st.dir); }) : drehen(st.dir);
+  else p = gehen(function(i){ texte(i); }).then(function(){
+    st.pos = P.res; st.spur = true; st.fertig = true; zeichne(); return pause(200);
+  });
+  return p.then(function(){ st.busy = false; texte(); });
+}
+function alle(){
+  if (st.busy || !P.ok || st.phase >= P.schritte.length) return;
+  weiter().then(function(){ if (st.phase < P.schritte.length) setTimeout(alle, 220 * DUR); });
+}
+function weiterrechnen(){
+  st.a = P.res; st.sache = null;
+  if (!P.ok || resultat(st.a, st.op, st.b) > MAX || resultat(st.a, st.op, st.b) < MIN){
+    st.op = st.op === '+' ? '-' : '+';
+    if (resultat(st.a, st.op, st.b) > MAX || resultat(st.a, st.op, st.b) < MIN){ st.b = 0; st.bPlus = false; }
+  }
+  neu();
+  var rg = $('regel'); if (P.ok) rg.innerHTML = 'Neue Startzahl ' + fmt(st.a) + '. Tippen Sie auf das Rechenzeichen oder die Zahl, um sie zu ändern.';
+}
+
+/* Beispiele */
+document.querySelectorAll('[data-sache]').forEach(function(b){
+  b.addEventListener('click', function(){
+    if (st.busy) return;
+    var k = b.dataset.sache;
+    st.var = st.sache === k ? (st.var + 1) % SACHEN[k].length : 0;
+    st.sache = k;
+    var s = SACHEN[k][st.var];
+    st.a = s.a; st.op = s.op; st.b = s.b; st.bPlus = false;
+    neu();
+  });
+});
+function zufallsBeispiel(){
+  var a, op, b, plus = false, typ = r(1, 7), res;
+  do {
+    if (typ === 1){ a = r(-10, -1); op = '+'; b = r(2, 12); }                 // −5 + 9
+    else if (typ === 2){ a = r(1, 8); op = '-'; b = r(a + 1, a + 9); }        // 4 − 10
+    else if (typ === 3){ a = r(-9, -1); op = '-'; b = r(1, 8); }              // −6 − 3
+    else if (typ === 4){ a = r(-8, 9); op = '+'; b = -r(2, 9); }              // 6 + (−4)
+    else if (typ === 5){ a = r(-8, 8); op = '-'; b = -r(2, 9); }              // 7 − (−3)
+    else if (typ === 6){ a = r(-9, -2); op = '-'; b = -r(2, 9); }             // −2 − (−9)
+    else { a = r(-6, 6); op = '-'; b = r(2, 8); plus = true; }               // −4 − (+6)
+    res = resultat(a, op, b);
+  } while (res < -10 || res > 10 || res === a || (a === st.a && op === st.op && b === st.b));
+  st.a = a; st.op = op; st.b = b; st.bPlus = plus; st.sache = null;
+  neu();
+}
+$('zufall').addEventListener('click', function(){ if (!st.busy) zufallsBeispiel(); });
+$('weiter').addEventListener('click', weiter);
+$('alle').addEventListener('click', alle);
+$('nochmals').addEventListener('click', function(){ if (!st.busy){ P = plan(); neu(); } });
+
+/* ---------- Zahl ändern: Blatt mit Ziffern-Tastatur und ± ---------- */
+var blatt = { f: null, ziff: '', vz: '', frisch: true };
+function blattAuf(f){
+  if (st.busy) return;
+  if (f === 'op'){ st.op = st.op === '+' ? '-' : '+'; st.sache = null; neu(); return; }
+  blatt.f = f; blatt.frisch = true;
+  var v = f === 'a' ? st.a : st.b;
+  blatt.ziff = String(Math.abs(v)); blatt.vz = v < 0 ? '-' : (f === 'b' && st.bPlus ? '+' : '');
+  $('bt').textContent = f === 'a' ? 'Startzahl' : 'Zahl nach dem Rechenzeichen';
+  $('bvz').textContent = f === 'a' ? '+/−' : '( ± )';
+  blattHinweis();
+  blattZeigen();
+  $('blatt').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  $('bok').focus({ preventScroll: true });
+}
+function blattHinweis(text){
+  var h = $('bhin');
+  h.textContent = text || (blatt.f === 'a' ? 'Zahl von ' + fmt(MIN) + ' bis ' + fmt(MAX) + ' · +/− macht sie negativ' : 'Zahl von 0 bis 20 · ( ± ) wechselt: 4, (−4), (+4)');
+  h.classList.toggle('fehler', !!text);
+}
+function blattZu(){ $('blatt').classList.add('hidden'); document.body.style.overflow = ''; blatt.f = null; }
+function blattWert(){ var n = Number(blatt.ziff || 0); return blatt.vz === '-' ? -n : n; }
+function blattZeigen(){
+  var w = $('bwert'), n = blatt.ziff;
+  if (n === '') w.textContent = blatt.vz === '-' ? M : '';
+  else if (blatt.f === 'b' && blatt.vz) w.textContent = '(' + (blatt.vz === '-' ? M : '+') + n + ')';
+  else w.textContent = (blatt.vz === '-' ? M : '') + n;
+  w.classList.toggle('frisch', blatt.frisch);
+}
+function blattTaste(k){
+  if (k === 'zur'){ if (blatt.frisch){ blatt.ziff = ''; blatt.vz = ''; } else blatt.ziff = blatt.ziff.slice(0, -1); blatt.frisch = false; }
+  else if (k === 'vz'){
+    if (blatt.f === 'a') blatt.vz = blatt.vz === '-' ? '' : '-';
+    else blatt.vz = blatt.vz === '' ? '-' : blatt.vz === '-' ? '+' : '';
+    blatt.frisch = false;
+  }
+  else if (k === 'ok'){
+    var v = blattWert(), wackel = function(t){ blattHinweis(t); var h = $('bhin'); h.classList.remove('wackeln'); void h.offsetWidth; h.classList.add('wackeln'); };
+    if (blatt.ziff === '') return wackel('Bitte eine Zahl eingeben.');
+    if (blatt.f === 'a' && (v < MIN || v > MAX)) return wackel('Nur von ' + fmt(MIN) + ' bis ' + fmt(MAX) + '.');
+    if (blatt.f === 'b' && Math.abs(v) > 20) return wackel('Nur von 0 bis 20.');
+    var a = blatt.f === 'a' ? v : st.a, b = blatt.f === 'b' ? v : st.b, res = resultat(a, st.op, b);
+    if (res < MIN || res > MAX) return wackel('Das Resultat wäre ' + fmt(res) + '. Das passt nicht auf die Gerade.');
+    if (blatt.f === 'a') st.a = v; else { st.b = v; st.bPlus = blatt.vz === '+' && v !== 0; }
+    st.sache = null; blattZu(); neu(); return;
+  } else {
+    if (blatt.frisch){ blatt.ziff = ''; blatt.frisch = false; }
+    if (blatt.ziff.length < 2) blatt.ziff = (blatt.ziff === '0' ? '' : blatt.ziff) + k;
+  }
+  blattHinweis();
+  blattZeigen();
+}
+$('btasten').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (b) blattTaste(b.dataset.k); });
+$('bzu').addEventListener('click', blattZu);
+$('blatt').addEventListener('click', function(e){ if (e.target === $('blatt')) blattZu(); });
+document.addEventListener('keydown', function(e){
+  if (!blatt.f || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) blattTaste(e.key);
+  else if (e.key === '-' || e.key === '+') blattTaste('vz');
+  else if (e.key === 'Backspace') blattTaste('zur');
+  else if (e.key === 'Enter') blattTaste('ok');
+  else if (e.key === 'Escape') blattZu();
+  else return;
+  e.preventDefault();
+});
+$('gl').addEventListener('click', function(e){ var b = e.target.closest('[data-edit]'); if (b && !b.disabled) blattAuf(b.dataset.edit); });
+
+var rt;
+window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ if (!st.busy){ zeichne(); } }, 120); });
+
+// Für den automatischen Test (tools/_test): Zustand und Plan lesbar
+window.ZG = { st: st, plan: function(){ return P; }, weiter: weiter, neu: neu, zufall: zufallsBeispiel, schnell: function(){ DUR = 0; } };
+
+neu();
+})();
+</script>
+</body>
+</html>

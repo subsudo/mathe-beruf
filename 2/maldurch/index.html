@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer mal und geteilt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 2 «Brüche», Seite 16 bis 19: Brüche multiplizieren, Kehrwert bilden und dividieren, mit Lösungsweg wie im Heft.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d2.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+.kachel.breit{grid-column:auto}   /* sechs Kacheln: drei Zeilen zu zwei */
+h1{margin-top:10px}
+.frage{font-size:34px;gap:4px 8px}
+.frage .fr{font-size:.8em}
+.satz .fr,.weg .fr{font-size:.85em}
+.satz+.frage{font-size:26px}
+.weg li{line-height:1.3}
+.weg a{color:var(--a-dunkel);font-weight:700}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, ggt = MB.ggt;
+var MAL = '<a href="flaeche/">Mit dem Flächenmodell ansehen</a>';
+var DURCH = '<a href="passt/">Mit Bildern ansehen: Wie oft passt der Bruch?</a>';
+
+function fr(z, n){ return MB.fr(z, n); }
+/* Bruch mit Rechnung im Zähler/Nenner: (2 · 4)/(3 · 4) */
+function frT(z, n){ return '<span class="fr"><span class="fz">' + z + '</span><span class="fn">' + n + '</span></span>'; }
+function mx(g, z, n){ return '<span class="mx">' + g + fr(z, n) + '</span>'; }
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+/* Zahl o = { g, z, n }: Ganze, Zähler, Nenner (z = 0: ganze Zahl) */
+function Z(g, z, n){ return { g: g, z: z, n: n }; }
+function zeig(o){ return o.z === 0 ? String(o.g) : o.g ? mx(o.g, o.z, o.n) : fr(o.z, o.n); }
+function tok(o){ return o.z === 0 ? o.g : H(zeig(o)); }
+function unecht(o){ return o.g * o.n + o.z; }            /* Zähler als unechter Bruch */
+function wert(o){ return o.g + o.z / o.n; }
+function kanon(zaehler, nenner){
+  var t = ggt(zaehler, nenner) || 1; zaehler /= t; nenner /= t;
+  return Z(Math.floor(zaehler / nenner), zaehler % nenner, zaehler % nenner ? nenner : 1);
+}
+function grund(nListe, ohneStamm){ var n, z; do { n = wahl(nListe); z = r(ohneStamm ? 2 : 1, n - 1); } while (ggt(z, n) !== 1); return Z(0, z, n); }
+/* «= S/N = gekürzt = gemischt»: hängt die Schritte an die Zeile an, das Resultat fett */
+function fertig(zeile, S, N){
+  var k = kanon(S, N), t = ggt(S, N), teile = [];
+  if (t > 1 && N / t > 1) teile.push(fr(S / t, N / t));
+  if (k.g) teile.push(k.z ? mx(k.g, k.z, k.n) : String(k.g));
+  if (!teile.length) return [zeile + ' = <b>' + fr(S, N) + '</b>'];
+  teile[teile.length - 1] = '<b>' + teile[teile.length - 1] + '</b>';
+  return [zeile + ' = ' + fr(S, N), '= ' + teile.join(' = ')];
+}
+/* Umwandeln: gemischte Zahl → unechter Bruch */
+function umw(liste){
+  var u = liste.filter(function(o){ return o.g && o.z; }).map(function(o){ return mx(o.g, o.z, o.n) + ' = ' + fr(unecht(o), o.n); });
+  return u.length ? ['Zuerst in Brüche: ' + u.join(', ')] : [];
+}
+/* a mal/durch b (ganze, Brüche, gemischte Zahlen) mit Lösungsweg wie im Heft */
+function prod(x, y){ return x === 1 ? String(y) : y === 1 ? String(x) : x + ' · ' + y; }
+function rechnung(a, b, op, einheit){
+  var ua = unecht(a), ub = unecht(b), na = a.n, nb = b.n;
+  var tA = a.z ? fr(ua, na) : String(a.g), tB = b.z ? fr(ub, nb) : String(b.g);
+  var zeile, S, N, pz, pn;
+  if (op === 'mal'){ S = ua * ub; N = na * nb; pz = prod(ua, ub); pn = prod(na, nb); zeile = tA + ' · ' + tB; }
+  else { S = ua * nb; N = na * ub; pz = prod(ua, nb); pn = prod(na, ub); zeile = tA + ' : ' + tB + ' = ' + tA + ' · ' + fr(nb, ub); }
+  var weg = umw([a, b]);
+  if (N === 1) weg.push(zeile + ' = ' + pz + ' = <b>' + S + '</b>');
+  else weg = weg.concat(fertig(zeile + ' = ' + frT(pz, pn), S, N));
+  if (einheit) weg[weg.length - 1] += ' ' + einheit;
+  return { S: S, N: N, weg: weg };
+}
+function eqW(v, x){ return Math.abs(v - x) < 1e-9; }
+
+function aufgabe(o){
+  var k = o.antwort || kanon(o.S, o.N);
+  return {
+    satz: o.satz, frage: o.satz ? ['?'].concat(o.einheit ? [wort(o.einheit)] : []) : o.frage,
+    antwort: k, gemischt: o.gemischt !== false, art: o.art, weg: o.weg, regel: o.regel, tipp: o.tipp, diagnose: o.diagnose
+  };
+}
+
+/* ---------------- Zahl mal Bruch (S. 16, Box 1) ---------------- */
+function zahlMal(stufe){
+  var a, b, S, N;
+  for (;;){
+    a = r(2, stufe === 1 ? 4 : stufe === 2 ? 5 : 9);
+    b = grund(stufe === 1 ? [3, 4, 5, 6, 7, 8, 9, 10] : [2, 3, 4, 5, 6, 8, 10, 12]);
+    S = a * b.z; N = b.n;
+    if (stufe === 1 && S < N && ggt(S, N) === 1) break;
+    if (stufe === 2 && S > N && ggt(S, N) === 1) break;
+    if (stufe === 3 && ggt(S, N) > 1) break;
+  }
+  var vorn = stufe < 3 || Math.random() < .7;
+  var frage = vorn ? [a, '·', tok(b), '=', '?'] : [tok(b), '·', a, '=', '?'];
+  var start = vorn ? a + ' · ' + fr(b.z, b.n) : fr(b.z, b.n) + ' · ' + a;
+  return aufgabe({ S: S, N: N, frage: frage, art: 'Zahl mal Bruch',
+    weg: fertig(start + ' = ' + frT(a + ' · ' + b.z, b.n), S, N),
+    regel: 'Den Zähler mal die Zahl. Der Nenner bleibt. Am Schluss kürzen, über 1 als gemischte Zahl.',
+    tipp: 'Den Zähler mal ' + a + ' nehmen. Der Nenner bleibt.',
+    diagnose: function(w){
+      if (eqW(w.wert, b.z / b.n)) return 'Nur den Zähler mal ' + a + ' nehmen, nicht auch den Nenner.';
+      if (eqW(w.wert, b.z / (a * b.n))) return 'Den Zähler mal die Zahl, nicht den Nenner.';
+      if (eqW(w.wert, a + b.z / b.n)) return 'Mal, nicht plus.';
+      return '';
+    } });
+}
+
+/* ---------------- Bruch mal Bruch (S. 16, Box 2 und 3) ---------------- */
+function bruchMal(stufe){
+  var a, b, S, N;
+  for (;;){
+    if (stufe < 3){
+      a = grund([2, 3, 4, 5, 6, 8, 10]); b = grund([2, 3, 4, 5, 6, 8, 10]);
+      S = a.z * b.z; N = a.n * b.n;
+      if (N > 60) continue;
+      if (stufe === 1 && ggt(S, N) === 1) break;
+      if (stufe === 2 && ggt(S, N) > 1) break;
+    } else {
+      a = grund([2, 3, 4, 5]); a.g = r(1, 2);
+      b = grund([2, 3, 4, 5, 6]); if (Math.random() < .5) b.g = 1;
+      if (Math.random() < .3){ var t = a; a = b; b = t; }
+      S = unecht(a) * unecht(b); N = a.n * b.n;
+      if (S / N <= 8 && N <= 30 && (a.g || b.g)) break;
+    }
+  }
+  var ua = unecht(a), ub = unecht(b), weg = rechnung(a, b, 'mal').weg;
+  return aufgabe({ S: S, N: N, frage: [tok(a), '·', tok(b), '=', '?'], art: stufe === 3 ? 'Gemischte Zahlen mal' : 'Bruch mal Bruch',
+    weg: weg,
+    regel: (stufe === 3 ? '' : 'Zähler mal Zähler, Nenner mal Nenner. Am Schluss kürzen. ') + MAL,
+    tipp: stufe === 3 ? 'Zuerst die gemischten Zahlen in Brüche umwandeln, dann Zähler mal Zähler, Nenner mal Nenner.' : 'Zähler mal Zähler, Nenner mal Nenner.',
+    diagnose: function(w){
+      var v = w.wert;
+      if (stufe === 3 && eqW(v, a.g * b.g + (a.z / a.n) * (b.z / b.n))) return 'Gemischte Zahlen zuerst ganz in Brüche umwandeln. Nicht Ganze und Brüche einzeln malnehmen.';
+      if (eqW(v, (ua * b.n) / (a.n * ub)) && !eqW(v, S / N)) return 'Das ist geteilt gerechnet. Bei mal: Zähler mal Zähler, Nenner mal Nenner.';
+      if (!eqW(v, S / N) && (eqW(v, S / a.n) || eqW(v, S / b.n))) return 'Auch die Nenner malnehmen.';
+      if (eqW(v, (ua + ub) / (a.n + b.n)) || eqW(v, wert(a) + wert(b))) return 'Mal, nicht plus: Zähler mal Zähler, Nenner mal Nenner.';
+      return '';
+    } });
+}
+
+/* ---------------- Kehrwert (S. 18, Box 1 und 2) ---------------- */
+function kehrwert(stufe){
+  var a, weg, antwort, gemischt = false, frage;
+  if (stufe === 1){
+    if (Math.random() < .3){ do { a = Z(0, r(3, 11), wahl([2, 3, 4, 5])); } while (ggt(a.z, a.n) !== 1 || a.z < a.n); }
+    else a = grund([3, 4, 5, 6, 7, 8, 9, 10], true);
+    antwort = Z(0, a.n, a.z);
+    weg = ['Zähler und Nenner tauschen: ' + fr(a.z, a.n) + ' → <b>' + fr(a.n, a.z) + '</b>'];
+  } else if (stufe === 2){
+    gemischt = true;
+    var k = r(2, 12);
+    if (Math.random() < .5){ a = Z(k, 0, 1); antwort = Z(0, 1, k); weg = ['Ganze Zahl als Bruch: ' + k + ' = ' + fr(k, 1), 'Umdrehen: ' + fr(k, 1) + ' → <b>' + fr(1, k) + '</b>']; }
+    else { a = Z(0, 1, k); antwort = Z(k, 0, 1); weg = ['Umdrehen: ' + fr(1, k) + ' → ' + fr(k, 1) + ' = <b>' + k + '</b>']; }
+  } else {
+    a = grund([2, 3, 4, 5, 6]); a.g = r(1, 3);
+    antwort = Z(0, a.n, unecht(a));
+    weg = ['Zuerst als Bruch: ' + mx(a.g, a.z, a.n) + ' = ' + fr(unecht(a), a.n), 'Umdrehen: ' + fr(unecht(a), a.n) + ' → <b>' + fr(a.n, unecht(a)) + '</b>'];
+  }
+  frage = [tok(a), H('<span class="op">→</span>', '→'), '?'];
+  var soll = 1 / wert(a);
+  return aufgabe({ antwort: antwort, gemischt: gemischt, frage: frage, art: 'Kehrwert bilden', weg: weg,
+    regel: 'Kehrwert: Zähler und Nenner tauschen, der Bruch wird umgedreht. Eine ganze Zahl zuerst als Bruch mit Nenner 1 schreiben.',
+    tipp: stufe === 2 && !a.z ? 'Schreiben Sie ' + a.g + ' als Bruch: ' + a.g + ' = ' + a.g + '/1. Dann umdrehen.' : stufe === 3 ? 'Zuerst die gemischte Zahl in einen Bruch umwandeln, dann umdrehen.' : 'Zähler und Nenner tauschen.',
+    diagnose: function(w){
+      if (eqW(w.wert, wert(a))) return 'Das ist die gleiche Zahl. Zähler und Nenner tauschen: Der Bruch wird umgedreht.';
+      if (stufe === 3 && eqW(w.wert, a.n / a.z)) return 'Die Ganzen gehören dazu: zuerst ' + a.g + ' ' + a.z + '/' + a.n + ' = ' + unecht(a) + '/' + a.n + ', dann umdrehen.';
+      if (stufe === 3 && eqW(w.wert, a.g + a.n / a.z)) return 'Zuerst ganz in einen Bruch umwandeln, dann umdrehen.';
+      return eqW(w.wert, soll) ? '' : '';
+    } });
+}
+
+/* ---------------- Geteilt (S. 18–19) ---------------- */
+function geteilt(stufe){
+  var a, b;
+  for (;;){
+    if (stufe === 1){
+      a = Z(r(2, 8), 0, 1);
+      if (Math.random() < .6) b = Z(0, 1, r(2, 5));
+      else { b = grund([3, 4, 5], true); if ((a.g * b.n) % b.z) continue; }
+      if (a.g * b.n / b.z <= 40) break;
+    } else if (stufe === 2){
+      a = grund([2, 3, 4, 5, 6, 8, 10]);
+      if (Math.random() < .4) b = Z(r(2, 5), 0, 1);
+      else { b = grund([2, 3, 4, 5, 6, 8, 10]); if (b.z === a.z && b.n === a.n) continue; }
+      if (a.n * b.z <= 60 && unecht(a) * b.n <= 60) break;
+    } else {
+      a = grund([2, 3, 4]); a.g = r(1, 4);
+      b = Math.random() < .3 ? Z(1, 1, 2) : grund([2, 3, 4, 6, 8]);
+      var v = wert(a) / wert(b);
+      if (v <= 12 && unecht(a) * b.n <= 72) break;
+    }
+  }
+  var rr = rechnung(a, b, 'durch'), S = rr.S, N = rr.N, weg = rr.weg;
+  if (stufe === 1) weg.push('In ' + a.g + ' ' + (a.g === 1 ? 'Ganzes' : 'Ganze') + ' passt ' + fr(b.z, b.n) + ' genau ' + (S / N) + '-mal.');
+  var soll = S / N;
+  return aufgabe({ S: S, N: N, frage: [tok(a), ':', tok(b), '=', '?'], art: stufe === 3 ? 'Gemischte Zahlen geteilt' : 'Geteilt',
+    weg: weg,
+    regel: 'Geteilt heisst: mal den Kehrwert. Den ersten Bruch abschreiben, aus : wird ·, den zweiten Bruch umdrehen. ' + DURCH,
+    tipp: stufe === 1 ? 'Wie oft passt ' + fr(b.z, b.n) + ' in ' + a.g + '? Rechnen Sie mal den Kehrwert.' : 'Mal den Kehrwert: den zweiten Bruch umdrehen.' + (stufe === 3 ? ' Gemischte Zahlen zuerst in Brüche umwandeln.' : ''),
+    diagnose: function(w){
+      var v = w.wert;
+      if (eqW(v, soll)) return '';
+      if (eqW(v, wert(a) * wert(b))) return 'Geteilt heisst: mal den Kehrwert. Den zweiten Bruch umdrehen.';
+      if (eqW(v, 1 / soll)) return 'Nicht den ersten Bruch umdrehen, sondern den zweiten.';
+      if (stufe === 3 && eqW(v, a.g / (b.g || 1) + (a.z / a.n) / (b.z ? b.z / b.n : 1))) return 'Gemischte Zahlen zuerst ganz in Brüche umwandeln.';
+      return '';
+    } });
+}
+
+/* ---------------- Im Beruf ---------------- */
+/* Jede Vorlage liefert { a, b, op: 'mal'|'durch', s: Satz, q: Frage, e: Einheit } */
+var BERUF = {
+  1: [
+    function(){ var k = r(2, 6), b = wahl([Z(0, 3, 4), Z(0, 1, 2), Z(0, 1, 4)]); return { a: Z(k, 0, 1), b: b, op: 'mal', s: 'Sie füllen ' + k + ' Flaschen mit je ' + fr(b.z, b.n) + ' l Sirup.', q: 'Wie viele Liter Sirup sind das?', e: 'l' }; },
+    function(){ var k = r(2, 6), n = wahl([2, 4]); return { a: Z(k, 0, 1), b: Z(0, 1, n), op: 'durch', s: 'Ein Kanister enthält ' + k + ' l Reinigungsmittel. Sie füllen es in Flaschen zu ' + fr(1, n) + ' l ab.', q: 'Wie viele Flaschen werden voll?', e: 'Flaschen' }; },
+    function(){ var k = r(2, 5), n = wahl([2, 3, 4]); return { a: Z(k, 0, 1), b: Z(0, 1, n), op: 'durch', s: 'Die Lernenden haben ' + k + ' Pizzas. Jede Person bekommt ' + fr(1, n) + ' Pizza.', q: 'Für wie viele Personen reicht es?', e: 'Personen' }; }
+  ],
+  2: [
+    function(){ var m = r(2, 9), b = wahl([Z(0, 3, 4), Z(0, 2, 3), Z(0, 1, 4), Z(0, 3, 10)]); return { a: Z(m, 0, 1), b: b, op: 'mal', s: 'Pro m² braucht der Maler ' + fr(b.z, b.n) + ' l Farbe. Die Wand hat ' + m + ' m².', q: 'Wie viele Liter Farbe braucht es?', e: 'l' }; },
+    function(){ var b = wahl([Z(0, 3, 4), Z(0, 2, 3), Z(0, 4, 5)]), k = wahl([2, 3]); return { a: b, b: Z(k, 0, 1), op: 'durch', s: 'Ein Brett ist ' + fr(b.z, b.n) + ' m lang. Der Schreiner sägt es in ' + k + ' gleich lange Stücke.', q: 'Wie lang ist ein Stück?', e: 'm' }; },
+    function(){ var a = wahl([Z(0, 1, 2), Z(0, 1, 3), Z(0, 3, 4)]), b = wahl([Z(0, 3, 4), Z(0, 1, 2), Z(0, 2, 5)]); return { a: a, b: b, op: 'mal', s: 'Im Lager liegen ' + fr(b.z, b.n) + ' t Kies. Davon wird ' + fr(a.z, a.n) + ' geliefert.', q: 'Wie viele Tonnen werden geliefert?', e: 't' }; }
+  ],
+  3: [
+    function(){ var a = wahl([Z(2, 1, 2), Z(1, 1, 2), Z(3, 3, 4), Z(2, 1, 4)]); return { a: a, b: Z(0, 1, 4), op: 'durch', s: 'Sie füllen ' + mx(a.g, a.z, a.n) + ' kg Kaffee in Säckchen zu ' + fr(1, 4) + ' kg ab.', q: 'Wie viele Säckchen werden voll?', e: 'Säckchen' }; },
+    function(){ var a = wahl([Z(4, 1, 2), Z(3, 0, 1), Z(6, 0, 1), Z(2, 1, 4)]), b = wahl([Z(0, 3, 4), Z(1, 1, 2)]); if (!Number.isInteger(wert(a) / wert(b))) return null; return { a: a, b: b, op: 'durch', s: 'Ein Rohr ist ' + zeig(a) + ' m lang. Die Sanitärin braucht Stücke zu ' + zeig(b) + ' m.', q: 'Wie viele Stücke gibt das?', e: 'Stücke' }; },
+    function(){ var a = wahl([Z(0, 3, 4), Z(0, 2, 3), Z(1, 1, 4)]), k = wahl([Z(2, 1, 2), Z(1, 1, 2), Z(3, 0, 1)]); return { a: k, b: a, op: 'mal', s: 'Für einen Kuchen braucht es ' + zeig(a) + ' kg Mehl. Die Bäckerin backt ' + zeig(k) + '-mal so viel.', q: 'Wie viel Mehl braucht sie?', e: 'kg' }; }
+  ]
+};
+function beruf(stufe){
+  var v;
+  do { v = wahl(BERUF[stufe])(); } while (!v);
+  var A = v.a, B = v.b, rr = rechnung(A, B, v.op, v.e), S = rr.S, N = rr.N, weg = rr.weg;
+  var soll = S / N;
+  return aufgabe({ S: S, N: N, art: 'Im Beruf', satz: v.s + ' <b>' + v.q + '</b>', einheit: v.e, weg: weg,
+    regel: v.op === 'mal' ? MAL : DURCH,
+    tipp: v.op === 'mal' ? 'Hier wird malgerechnet: gleiche Mengen mehrmals oder «von».' : 'Hier wird geteilt: Wie oft passt das eine in das andere? Mal den Kehrwert.',
+    diagnose: function(w){
+      if (eqW(w.wert, soll)) return '';
+      if (v.op === 'durch' && eqW(w.wert, wert(A) * wert(B))) return 'Hier wird geteilt, nicht mal: Wie oft passt das eine in das andere?';
+      if (v.op === 'mal' && eqW(w.wert, wert(A) / wert(B))) return 'Hier wird malgerechnet, nicht geteilt.';
+      if (v.op === 'durch' && eqW(w.wert, 1 / soll)) return 'Den zweiten Bruch umdrehen, nicht den ersten.';
+      return '';
+    } });
+}
+
+MB.Trainer({
+  schluessel: 'd2-maldurch',
+  kopf: '<span>Dossier 2 · Brüche</span><span>Üben · S. 16–19</span>',
+  titel: 'Trainer mal und geteilt',
+  lead: 'Immer 10 Aufgaben, jede mit Lösungsweg.',
+  bereiche: [
+    { id: 'zahlmal', name: 'Zahl mal Bruch', info: '4 · ' + fr(2, 5), gen: zahlMal },
+    { id: 'bruchmal', name: 'Bruch mal Bruch', info: fr(1, 2) + ' · ' + fr(3, 4), gen: bruchMal },
+    { id: 'kehrwert', name: 'Kehrwert', info: fr(3, 4) + ' → ' + fr(4, 3), gen: kehrwert },
+    { id: 'geteilt', name: 'Geteilt', info: fr(2, 3) + ' : ' + fr(4, 5), gen: geteilt },
+    { id: 'beruf', name: 'Im Beruf', info: 'Flaschen, Farbe, Rohre', gen: beruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

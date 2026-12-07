@@ -1,0 +1,134 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Rezeptkarte umrechnen · Vorlage zum Ausdrucken · Mathematik für die Berufsschule</title>
+<meta name="description" content="Vorlage zu Dossier 2 «Brüche», Seite 22: Pfannkuchen-Rezept halbieren, verdoppeln oder eigene Rezeptkarte drucken.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d2.css">
+<style>
+.rez-sheet{border:1.5px solid #222;border-radius:10px;padding:12px;background:#fff;margin-top:10px}
+.rez-kopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding-bottom:8px;margin-bottom:10px;border-bottom:1.5px solid var(--k20);font:700 14px/1.3 var(--ti)}
+.rez-tbl{width:100%;table-layout:fixed;border-collapse:collapse;font-size:14.5px;margin-top:6px}
+.rez-tbl th,.rez-tbl td{border:1px solid #888;padding:8px 6px;text-align:left;vertical-align:middle;word-wrap:break-word}
+.rez-tbl th{background:var(--t);font:700 13px/1.2 var(--ti);color:var(--a-dunkel)}
+.rez-tbl td.c,.rez-tbl th.c{text-align:center}
+.rez-sol{color:var(--a-dunkel);font-weight:700}
+.rez-leer{color:var(--k60)}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.pill{min-height:46px;padding:6px 12px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 15px var(--ti);color:var(--k);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{display:flex;gap:8px;flex-wrap:wrap}
+.leiste .btn{padding:0 12px;font-size:15px;min-height:48px;white-space:normal}
+.weiter{margin-top:14px;padding:12px 14px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k);background:#fff}
+.weiter b{font:700 16.5px var(--ti);display:block}
+.weiter span>span{color:var(--k60);font-size:14px;display:block}
+@media (max-width:440px){
+ .rez-sheet{padding:9px}
+ .rez-tbl{font-size:12px}
+ .rez-tbl th,.rez-tbl td{padding:5px 3px}
+ .rez-tbl th{font-size:11.5px}
+}
+@media print{
+ .rez-sheet{border-color:#000}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run no-print"><span>Dossier 2 · Vorlage · S. 22</span><span>Rezeptkarte</span></div>
+ <h1 class="no-print" style="margin-top:10px">Rezeptkarte umrechnen</h1>
+ <p class="lead no-print" style="margin-bottom:8px">Zutaten halbieren oder verdoppeln — zum Üben oder Ausdrucken.</p>
+
+ <div class="pills no-print" id="modi" role="group" aria-label="Vorlage wählen">
+  <button type="button" class="pill" data-m="pfannkuchen" aria-pressed="true">Pfannkuchen-Rezept (S. 22)</button>
+  <button type="button" class="pill" data-m="leer" aria-pressed="false">Eigene Rezeptkarte</button>
+ </div>
+
+ <section class="rez-sheet" id="blatt"></section>
+
+ <div class="leiste no-print">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-loesung">Lösungen zeigen</button>
+   <button type="button" class="btn prim" id="b-druck" style="flex:1">Vorlage drucken / PDF</button>
+  </div>
+ </div>
+
+ <a class="weiter no-print" href="../rechnen/">
+  <span><b>Weiter üben</b><span>Trainer Brüche rechnen (S. 21)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss no-print">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var modus = 'pfannkuchen';
+var zeigLoesung = false;
+
+var ZUTATEN = [
+  { name: 'Milch', einh: 'l', p4: MB.fr(3, 4), p2: MB.fr(3, 8), p8: '1 ' + MB.fr(1, 2) },
+  { name: 'Mehl', einh: 'kg', p4: MB.fr(1, 2), p2: MB.fr(1, 4), p8: '1' },
+  { name: 'Eier', einh: 'Stück', p4: '4', p2: '2', p8: '8' },
+  { name: 'Salz', einh: 'TL', p4: MB.fr(1, 4), p2: MB.fr(1, 8), p8: MB.fr(1, 2) },
+  { name: 'Öl', einh: 'EL', p4: '2', p2: '1', p8: '4' }
+];
+
+function render(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === modus));
+  });
+  var bLoes = document.getElementById('b-loesung');
+  bLoes.classList.toggle('hidden', modus !== 'pfannkuchen');
+  bLoes.textContent = zeigLoesung ? 'Lösungen verbergen' : 'Lösungen zeigen';
+
+  if (modus === 'pfannkuchen'){
+    var rows = ZUTATEN.map(function(z){
+      return '<tr>'
+        + '<td><b>' + z.name + '</b></td>'
+        + '<td class="c">' + z.p4 + ' ' + z.einh + '</td>'
+        + '<td class="c">' + (zeigLoesung ? '<span class="rez-sol">' + z.p2 + ' ' + z.einh + '</span>' : '<span class="rez-leer">___ ' + z.einh + '</span>') + '</td>'
+        + '<td class="c">' + (zeigLoesung ? '<span class="rez-sol">' + z.p8 + ' ' + z.einh + '</span>' : '<span class="rez-leer">___ ' + z.einh + '</span>') + '</td>'
+        + '</tr>';
+    }).join('');
+    document.getElementById('blatt').innerHTML =
+      '<div class="rez-kopf"><span>Rezept: Pfannkuchen (D2 S. 22)</span><span>Name: ____________</span></div>'
+      + '<table class="rez-tbl"><thead><tr><th style="width:22%">Zutat</th><th class="c" style="width:26%">4 Pers.<br><small>(Original)</small></th><th class="c" style="width:26%">2 Pers.<br><small>(÷ 2)</small></th><th class="c" style="width:26%">8 Pers.<br><small>(× 2)</small></th></tr></thead><tbody>'
+      + rows
+      + '</tbody></table>'
+      + '<p style="margin:8px 0 0;font-size:13px;color:var(--k60)">Tipp: Ein Bruch wird halbiert, indem sich der Nenner verdoppelt (oder der Zähler halbiert wird).</p>';
+  } else {
+    var leer = '';
+    for (var i = 0; i < 6; i++){
+      leer += '<tr><td style="height:30px"></td><td></td><td></td><td></td></tr>';
+    }
+    document.getElementById('blatt').innerHTML =
+      '<div class="rez-kopf"><span>Rezept: __________________________</span><span>Name: ________________</span></div>'
+      + '<table class="rez-tbl"><thead><tr><th>Zutat</th><th class="c">___ Personen</th><th class="c">___ Personen</th><th class="c">___ Personen</th></tr></thead><tbody>'
+      + leer
+      + '</tbody></table>';
+  }
+}
+
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    modus = p.dataset.m;
+    render();
+  });
+});
+document.getElementById('b-loesung').addEventListener('click', function(){
+  zeigLoesung = !zeigLoesung;
+  render();
+});
+document.getElementById('b-druck').addEventListener('click', function(){ window.print(); });
+render();
+})();
+</script>
+</body>
+</html>

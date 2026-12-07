@@ -1,0 +1,271 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Hunderterfeld &amp; Prozent · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 7 «Prozentrechnen», Seite 4: Prozente, Hundertstelbrüche und Dezimalzahlen am Hunderterfeld entdecken.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d7.css">
+<style>
+.modus{margin-top:8px}
+.modus button{min-height:46px;font-size:16px}
+.auftr{text-align:center;font:700 18px/1.3 var(--ti);margin:8px 0 4px;min-height:26px}
+.auftr b{color:var(--a-dunkel)}
+.hf-stage{padding:8px;display:grid;place-items:center}
+.stage .hf-svg{width:206px;height:206px;display:block;touch-action:none;user-select:none;-webkit-user-select:none}
+.hf-svg rect.z{cursor:pointer}
+.gleich{margin:8px 0 6px;padding:8px 10px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;text-align:center}
+.gleich .haupt{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;font:800 24px/1.15 var(--ti);font-variant-numeric:tabular-nums}
+.gleich .p{color:var(--a-dunkel)}
+.gleich .eq{color:var(--k60);font-weight:700}
+.gleich .sub{font-size:14px;color:var(--k60);margin-top:3px}
+.schnell{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;margin:6px 0 8px}
+.schnell button{min-height:48px;padding:0 2px;border:1.5px solid var(--a);border-radius:var(--r);background:#fff;color:var(--a-dunkel);font:700 15px var(--ti);cursor:pointer}
+.schnell button[aria-pressed="true"]{background:var(--a);color:#fff}
+.hf-leiste .zeile{gap:6px}
+.hf-leiste .zeile .btn{min-height:48px;padding:0 8px;font-size:16px;flex:1 1 0}
+.hf-leiste .zeile .btn.prim{flex:2 1 0}
+@media (max-height:700px){
+ .hf-stage{padding:6px}
+ .stage .hf-svg{width:192px;height:192px}
+ .auftr{margin:6px 0 4px;font-size:17px}
+ .gleich{margin:6px 0 4px;padding:6px 8px}
+ .gleich .haupt{font-size:21px}
+ .schnell{margin:4px 0 6px}
+ .schnell button{min-height:44px;font-size:14px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Hunderterfeld &amp; Prozent</span><span>Ausprobieren · S. 4</span></div>
+
+ <div class="seg modus" role="group" aria-label="Modus" id="modus">
+  <button type="button" data-m="entdecken" aria-pressed="true">Entdecken</button>
+  <button type="button" data-m="aufgabe" aria-pressed="false">Aufgabe stellen</button>
+ </div>
+
+ <p class="auftr" id="auftr" aria-live="polite"></p>
+
+ <div class="stage hf-stage">
+  <svg id="gitter" class="hf-svg" viewBox="0 0 220 220" role="img" aria-label="Hunderterfeld"></svg>
+ </div>
+
+ <div id="box-entdecken">
+  <div class="gleich" aria-live="polite">
+   <div class="haupt" id="haupt"></div>
+   <div class="sub" id="sub"></div>
+  </div>
+  <div class="schnell" id="schnell" role="group" aria-label="Schnellwahl Prozent">
+   <button type="button" data-p="1">1 %</button>
+   <button type="button" data-p="8">8 %</button>
+   <button type="button" data-p="25">25 %</button>
+   <button type="button" data-p="50">50 %</button>
+   <button type="button" data-p="75">75 %</button>
+   <button type="button" data-p="0">0 %</button>
+  </div>
+ </div>
+
+ <div id="box-aufgabe" class="hidden">
+  <p class="meldung" id="meldung" aria-live="polite"></p>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="leiste hf-leiste">
+  <div id="bar-entdecken" class="zeile">
+   <button type="button" class="btn" data-d="-10" aria-label="10 weniger">−10</button>
+   <button type="button" class="btn" data-d="-1" aria-label="1 weniger">−1</button>
+   <button type="button" class="btn" data-d="1" aria-label="1 mehr">+1</button>
+   <button type="button" class="btn" data-d="10" aria-label="10 mehr">+10</button>
+  </div>
+  <div id="bar-aufgabe" class="zeile hidden">
+   <button type="button" class="btn" id="leeren">Leeren</button>
+   <button type="button" class="btn prim" id="pruefen">Prüfen</button>
+   <button type="button" class="btn" id="neu">Neue Aufgabe</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer Prozent &amp; Dezimalzahl</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var f = MB.fmt;
+
+var st = { modus: 'entdecken', zellen: new Array(100), ziel: null, geloest: false, zieht: false };
+function fuellen(n){ for (var i = 0; i < 100; i++) st.zellen[i] = i < n; }
+function anzahl(){ var c = 0; for (var i = 0; i < 100; i++) if (st.zellen[i]) c++; return c; }
+fuellen(25);
+
+/* 10x10-Gitter aufbauen */
+var svg = $('gitter'), zRects = [], PAD = 4, CELL = 21.2;
+svg.appendChild(MB.svg('rect', { x: PAD, y: PAD, width: 10 * CELL, height: 10 * CELL, fill: '#fff' }));
+for (var i = 0; i < 100; i++){
+  var r = Math.floor(i / 10), c = i % 10;
+  var rect = MB.svg('rect', {
+    x: (PAD + c * CELL).toFixed(2), y: (PAD + r * CELL).toFixed(2),
+    width: CELL.toFixed(2), height: CELL.toFixed(2),
+    fill: '#fff', class: 'z', 'data-i': i
+  });
+  zRects.push(rect);
+  svg.appendChild(rect);
+}
+for (var g = 1; g < 10; g++){
+  var pos = (PAD + g * CELL).toFixed(2), dick = g === 5;
+  svg.appendChild(MB.svg('line', { x1: pos, y1: PAD, x2: pos, y2: 220 - PAD, stroke: dick ? '#493870' : '#ccc', 'stroke-width': dick ? 2 : 0.9, 'pointer-events': 'none' }));
+  svg.appendChild(MB.svg('line', { x1: PAD, y1: pos, x2: 220 - PAD, y2: pos, stroke: dick ? '#493870' : '#ccc', 'stroke-width': dick ? 2 : 0.9, 'pointer-events': 'none' }));
+}
+svg.appendChild(MB.svg('rect', { x: PAD, y: PAD, width: 10 * CELL, height: 10 * CELL, fill: 'none', stroke: '#333', 'stroke-width': 2.2, 'pointer-events': 'none' }));
+
+var AUFGABEN = [
+  { p: 35, label: '35 %', art: 'p' },
+  { p: 8,  label: '8 %', art: 'p' },
+  { p: 60, label: '60 %', art: 'p' },
+  { p: 25, label: '0,25', art: 'd' },
+  { p: 8,  label: '0,08', art: 'd' },
+  { p: 50, label: '0,5', art: 'd' },
+  { p: 7,  label: '0,07', art: 'd' },
+  { p: 45, label: '0,45', art: 'd' },
+  { p: 50, label: MB.fr(1, 2), art: 'b', text: '1/2' },
+  { p: 25, label: MB.fr(1, 4), art: 'b', text: '1/4' },
+  { p: 75, label: MB.fr(3, 4), art: 'b', text: '3/4' },
+  { p: 20, label: MB.fr(1, 5), art: 'b', text: '1/5' },
+  { p: 10, label: MB.fr(1, 10), art: 'b', text: '1/10' }
+];
+var letztes = -1;
+function neueAufgabe(){
+  var idx;
+  do { idx = Math.floor(Math.random() * AUFGABEN.length); } while (idx === letztes);
+  letztes = idx;
+  st.ziel = AUFGABEN[idx];
+  st.geloest = false;
+  fuellen(0);
+  $('meldung').className = 'meldung'; $('meldung').textContent = '';
+  $('erkl').textContent = 'Tippen Sie auf ein Feld: Es füllt von links oben bis dorthin aus. Dann «Prüfen».';
+  zeichnen();
+}
+
+function zeichnen(){
+  var n = anzahl();
+  for (var i = 0; i < 100; i++){
+    zRects[i].setAttribute('fill', st.zellen[i] ? (st.geloest ? '#b8dec6' : '#c5bcdb') : '#fff');
+  }
+  svg.setAttribute('aria-label', 'Hunderterfeld, ' + n + ' von 100 Feldern gefärbt');
+
+  if (st.modus === 'entdecken'){
+    $('auftr').textContent = 'Feld antippen oder Prozent wählen:';
+    var dez = Math.round(n) / 100;
+    $('haupt').innerHTML = '<span class="p">' + n + ' %</span>'
+      + '<span class="eq">=</span>' + MB.fr(n, 100)
+      + '<span class="eq">=</span><span>' + f(dez) + '</span>';
+    $('sub').textContent = n + ' von 100 Feldern = ' + n + ' % = ' + f(dez);
+    $('schnell').querySelectorAll('button').forEach(function(b){
+      b.setAttribute('aria-pressed', String(Number(b.dataset.p) === n));
+    });
+    document.querySelector('[data-d="-10"]').disabled = n <= 0;
+    document.querySelector('[data-d="-1"]').disabled = n <= 0;
+    document.querySelector('[data-d="1"]').disabled = n >= 100;
+    document.querySelector('[data-d="10"]').disabled = n >= 100;
+  } else {
+    $('auftr').innerHTML = 'Färben Sie <b>' + st.ziel.label + '</b>.';
+  }
+}
+
+/* Kumulatives Füllen von links oben bis zum angetippten Feld */
+function zelleBei(e){
+  var el = document.elementFromPoint(e.clientX, e.clientY);
+  return el && el.dataset && el.dataset.i != null ? Number(el.dataset.i) : -1;
+}
+svg.addEventListener('pointerdown', function(e){
+  var i = zelleBei(e); if (i < 0) return;
+  e.preventDefault();
+  st.geloest = false;
+  st.zieht = true;
+  fuellen(i + 1 === anzahl() ? i : i + 1);
+  if (svg.setPointerCapture) try { svg.setPointerCapture(e.pointerId); } catch (err) {}
+  if (st.modus === 'aufgabe'){ $('meldung').className = 'meldung'; $('meldung').textContent = ''; }
+  zeichnen();
+});
+svg.addEventListener('pointermove', function(e){
+  if (!st.zieht) return;
+  var i = zelleBei(e); if (i < 0 || i + 1 === anzahl()) return;
+  fuellen(i + 1);
+  zeichnen();
+});
+function endeMalen(){ st.zieht = false; }
+svg.addEventListener('pointerup', endeMalen);
+svg.addEventListener('pointercancel', endeMalen);
+
+/* Modus wechseln */
+$('modus').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-m]'); if (!b) return;
+  var m = b.dataset.m; if (m === st.modus) return;
+  st.modus = m; st.geloest = false;
+  $('modus').querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+  var aufg = m === 'aufgabe';
+  $('box-entdecken').classList.toggle('hidden', aufg);
+  $('box-aufgabe').classList.toggle('hidden', !aufg);
+  $('bar-entdecken').classList.toggle('hidden', aufg);
+  $('bar-aufgabe').classList.toggle('hidden', !aufg);
+  if (aufg) neueAufgabe(); else { if (anzahl() === 0) fuellen(25); zeichnen(); }
+});
+
+/* Schnellwahl & −/+ */
+$('schnell').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-p]'); if (!b) return;
+  fuellen(Number(b.dataset.p)); zeichnen();
+});
+$('bar-entdecken').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-d]'); if (!b) return;
+  var neu = Math.max(0, Math.min(100, anzahl() + Number(b.dataset.d)));
+  fuellen(neu); zeichnen();
+});
+
+/* Prüfen im Aufgaben-Modus */
+$('leeren').addEventListener('click', function(){
+  st.geloest = false; fuellen(0);
+  $('meldung').className = 'meldung'; $('meldung').textContent = '';
+  $('erkl').textContent = 'Tippen Sie auf ein Feld: Es füllt von links oben bis dorthin aus. Dann «Prüfen».';
+  zeichnen();
+});
+$('neu').addEventListener('click', neueAufgabe);
+$('pruefen').addEventListener('click', function(){
+  var n = anzahl(), soll = st.ziel.p, m = $('meldung'), er = $('erkl');
+  if (n === 0){
+    m.className = 'meldung nein'; m.textContent = 'Es ist noch kein Feld gefärbt.';
+    er.textContent = 'Tippen Sie auf die Felder im Quadrat.';
+    return;
+  }
+  if (n === soll){
+    st.geloest = true;
+    m.className = 'meldung gut';
+    m.textContent = 'Richtig! Das sind ' + soll + ' von 100 Feldern.';
+    er.innerHTML = '<b>' + soll + ' %</b> = ' + MB.fr(soll, 100) + ' = <b>' + f(soll / 100) + '</b>.';
+    zeichnen();
+    return;
+  }
+  m.className = 'meldung nein';
+  m.textContent = 'Sie haben ' + n + ' Felder gefärbt (= ' + n + ' %).';
+  if (st.ziel.art === 'd' && soll < 10 && n === soll * 10){
+    er.textContent = 'Achtung: ' + f(soll / 10) + ' wären ' + (soll * 10) + ' Felder. ' + st.ziel.label + ' sind nur ' + soll + ' Felder.';
+  } else if (st.ziel.art === 'd' && soll % 10 === 0 && n === soll / 10){
+    er.textContent = 'Achtung: ' + st.ziel.label + ' sind ' + f(soll / 100) + ', also ' + soll + ' Felder (nicht ' + n + ').';
+  } else if (n === 100 - soll){
+    er.textContent = 'Das sind die weissen Felder. Gesucht sind ' + soll + ' gefärbte Felder.';
+  } else {
+    er.textContent = n < soll ? 'Es fehlen noch ' + (soll - n) + ' Felder.' : 'Das sind ' + (n - soll) + ' Felder zu viel.';
+  }
+});
+
+zeichnen();
+})();
+</script>
+</body>
+</html>

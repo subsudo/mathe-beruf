@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Zeitstrahl Zeitspannen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 4 «Grössen», Seite 20: Zeitspannen über volle Stunden hinweg Schritt für Schritt auf dem Zeitstrahl berechnen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d4.css">
+<style>
+.zeit-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:6px;margin:6px 0}
+.zeit-grid button{min-height:44px;border:1.5px solid var(--k20);border-radius:8px;background:#fff;font:700 15px var(--ti);cursor:pointer}
+.zeit-grid button[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 4 · Ausprobieren · S. 20</span><span>Zeitspannen</span></div>
+ <div class="karte-kopf">
+  <div class="gl">
+   <button type="button" class="chip" id="c-start" aria-label="Startzeit ändern">8.35 Uhr</button>
+   <span class="op">→</span>
+   <button type="button" class="chip" id="c-ende" aria-label="Endzeit ändern">11.15 Uhr</button>
+  </div>
+  <div class="mode-bar">
+   <span>Uhrzeit antippen zum Ändern</span>
+   <button type="button" class="link" id="btn-rnd">Zufällige Fahrt</button>
+  </div>
+ </div>
+
+ <p class="regel" id="regel">Erst zur <b>nächsten vollen Stunde</b> springen, dann volle Stunden, dann der Rest.</p>
+
+ <div class="stage" id="stage"></div>
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="resultat"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="btn-step" style="flex:2">Nächster Sprung</button>
+   <button type="button" class="btn" id="btn-all">Alle</button>
+   <button type="button" class="btn" id="btn-reset">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <div><b>Weiterüben: Trainer Zeitspannen</b><span>Dauer berechnen und Fahrplan (★ bis ★★★)</span></div>
+  <span aria-hidden="true" style="font:800 22px var(--ti);color:var(--a)">→</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d4;
+var FAHRTEN = [[8*60+35, 11*60+15], [7*60+45, 9*60+20], [13*60+40, 16*60+10], [9*60+50, 12*60+5], [14*60+25, 15*60+40]];
+var S = { start: 8 * 60 + 35, ende: 11 * 60 + 15, step: 0 };
+
+function calcPunkte(){
+  var p = [S.start], cur = S.start;
+  var nextH = Math.ceil(cur / 60) * 60;
+  if (nextH > cur && nextH < S.ende){ p.push(nextH); cur = nextH; }
+  var fullEnd = Math.floor(S.ende / 60) * 60;
+  if (fullEnd > cur){ p.push(fullEnd); cur = fullEnd; }
+  if (S.ende > cur) p.push(S.ende);
+  return p;
+}
+
+function render(){
+  var pts = calcPunkte(), totSteps = pts.length - 1;
+  if (S.step > totSteps) S.step = totSteps;
+  document.getElementById('c-start').textContent = D.uz(S.start) + ' Uhr';
+  document.getElementById('c-ende').textContent = D.uz(S.ende) + ' Uhr';
+  document.getElementById('stage').innerHTML = D.zeitstrahlSvg(pts, S.step);
+
+  var zeilen = [];
+  for (var i = 0; i < S.step; i++){
+    var d = pts[i + 1] - pts[i];
+    zeilen.push('<li data-n="' + (i + 1) + '">Von ' + D.uz(pts[i]) + ' bis ' + D.uz(pts[i + 1]) + ': <b>+ ' + D.dauer(d) + '</b></li>');
+  }
+  document.getElementById('schritte').innerHTML = zeilen.join('');
+
+  var totMin = S.ende - S.start;
+  var fertig = S.step >= totSteps;
+  document.getElementById('resultat').innerHTML = fertig
+    ? 'Total: <b>' + D.dauer(totMin) + '</b> (= ' + totMin + ' min)'
+    : 'Sprung ' + S.step + ' von ' + totSteps + '.';
+
+  document.getElementById('btn-step').disabled = fertig;
+  document.getElementById('btn-all').disabled = fertig;
+  document.getElementById('btn-reset').disabled = S.step === 0;
+}
+
+function uhrBlatt(titel, curMin, minLimit, maxLimit, cb){
+  var h = Math.floor(curMin / 60), m = curMin % 60;
+  var bg = document.createElement('div');
+  bg.className = 'blatt-hg';
+  bg.innerHTML =
+    '<div class="blatt" role="dialog" aria-modal="true" aria-label="' + titel + '">' +
+    ' <div class="bkopf"><span>' + titel + '</span><button type="button" class="x" aria-label="Schliessen">' + MB.ICON.x + '</button></div>' +
+    ' <div class="bwert" id="utxt">' + D.uz(curMin) + ' Uhr</div>' +
+    ' <div class="stell" style="grid-template-columns:1fr"><div class="st"><div class="lab">Stunde</div><div class="reihe">' +
+    '  <button type="button" id="uh-m">−</button><output id="uh-v">' + h + ' Uhr</output><button type="button" id="uh-p">+</button>' +
+    ' </div></div></div>' +
+    ' <div class="zeit-grid" id="umins"></div>' +
+    ' <div class="unter"><button type="button" class="btn prim voll" id="uok">Übernehmen</button></div>' +
+    '</div>';
+  document.body.appendChild(bg);
+  var grid = bg.querySelector('#umins');
+  [0,5,10,15,20,25,30,35,40,45,50,55].forEach(function(mv){
+    var b = document.createElement('button');
+    b.type = 'button'; b.textContent = ':' + ('0' + mv).slice(-2);
+    b.setAttribute('aria-pressed', String(mv === m));
+    b.addEventListener('click', function(){ m = mv; sync(); });
+    grid.appendChild(b);
+  });
+  function clamp(){
+    var v = h * 60 + m;
+    if (v < minLimit){ v = minLimit; h = Math.floor(v / 60); m = v % 60; }
+    if (v > maxLimit){ v = maxLimit; h = Math.floor(v / 60); m = v % 60; }
+  }
+  function sync(){
+    clamp();
+    bg.querySelector('#uh-v').textContent = h + ' Uhr';
+    bg.querySelector('#utxt').textContent = D.uz(h * 60 + m) + ' Uhr';
+    grid.querySelectorAll('button').forEach(function(btn){
+      btn.setAttribute('aria-pressed', String(Number(btn.textContent.slice(1)) === m));
+    });
+  }
+  bg.querySelector('#uh-m').addEventListener('click', function(){ h = Math.max(0, h - 1); sync(); });
+  bg.querySelector('#uh-p').addEventListener('click', function(){ h = Math.min(23, h + 1); sync(); });
+  bg.querySelector('#uok').addEventListener('click', function(){ document.body.removeChild(bg); cb(h * 60 + m); });
+  bg.addEventListener('click', function(e){ if (e.target === bg || e.target.closest('.x')) document.body.removeChild(bg); });
+  sync();
+}
+
+document.getElementById('c-start').addEventListener('click', function(){
+  uhrBlatt('Startzeit wählen', S.start, 0, S.ende - 5, function(v){ S.start = v; S.step = 0; render(); });
+});
+document.getElementById('c-ende').addEventListener('click', function(){
+  uhrBlatt('Endzeit wählen', S.ende, S.start + 5, 23 * 60 + 55, function(v){ S.ende = v; S.step = 0; render(); });
+});
+document.getElementById('btn-rnd').addEventListener('click', function(){
+  var f = MB.wahl(FAHRTEN);
+  S.start = f[0]; S.ende = f[1]; S.step = 0; render();
+});
+document.getElementById('btn-step').addEventListener('click', function(){
+  var tot = calcPunkte().length - 1;
+  if (S.step < tot){ S.step++; render(); }
+});
+document.getElementById('btn-all').addEventListener('click', function(){
+  S.step = calcPunkte().length - 1; render();
+});
+document.getElementById('btn-reset').addEventListener('click', function(){ S.step = 0; render(); });
+
+render();
+})();
+</script>
+</body>
+</html>

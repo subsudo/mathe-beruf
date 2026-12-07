@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Zeit · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 4 «Grössen», Seite 18–19: Stunden, Minuten, Sekunden, Tage, Wochen und Jahre umrechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d4, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+var EINH = ['Jahr', 'd', 'h', 'min', 's'], FAK = [365, 24, 60, 60];
+var REGEL = 'Zeit hat <b>kein</b> 10er-System: 1 h = <b>60</b> min · 1 min = <b>60</b> s · 1 Tag = 24 h · 1 Jahr = 365 Tage (12 Monate).';
+
+function bildZeit(v, z){ return function(){ return D.leisteSvg(EINH, FAK, { von: v, bis: z }); }; }
+
+function genHMin(stufe){
+  var hin = Math.random() < .6;
+  if (hin){
+    var hs = stufe === 1 ? [2,3,4,5,6] : stufe === 2 ? [1.5,2.5,0.5,3.5,0.25] : [0.75,1.25,2.75,4.5];
+    var h = wahl(hs), ans = clean(h * 60);
+    return {
+      frage: [tok(h), wort('h'), '=', '?', wort('min')],
+      antwort: ans, komma: true, art: 'h → min',
+      weg: ['1 h = 60 min (nicht 100!)', fmt(h) + ' · 60 = <b>' + fmt(ans) + ' min</b>'],
+      bild: bildZeit(2, 3), regel: REGEL, tipp: 'Mit 60 malnehmen (0,5 h = 30 min).',
+      diagnose: function(v){
+        if (Math.abs(v - clean(h * 100)) < 1e-9) return 'Achtung Falle: 1 Stunde hat 60 Minuten, nicht 100!';
+        return '';
+      }
+    };
+  }
+  var mins = stufe === 1 ? [120,180,240,300] : stufe === 2 ? [90,150,30,210] : [45,75,135,165];
+  var m = wahl(mins), ansH = clean(m / 60);
+  return {
+    frage: [m, wort('min'), '=', '?', wort('h')],
+    antwort: ansH, komma: true, art: 'min → h',
+    weg: ['1 h = 60 min', m + ' : 60 = <b>' + fmt(ansH) + ' h</b>'],
+    bild: bildZeit(3, 2), regel: REGEL, tipp: 'Durch 60 teilen (30 min = 0,5 h, 15 min = 0,25 h).',
+    diagnose: function(v){
+      if (Math.abs(v - clean(m / 100)) < 1e-9) return 'Achtung: Durch 60 teilen, nicht durch 100!';
+      return '';
+    }
+  };
+}
+
+function genMinS(stufe){
+  var hin = Math.random() < .55;
+  if (hin){
+    var m = stufe === 1 ? wahl([2,3,4,5,10]) : stufe === 2 ? wahl([1.5,2.5,0.5]) : wahl([0.25,0.75,3.5]);
+    var ans = clean(m * 60);
+    return {
+      frage: [tok(m), wort('min'), '=', '?', wort('s')],
+      antwort: ans, komma: true, art: 'min → s',
+      weg: ['1 min = 60 s', fmt(m) + ' · 60 = <b>' + fmt(ans) + ' s</b>'],
+      bild: bildZeit(3, 4), regel: REGEL, tipp: 'Mit 60 malnehmen.',
+      diagnose: function(v){ if (Math.abs(v - clean(m * 100)) < 1e-9) return '1 Minute hat 60 Sekunden, nicht 100!'; return ''; }
+    };
+  }
+  var s = stufe === 1 ? wahl([120,180,240,300]) : wahl([90,150,30,270]);
+  var ansM = clean(s / 60);
+  return {
+    frage: [s, wort('s'), '=', '?', wort('min')],
+    antwort: ansM, komma: true, art: 's → min',
+    weg: ['1 min = 60 s', s + ' : 60 = <b>' + fmt(ansM) + ' min</b>'],
+    bild: bildZeit(4, 3), regel: REGEL, tipp: 'Durch 60 teilen.'
+  };
+}
+
+function genKalender(stufe){
+  var typ = stufe === 1 ? wahl([0, 1, 2]) : wahl([0, 1, 2, 3]);
+  if (typ === 0){
+    var d = wahl([2, 3, 4, 5]);
+    return {
+      frage: [d, wort('Tage (d)'), '=', '?', wort('h')], antwort: d * 24, art: 'Tage ↔ Stunden',
+      weg: ['1 Tag = 24 h', d + ' · 24 = <b>' + (d * 24) + ' h</b>'],
+      bild: bildZeit(1, 2), regel: REGEL, tipp: '1 Tag hat 24 Stunden.'
+    };
+  }
+  if (typ === 1){
+    var w = r(2, 6);
+    return {
+      frage: [w, wort('Wochen'), '=', '?', wort('Tage')], antwort: w * 7, art: 'Wochen → Tage',
+      weg: ['1 Woche = 7 Tage', w + ' · 7 = <b>' + (w * 7) + ' Tage</b>'],
+      bild: bildZeit(0, 1), regel: REGEL, tipp: '1 Woche hat 7 Tage.'
+    };
+  }
+  if (typ === 2){
+    var j = r(2, 5);
+    return {
+      frage: [j, wort('Jahre'), '=', '?', wort('Monate')], antwort: j * 12, art: 'Jahre → Monate',
+      weg: ['1 Jahr = 12 Monate', j + ' · 12 = <b>' + (j * 12) + ' Monate</b>'],
+      bild: bildZeit(0, 1), regel: REGEL, tipp: '1 Jahr hat 12 Monate.'
+    };
+  }
+  var h = wahl([48, 72, 96, 120]);
+  return {
+    frage: [h, wort('h'), '=', '?', wort('Tage')], antwort: h / 24, art: 'Stunden → Tage',
+    weg: ['1 Tag = 24 h', h + ' : 24 = <b>' + (h / 24) + ' Tage</b>'],
+    bild: bildZeit(2, 1), regel: REGEL, tipp: 'Durch 24 teilen.'
+  };
+}
+
+function genGemischt(stufe){
+  if (stufe === 1 || Math.random() < .5){
+    var h = r(1, 3), m = wahl([15, 20, 30, 45]), ans = h * 60 + m;
+    return {
+      frage: [h, wort('h'), m, wort('min'), '=', '?', wort('min')],
+      antwort: ans, art: 'Gemischte Zeit',
+      weg: [h + ' h = ' + (h * 60) + ' min', (h * 60) + ' + ' + m + ' = <b>' + ans + ' min</b>'],
+      bild: bildZeit(2, 3), regel: REGEL, tipp: 'Zuerst h in min umrechnen (· 60), dann die Minuten addieren.',
+      diagnose: function(v){ if (v === h * 100 + m) return 'Achtung Falle: ' + h + ' h sind ' + (h * 60) + ' min, nicht ' + (h * 100) + '!'; return ''; }
+    };
+  }
+  var n = wahl([4, 5, 6]), p = wahl([15, 20, 30, 45]), tot = n * p;
+  var einh = tot % 60 === 0 ? 'h' : 'min';
+  var ansB = einh === 'h' ? tot / 60 : tot;
+  return {
+    satz: 'Betrieb: Eine Maschine braucht pro Teil ' + p + ' Minuten. Sie stellt ' + n + ' Teile her.',
+    frage: ['Gesamtzeit:', '?', wort(einh)],
+    antwort: ansB, art: 'Im Beruf',
+    weg: [n + ' · ' + p + ' min = ' + tot + ' min' + (einh === 'h' ? ' (' + tot + ' : 60 = <b>' + ansB + ' h</b>)' : ' (<b>' + ansB + ' min</b>)')],
+    bild: bildZeit(2, 3), regel: REGEL, tipp: 'Anzahl · Minuten pro Teil' + (einh === 'h' ? ', dann : 60 für Stunden.' : '.')
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd4-zeit',
+  titel: 'Trainer Zeit',
+  kopf: '<span>Dossier 4 · Weiter üben · S. 18–19</span><span>Zeit umrechnen</span>',
+  lead: 'Mit 60, 24, 7 und 12 statt dem 10er-System rechnen.',
+  bereiche: [
+    { id: 'hmin', name: 'h ↔ min', info: 'Faktor 60', gen: genHMin },
+    { id: 'mins', name: 'min ↔ s', info: 'Sekunden und Minuten', gen: genMinS },
+    { id: 'kal', name: 'Tag, Woche, Jahr', info: '24, 7, 12 und 365', gen: genKalender },
+    { id: 'gem', name: 'Gemischt & Beruf', info: '1 h 30 min, Taktzeit', gen: genGemischt }
+  ]
+});
+})();
+</script>
+</body>
+</html>

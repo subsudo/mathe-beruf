@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Rechteckmodell mal · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 1 «Ganze Zahlen», Seite 8: mal rechnen mit dem Rechteckmodell: zerlegen, runden und korrigieren, verdoppeln und halbieren.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../rechenstrich.css">
+<style>
+/* Rechteckmodell: Bausteine wie Rechenstrich (rechenstrich.css), dazu das Rechteck */
+.stage svg{cursor:default;touch-action:none}
+.stage.schneiden svg{cursor:crosshair}
+.regel.hinweis{color:var(--a-dunkel);font-weight:700}
+.flaeche{font:700 15px var(--ti);color:var(--k60);text-align:right;margin:0 2px 2px}
+</style>
+</head>
+<body>
+<main class="wrap rs">
+ <div class="run"><span>Rechteckmodell</span><span>Ausprobieren · S. 8</span></div>
+
+ <section class="karte" aria-label="Aufgabe">
+  <div class="gl" id="gl"></div>
+  <div class="kopf" id="kopf"></div>
+  <p class="aendern"><span>Zahl antippen zum Ändern</span><button type="button" class="link" id="zufall">Neue Zahlen</button></p>
+ </section>
+
+ <div class="seg wege" role="group" aria-label="Weg" id="wege">
+  <button type="button" data-weg="zerlegen" aria-pressed="true">Zerlegen</button>
+  <button type="button" data-weg="runden" aria-pressed="false">Runden</button>
+  <button type="button" data-weg="verdoppeln" aria-pressed="false">Verdoppeln</button>
+ </div>
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="stage"></div>
+ <p class="flaeche hidden" id="flaeche"></p>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim gross" id="weiter">Weiter</button>
+   <button type="button" class="btn" id="alle">Alle</button>
+   <button type="button" class="btn" id="nochmals">Nochmals</button>
+  </div>
+ </div>
+
+ <ol class="schritte" id="schritte" aria-live="polite"></ol>
+ <p class="resultat hidden" id="resultat" aria-live="polite"></p>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer Kopfrechnen</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+
+<div class="blatt-hg hidden" id="blatt">
+ <div class="blatt" role="dialog" aria-modal="true" aria-labelledby="bt">
+  <div class="bkopf"><b id="bt">Zahl</b><button type="button" class="x" id="bzu" aria-label="Schliessen"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 5l14 14M19 5L5 19" stroke="#333" stroke-width="2.4" stroke-linecap="round"/></svg></button></div>
+  <div class="bwert" id="bwert" aria-live="polite"></div>
+  <p class="bhin" id="bhin"></p>
+  <div class="tasten" id="btasten">
+   <button type="button" data-k="1">1</button><button type="button" data-k="2">2</button><button type="button" data-k="3">3</button>
+   <button type="button" data-k="4">4</button><button type="button" data-k="5">5</button><button type="button" data-k="6">6</button>
+   <button type="button" data-k="7">7</button><button type="button" data-k="8">8</button><button type="button" data-k="9">9</button>
+   <button type="button" data-k="zur" class="leise" aria-label="Löschen"><svg viewBox="0 0 28 28" aria-hidden="true"><path d="M11 6h12a2 2 0 012 2v12a2 2 0 01-2 2H11l-8-8z" fill="none" stroke="#333" stroke-width="2" stroke-linejoin="round"/><path d="M13 11l6 6M19 11l-6 6" stroke="#333" stroke-width="2" stroke-linecap="round"/></svg></button>
+   <button type="button" data-k="0">0</button>
+   <button type="button" data-k="ok" class="ok" id="bok">OK</button>
+  </div>
+ </div>
+</div>
+
+<script src="../../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var fmt = MB.fmt, M = MB.M, r = MB.zufall, wahl = MB.wahl;
+var AKZENT = '#c8553d', ROT = '#b3261e';
+var $ = function(id){ return document.getElementById(id); };
+var stage = $('stage');
+var DUR = MB.reduziert ? 0 : 1;
+var START = { zerlegen: [7, 48], runden: [7, 49], verdoppeln: [16, 25] };   // Beispiele aus dem Heft S. 8
+var GRENZE = { a: [2, 20], b: [11, 99] };
+
+var st = { weg: 'zerlegen', a: 7, b: 48, schnitt: null, phase: 0, busy: false };
+
+function mal(x, y){ return fmt(x) + ' · ' + fmt(y); }
+
+/* ---------- Plan: Schritte je Weg ---------- */
+function plan(){
+  var a = st.a, b = st.b, p = { res: a * b, schritte: [], kopf: '', regel: '', hinweis: '', bereit: true };
+  if (st.weg === 'zerlegen'){
+    if (b % 10 === 0){
+      p.rund = true;
+      p.regel = 'Schon rund: ohne die Null rechnen, dann die Null anhängen.';
+      p.schritte = [mal(a, b / 10) + ' = ' + fmt(a * b / 10), 'Null anhängen: <b>' + fmt(a * b) + '</b>'];
+      return p;
+    }
+    p.regel = 'Zehner und Einer einzeln, dann addieren.';
+    if (st.schnitt == null){ p.bereit = false; p.regel = 'Tippen Sie ins Rechteck: Dort wird geschnitten.'; return p; }
+    var s = st.schnitt, t = b - s;
+    p.teile = [s, t];
+    p.kopf = '= ' + mal(a, s) + ' + ' + mal(a, t);
+    p.schritte = [mal(a, s) + ' = ' + fmt(a * s), mal(a, t) + ' = ' + fmt(a * t), fmt(a * s) + ' + ' + fmt(a * t) + ' = <b>' + fmt(a * b) + '</b>'];
+    var zehner = Math.floor(b / 10) * 10;
+    if (s !== zehner) p.hinweis = 'Stimmt auch. Am Zehner (bei ' + zehner + ') ist es im Kopf leichter.';
+    return p;
+  }
+  if (st.weg === 'runden'){
+    var R = Math.round(b / 10) * 10, d = b - R;
+    p.R = R; p.d = d;
+    if (d === 0){ p.regel = 'Schon rund: ohne die Null rechnen, dann die Null anhängen.'; p.rund = true;
+      p.schritte = [mal(a, b / 10) + ' = ' + fmt(a * b / 10), 'Null anhängen: <b>' + fmt(a * b) + '</b>']; return p; }
+    var mal_d = Math.abs(d) === 1 ? 'Einmal ' + a : Math.abs(d) + '-mal ' + a + ' (' + mal(Math.abs(d), a) + ' = ' + fmt(Math.abs(d) * a) + ')';
+    p.regel = fmt(b) + ' ist fast ' + fmt(R) + '. ' + (d < 0 ? mal_d + ' zu viel.' : mal_d + ' fehlt noch.');
+    if (Math.abs(d) > 2) p.hinweis = 'Runden lohnt sich, wenn die Zahl knapp neben einem Zehner liegt (48, 49, 51).';
+    p.kopf = '= ' + mal(a, R) + ' ' + (d < 0 ? M : '+') + ' ' + mal(a, Math.abs(d));
+    p.schritte = [mal(a, R) + ' = ' + fmt(a * R),
+      (d < 0 ? 'Zu viel wegnehmen: ' + fmt(a * R) + ' ' + M + ' ' + fmt(-d * a) : 'Den Rest dazu: ' + fmt(a * R) + ' + ' + fmt(d * a)) + ' = <b>' + fmt(a * b) + '</b>'];
+    return p;
+  }
+  // verdoppeln und halbieren
+  var x = a, y = b, k = 0; p.stufen = [[x, y]];
+  while (x % 2 === 0 && y % 100 !== 0 && k < 3){ x /= 2; y *= 2; k++; p.stufen.push([x, y]); }
+  p.regel = 'Gleiche Fläche, andere Form: links halbieren, rechts verdoppeln.';
+  if (!k){
+    p.hinweis = a % 2 ? fmt(a) + ' kann man nicht halbieren. Hier hilft Zerlegen.' : 'Schon rund. Hier gibt es nichts zu verdoppeln.';
+    p.schritte = []; p.bereit = false; return p;
+  }
+  var letzte = p.stufen[k];
+  if (letzte[1] % 10 !== 0) p.hinweis = 'Verdoppeln lohnt sich, wenn rechts eine runde Zahl entsteht (25 → 50 → 100).';
+  p.kopf = '= ' + p.stufen.slice(1).map(function(q){ return mal(q[0], q[1]); }).join(' = ');
+  for (var i = 1; i <= k; i++){
+    var v = p.stufen[i - 1], n = p.stufen[i];
+    p.schritte.push(fmt(v[0]) + ' : 2 = ' + fmt(n[0]) + ', ' + fmt(v[1]) + ' · 2 = ' + fmt(n[1]) + ' → ' + mal(n[0], n[1]));
+  }
+  p.schritte.push(mal(letzte[0], letzte[1]) + ' = <b>' + fmt(a * b) + '</b>');
+  return p;
+}
+var P = plan();
+
+/* ---------- Zeichnen ---------- */
+var H = 214, X0 = 34, Y0 = 36, geo = {};
+function masse(){
+  var W = Math.max(300, Math.round(stage.clientWidth)), breit = W - X0 - 14, hoch = H - Y0 - 30;
+  var cols = st.b, rows = st.a;
+  if (st.weg === 'runden') cols = Math.max(st.b, P.R || st.b);
+  if (st.weg === 'verdoppeln' && P.stufen){ cols = P.stufen[P.stufen.length - 1][1]; }
+  var cw = breit / cols, ch = Math.min(26, hoch / rows);
+  if (st.weg === 'verdoppeln') ch = Math.min(ch, Math.max(cw * 4, 6));   // Form bleibt erkennbar
+  geo = { W: W, cw: cw, ch: ch };
+  return geo;
+}
+function raster(x, y, cols, rows, fill, extra){
+  var cw = geo.cw, ch = geo.ch, w = cols * cw, h = rows * ch, o = [];
+  o.push('<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="' + (fill || '#fff') + '"' + (extra || '') + '/>');
+  var i;
+  if (cw >= 5) for (i = 1; i < cols; i++) if (i % 10) o.push(line(x + i * cw, y, x + i * cw, y + h, '#d4d4d4', .8));
+  if (cw * 10 >= 6) for (i = 10; i < cols; i += 10) o.push(line(x + i * cw, y, x + i * cw, y + h, '#9a9a9a', 1.2));
+  else for (i = 100; i < cols; i += 100) o.push(line(x + i * cw, y, x + i * cw, y + h, '#9a9a9a', 1.2));
+  if (ch >= 5) for (i = 1; i < rows; i++) o.push(line(x, y + i * ch, x + w, y + i * ch, '#d4d4d4', .8));
+  o.push('<rect x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" width="' + w.toFixed(1) + '" height="' + h.toFixed(1) + '" fill="none" stroke="#333" stroke-width="1.6"/>');
+  return o.join('');
+}
+function line(x1, y1, x2, y2, c, sw, extra){ return '<line x1="' + x1.toFixed(1) + '" y1="' + y1.toFixed(1) + '" x2="' + x2.toFixed(1) + '" y2="' + y2.toFixed(1) + '" stroke="' + c + '" stroke-width="' + sw + '"' + (extra || '') + '/>'; }
+function txt(x, y, s, size, weight, fill, extra){ return '<text x="' + x.toFixed(1) + '" y="' + y.toFixed(1) + '" text-anchor="middle" font-size="' + size + '" font-weight="' + weight + '" fill="' + (fill || '#111') + '"' + (extra || '') + '>' + s + '</text>'; }
+function randX(x, s, size){ return Math.min(x, geo.W - 4 - s.length * size * .3); }   // Beschriftung bleibt im Bild
+function links(a, rows){ return txt(X0 - 12, Y0 + rows * geo.ch / 2 + 6, fmt(a), 18, 800); }
+
+function zeichne(anim){
+  P = plan(); masse(); animiert = !!anim;
+  var o = ['<svg viewBox="0 0 ' + geo.W + ' ' + H + '" width="' + geo.W + '" height="' + H + '" role="img" aria-label="">'];
+  if (st.weg === 'zerlegen') o.push(bildZerlegen());
+  else if (st.weg === 'runden') o.push(bildRunden());
+  else o.push(bildVerdoppeln(anim));
+  o.push('</svg>');
+  stage.innerHTML = o.join('');
+  stage.firstChild.setAttribute('aria-label', 'Rechteck mit ' + st.a + ' Reihen zu ' + st.b + ' Kästchen' + (P.teile ? ', geschnitten in ' + P.teile[0] + ' und ' + P.teile[1] : '') + '.');
+  stage.classList.toggle('schneiden', st.weg === 'zerlegen' && !P.rund && !st.busy);
+  var neu = stage.querySelectorAll('[data-neu]');
+  if (neu.length){ void stage.getBoundingClientRect(); setTimeout(function(){ neu.forEach(function(n){ n.setAttribute('opacity', '1'); }); }, 20); }
+  if (anim) return anim();
+  return Promise.resolve();
+}
+var ruhig = false, animiert = false;   // ruhig: Schlussbild ohne erneutes Einblenden
+function fade(neu){ return neu && !ruhig ? ' class="fade" opacity="0" data-neu="1"' : ''; }
+
+function bildZerlegen(){
+  var a = st.a, b = st.b, cw = geo.cw, ch = geo.ch, o = [], ph = st.phase;
+  o.push(raster(X0, Y0, b, a));
+  o.push(links(a, a));
+  if (!P.teile){ o.push(txt(X0 + b * cw / 2, Y0 - 12, fmt(b), 18, 800)); return o.join(''); }
+  var s = P.teile[0], t = P.teile[1], xs = X0 + s * cw;
+  o.push('<rect x="' + xs.toFixed(1) + '" y="' + Y0 + '" width="' + (t * cw).toFixed(1) + '" height="' + (a * ch).toFixed(1) + '" fill="' + AKZENT + '" fill-opacity=".16"/>');
+  o.push(line(xs, Y0 - 6, xs, Y0 + a * ch + 6, AKZENT, 3.2, ' stroke-linecap="round"'));
+  o.push(txt(X0 + s * cw / 2, Y0 - 12, fmt(s), 18, 800));
+  o.push(txt(xs + t * cw / 2, Y0 - 12, fmt(t), 18, 800, AKZENT));
+  o.push(txt(X0 + b * cw / 2, Y0 + a * ch + 22, fmt(b) + ' Kästchen pro Reihe', 13, 600, '#666'));
+  var ym = Y0 + a * ch / 2 + 7;
+  if (ph >= 1) o.push(produkt(X0 + s * cw / 2, ym, s * cw, a * s, ph === 1));
+  if (ph >= 2) o.push(produkt(xs + t * cw / 2, ym, t * cw, a * t, ph === 2));
+  return o.join('');
+}
+function produkt(x, y, breite, wert, neu){
+  var s = fmt(wert), size = breite > 60 ? 20 : breite > 34 ? 16 : 13;
+  return '<g' + fade(neu) + '><rect x="' + (x - s.length * size * .33 - 6).toFixed(1) + '" y="' + (y - size).toFixed(1) + '" width="' + (s.length * size * .66 + 12).toFixed(1) + '" height="' + (size + 8) + '" rx="5" fill="#fff" fill-opacity=".92"/>' + txt(x, y, s, size, 800) + '</g>';
+}
+function bildRunden(){
+  var a = st.a, b = st.b, cw = geo.cw, ch = geo.ch, o = [], ph = st.phase, R = P.R, d = P.d;
+  if (P.rund || !d){ o.push(raster(X0, Y0, b, a), links(a, a), txt(X0 + b * cw / 2, Y0 - 12, fmt(b), 18, 800)); return o.join(''); }
+  if (d < 0){
+    // 49: zuerst bis 50 ergänzen (gestrichelter Streifen), dann den Streifen wegnehmen
+    o.push(raster(X0, Y0, b, a));
+    var xs = X0 + b * cw, ws = -d * cw;
+    if (ph >= 2 && !animiert){
+      o.push(txt(X0 + b * cw / 2, Y0 - 12, fmt(b), 18, 800));
+      o.push(produkt(X0 + b * cw / 2, Y0 + a * ch / 2 + 7, b * cw, a * b, false));
+    } else if (ph >= 1){
+      var weg = ph >= 2;
+      o.push('<g id="streifen"' + (weg ? ' class="fade"' : '') + '>' + raster(xs, Y0, -d, a, AKZENT, ' fill-opacity=".14"') +
+        '<rect x="' + xs.toFixed(1) + '" y="' + Y0 + '" width="' + ws.toFixed(1) + '" height="' + (a * ch).toFixed(1) + '" fill="none" stroke="' + (weg ? ROT : AKZENT) + '" stroke-width="2.4" stroke-dasharray="5 3"/></g>');
+      o.push(txt(X0 + R * cw / 2, Y0 - 12, fmt(R), 18, 800));
+      var lab = (weg ? M + ' ' : '') + mal(a, -d);
+      o.push(txt(randX(xs + ws / 2, lab, 14), Y0 + a * ch + 22, lab, 14, 800, weg ? ROT : AKZENT));
+      if (ph === 1) o.push(produkt(X0 + R * cw / 2, Y0 + a * ch / 2 + 7, R * cw, a * R, true));
+      else o.push(produkt(X0 + b * cw / 2, Y0 + a * ch / 2 + 7, b * cw, a * b, true));
+    } else o.push(txt(X0 + b * cw / 2, Y0 - 12, fmt(b), 18, 800));
+  } else {
+    // 51: 50 und der Rest
+    o.push(raster(X0, Y0, b, a));
+    if (ph >= 1){
+      var xr = X0 + R * cw;
+      o.push('<rect x="' + xr.toFixed(1) + '" y="' + Y0 + '" width="' + (d * cw).toFixed(1) + '" height="' + (a * ch).toFixed(1) + '" fill="' + AKZENT + '" fill-opacity=".22"/>');
+      o.push(line(xr, Y0 - 6, xr, Y0 + a * ch + 6, AKZENT, 3));
+      o.push(txt(X0 + R * cw / 2, Y0 - 12, fmt(R), 18, 800));
+      o.push(produkt(X0 + R * cw / 2, Y0 + a * ch / 2 + 7, R * cw, a * R, ph === 1));
+      if (ph >= 2) o.push(txt(randX(xr + d * cw / 2, '+ ' + mal(a, d), 14), Y0 + a * ch + 22, '+ ' + mal(a, d), 14, 800, AKZENT, fade(true)));
+    } else o.push(txt(X0 + b * cw / 2, Y0 - 12, fmt(b), 18, 800));
+  }
+  o.push(links(a, a));
+  return o.join('');
+}
+function bildVerdoppeln(anim){
+  var o = [], k = Math.min(st.phase, P.stufen ? P.stufen.length - 1 : 0);
+  var q = P.stufen ? P.stufen[k] : [st.a, st.b], x = q[0], y = q[1], cw = geo.cw, ch = geo.ch;
+  if (anim && P.stufen && k < P.stufen.length - 1){
+    // Zustand vor dem Schritt: obere und untere Hälfte getrennt, die untere wird animiert
+    var h = x / 2;
+    o.push('<g id="oben">' + raster(X0, Y0, y, h) + '</g>');
+    o.push('<g id="unten">' + raster(X0, Y0 + h * ch, y, h, AKZENT, ' fill-opacity=".16"') + '</g>');
+    o.push(line(X0, Y0 + h * ch, X0 + y * cw + 6, Y0 + h * ch, AKZENT, 3, ' id="schnitt" stroke-dasharray="6 4"'));
+    o.push(txt(X0 + y * cw / 2, Y0 - 12, fmt(y), 18, 800, '#111', ' id="oben-t"'));
+    o.push(links(x, x).replace('<text', '<text id="links-t"'));
+  } else {
+    if (k > 0){
+      var hh = x;   // die rechte Hälfte stammt aus dem letzten Schritt
+      o.push(raster(X0, Y0, y / 2, hh));
+      o.push(raster(X0 + y / 2 * cw, Y0, y / 2, hh, AKZENT, ' fill-opacity=".16"'));
+      o.push('<rect x="' + X0 + '" y="' + Y0 + '" width="' + (y * cw).toFixed(1) + '" height="' + (hh * ch).toFixed(1) + '" fill="none" stroke="#333" stroke-width="1.6"/>');
+    } else o.push(raster(X0, Y0, y, x));
+    o.push(txt(X0 + y * cw / 2, Y0 - 12, fmt(y), 18, 800));
+    o.push(links(x, x));
+    if (st.phase >= P.stufen.length) o.push(produkt(X0 + y * cw / 2, Y0 + x * ch / 2 + 7, y * cw, x * y, true));
+  }
+  return o.join('');
+}
+
+/* ---------- Animation (rAF mit Sicherung, falls die Seite im Hintergrund läuft) ---------- */
+function tween(ms, fn){
+  ms = ms * DUR;
+  return new Promise(function(fertig){
+    if (!ms){ fn(1); fertig(); return; }
+    var t0 = null, ende = false;
+    function fin(){ if (ende) return; ende = true; fn(1); fertig(); }
+    setTimeout(fin, ms + 250);
+    function f(ts){
+      if (ende) return;
+      if (t0 === null) t0 = ts;
+      var t = Math.min(1, (ts - t0) / ms);
+      if (t < 1){ fn(t); requestAnimationFrame(f); } else fin();
+    }
+    requestAnimationFrame(f);
+  });
+}
+function pause(ms){ return new Promise(function(res){ setTimeout(res, ms * DUR); }); }
+function ease(t){ return t < .5 ? 2 * t * t : 1 - Math.pow(-2 * t + 2, 2) / 2; }
+
+/* ---------- Texte ---------- */
+function chip(f){ return '<button type="button" class="chip" data-edit="' + f + '" aria-label="' + (f === 'a' ? 'Erste Zahl ändern: ' : 'Zweite Zahl ändern: ') + st[f] + '">' + fmt(st[f]) + '</button>'; }
+function fertig(){ return P.bereit && st.phase >= P.schritte.length; }
+function texte(){
+  var ok = fertig();
+  $('gl').innerHTML = chip('a') + '<span class="op">·</span>' + chip('b') + '<span class="op">=</span>' + (ok ? '<span class="erg">' + fmt(P.res) + '</span>' : '<span class="erg offen">?</span>');
+  $('kopf').innerHTML = P.kopf;
+  var rg = $('regel');
+  var zeigHinweis = P.hinweis && (st.weg !== 'zerlegen' || P.teile);
+  rg.innerHTML = zeigHinweis ? P.hinweis : P.regel;
+  rg.classList.toggle('hinweis', !!zeigHinweis);
+  var li = [];
+  for (var i = 0; i < st.phase && i < P.schritte.length; i++) li.push('<li data-n="' + (i + 1) + '">' + P.schritte[i] + '</li>');
+  $('schritte').innerHTML = li.join('');
+  var re = $('resultat');
+  if (ok){ re.innerHTML = mal(st.a, st.b) + ' = <b>' + fmt(P.res) + '</b>'; re.classList.remove('hidden'); } else re.classList.add('hidden');
+  var fl = $('flaeche');
+  if (st.weg === 'verdoppeln' && P.stufen){ fl.textContent = 'Fläche: ' + fmt(P.res) + ' Kästchen'; fl.classList.remove('hidden'); } else fl.classList.add('hidden');
+  var w = $('weiter'), ende = ok || (!P.bereit && st.weg !== 'zerlegen');
+  if (st.weg === 'zerlegen' && !P.rund && !P.teile) w.textContent = 'Am Zehner schneiden';
+  else w.textContent = st.phase === 0 ? 'Los' : 'Weiter';
+  w.disabled = st.busy || ende;
+  w.classList.toggle('hidden', ende);
+  $('alle').classList.toggle('hidden', ende || (st.weg === 'zerlegen' && !P.rund && !P.teile));
+  $('alle').disabled = st.busy;
+  $('nochmals').classList.toggle('prim', ende);
+  $('nochmals').disabled = st.busy;
+  document.querySelectorAll('.chip,#zufall,#wege button').forEach(function(b){ b.disabled = st.busy; });
+  document.querySelectorAll('#wege button').forEach(function(b){ b.setAttribute('aria-pressed', b.dataset.weg === st.weg); });
+}
+
+/* ---------- Ablauf ---------- */
+function neu(){ st.phase = 0; st.schnitt = null; st.busy = false; zeichne(); texte(); }
+function weiter(){
+  if (st.busy) return Promise.resolve();
+  if (st.weg === 'zerlegen' && !P.rund && !P.teile){ schneide(Math.floor(st.b / 10) * 10); return Promise.resolve(); }
+  if (!P.bereit || st.phase >= P.schritte.length) return Promise.resolve();
+  st.busy = true; st.phase++;
+  var p;
+  if (st.weg === 'verdoppeln' && st.phase < P.schritte.length) p = halbieren(st.phase - 1);
+  else if (st.weg === 'runden' && P.d < 0 && st.phase === 1) p = zeichne(function(){ return streifenRein(); });
+  else if (st.weg === 'runden' && P.d < 0 && st.phase === 2) p = zeichne(function(){ return streifenWeg(); });
+  else { zeichne(); p = pause(350); }
+  texte();
+  return p.then(function(){ st.busy = false; ruhig = true; zeichne(); ruhig = false; texte(); });
+}
+function alle(){
+  if (st.busy) return;
+  if (st.weg === 'zerlegen' && !P.rund && !P.teile) schneide(Math.floor(st.b / 10) * 10);
+  if (!P.bereit || st.phase >= P.schritte.length) return;
+  weiter().then(function(){ if (st.phase < P.schritte.length) setTimeout(alle, 200 * DUR); });
+}
+function streifenRein(){
+  var g = $('streifen'); if (!g) return Promise.resolve();
+  var x = X0 + st.b * geo.cw;
+  return tween(450, function(t){ g.setAttribute('transform', 'translate(' + x + ',0) scale(' + Math.max(ease(t), .01) + ',1) translate(' + (-x) + ',0)'); });
+}
+function streifenWeg(){
+  var g = $('streifen'); if (!g) return Promise.resolve();
+  return pause(250).then(function(){ return tween(550, function(t){ g.setAttribute('transform', 'translate(' + (ease(t) * 40) + ',0)'); g.setAttribute('opacity', 1 - ease(t)); }); });
+}
+function halbieren(k){
+  var q = P.stufen[k], x = q[0], y = q[1], cw = geo.cw, ch = geo.ch;
+  st.phase = k;   // für das Bild: Zustand vor dem Schritt
+  var p = zeichne(function(){
+    var u = $('unten'), dx = y * cw, dy = -(x / 2) * ch;
+    return pause(200).then(function(){
+      return tween(700, function(t){ var e = ease(t); u.setAttribute('transform', 'translate(' + (dx * e).toFixed(1) + ',' + (dy * e).toFixed(1) + ')'); });
+    });
+  });
+  st.phase = k + 1;
+  return p;
+}
+function schneide(s){
+  if (st.busy) return;
+  s = Math.max(1, Math.min(st.b - 1, s));
+  if (st.schnitt === s && st.phase === 0) return;
+  st.schnitt = s; st.phase = 0;
+  zeichne(); texte();
+}
+
+/* Schneiden: Antippen (Hauptbedienung) oder Ziehen */
+var ziehen = false;
+function spalte(e){
+  var svg = stage.firstChild, rc = svg.getBoundingClientRect(), k = geo.W / rc.width;
+  var x = (e.clientX - rc.left) * k, y = (e.clientY - rc.top) * k;
+  if (y < Y0 - 24 || y > Y0 + st.a * geo.ch + 24) return null;
+  var c = Math.round((x - X0) / geo.cw), z = Math.round((x - X0) / geo.cw / 10) * 10;
+  if (Math.abs((z - (x - X0) / geo.cw) * geo.cw) <= 12 && z > 0 && z < st.b) c = z;   // grosser Fangbereich am Zehner
+  return c;
+}
+stage.addEventListener('pointerdown', function(e){
+  if (st.weg !== 'zerlegen' || P.rund || st.busy) return;
+  var c = spalte(e); if (c == null) return;
+  ziehen = true; try { stage.setPointerCapture(e.pointerId); } catch (x) {}
+  schneide(c);
+});
+stage.addEventListener('pointermove', function(e){ if (ziehen){ var c = spalte(e); if (c != null) schneide(c); } });
+['pointerup', 'pointercancel'].forEach(function(t){ stage.addEventListener(t, function(){ ziehen = false; }); });
+
+/* Wege, Knöpfe */
+$('wege').addEventListener('click', function(e){
+  var b = e.target.closest('[data-weg]'); if (!b || st.busy || b.dataset.weg === st.weg) return;
+  st.weg = b.dataset.weg; st.a = START[st.weg][0]; st.b = START[st.weg][1]; neu();
+});
+$('weiter').addEventListener('click', weiter);
+$('alle').addEventListener('click', alle);
+$('nochmals').addEventListener('click', function(){ if (!st.busy) neu(); });
+function zufallsZahlen(){
+  var a, b;
+  if (st.weg === 'zerlegen'){ a = r(3, 9); do { b = r(12, 98); } while (b % 10 === 0); }
+  else if (st.weg === 'runden'){ a = r(3, 9); b = r(2, 9) * 10 + wahl([8, 9, 9, 1]); if (b > 99) b = 99; }
+  else { a = wahl([4, 6, 8, 12, 14, 16, 18]); b = wahl([5, 15, 25, 25, 35, 45, 50]); if (b === 50 && a > 8) a = 8; }
+  if (a === st.a && b === st.b) return zufallsZahlen();
+  st.a = a; st.b = b; neu();
+}
+$('zufall').addEventListener('click', function(){ if (!st.busy) zufallsZahlen(); });
+
+/* ---------- Zahl ändern: Blatt mit Ziffern-Tastatur ---------- */
+var blatt = { f: null, wert: '', frisch: true };
+function blattAuf(f){
+  if (st.busy) return;
+  blatt.f = f; blatt.wert = String(st[f]); blatt.frisch = true;
+  var g = GRENZE[f];
+  $('bt').textContent = f === 'a' ? 'Anzahl Reihen (erste Zahl)' : 'Kästchen pro Reihe (zweite Zahl)';
+  $('bhin').textContent = 'Zahl von ' + g[0] + ' bis ' + g[1];
+  $('bhin').classList.remove('fehler');
+  blattZeigen();
+  $('blatt').classList.remove('hidden');
+  document.body.style.overflow = 'hidden';
+  $('bok').focus({ preventScroll: true });
+}
+function blattZu(){ $('blatt').classList.add('hidden'); document.body.style.overflow = ''; blatt.f = null; }
+function blattZeigen(){ var w = $('bwert'); w.textContent = blatt.wert; w.classList.toggle('frisch', blatt.frisch); }
+function blattTaste(k){
+  if (k === 'zur'){ blatt.wert = blatt.frisch ? '' : blatt.wert.slice(0, -1); blatt.frisch = false; }
+  else if (k === 'ok'){
+    var g = GRENZE[blatt.f], v = Number(blatt.wert);
+    if (blatt.wert === '' || v < g[0] || v > g[1]){
+      var h = $('bhin'); h.classList.add('fehler'); h.classList.remove('wackeln'); void h.offsetWidth; h.classList.add('wackeln'); return;
+    }
+    st[blatt.f] = v; blattZu(); neu(); return;
+  } else {
+    if (blatt.frisch){ blatt.wert = ''; blatt.frisch = false; }
+    if (blatt.wert.length < 2) blatt.wert = (blatt.wert === '0' ? '' : blatt.wert) + k;
+  }
+  $('bhin').classList.remove('fehler');
+  blattZeigen();
+}
+$('btasten').addEventListener('click', function(e){ var b = e.target.closest('[data-k]'); if (b) blattTaste(b.dataset.k); });
+$('bzu').addEventListener('click', blattZu);
+$('blatt').addEventListener('click', function(e){ if (e.target === $('blatt')) blattZu(); });
+document.addEventListener('keydown', function(e){
+  if (!blatt.f || e.ctrlKey || e.metaKey || e.altKey) return;
+  if (/^[0-9]$/.test(e.key)) blattTaste(e.key);
+  else if (e.key === 'Backspace') blattTaste('zur');
+  else if (e.key === 'Enter') blattTaste('ok');
+  else if (e.key === 'Escape') blattZu();
+  else return;
+  e.preventDefault();
+});
+$('gl').addEventListener('click', function(e){ var b = e.target.closest('[data-edit]'); if (b && !b.disabled) blattAuf(b.dataset.edit); });
+
+var rt;
+window.addEventListener('resize', function(){ clearTimeout(rt); rt = setTimeout(function(){ if (!st.busy) zeichne(); }, 120); });
+
+// Für Tests: Zustand lesbar, Animation abschaltbar
+window.RM = { st: st, plan: function(){ return P; }, weiter: weiter, schneide: schneide, neu: neu, zufall: zufallsZahlen, schnell: function(){ DUR = 0; } };
+
+neu();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Umgekehrt proportional · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 6 «Zuordnungen und Dreisatz», Seite 15: Umgekehrte Proportionalität bei Pumpen, Arbeitsteams, Tempo und Vorrat.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d6.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6, r = MB.zufall, wahl = MB.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+var PRODUKTE_GANZ = [12, 18, 24, 30, 36, 48, 60];
+
+function teilerPaare(p){
+  var ts = [];
+  for (var i = 2; i <= p / 2; i++){
+    if (p % i === 0) ts.push(i);
+  }
+  return ts;
+}
+
+function genPumpen(stufe){
+  var prod = stufe === 1 ? wahl([12, 18, 24]) : wahl(PRODUKTE_GANZ);
+  var ts = teilerPaare(prod);
+  var a = wahl(ts), b = a;
+  while (b === a) b = wahl(ts);
+  var ta = prod / a, tb = prod / b;
+  return {
+    art: 'Pumpen',
+    satz: a + ' gleiche Pumpen leeren ein Becken in ' + ta + ' Stunden. Wie lange brauchen ' + b + ' Pumpen?',
+    frage: [z(b), w('Pumpen'), w('→'), '?', w('h')],
+    antwort: tb,
+    oben: D.dsSvg('Pumpen', 'Zeit (h)', [[String(a), String(ta)], ['1', String(prod)], [String(b), '?']], [': ' + a, '· ' + b], ['· ' + a, ': ' + b], { umgekehrt: true }),
+    weg: [
+      'Umgekehrt proportional: Produkt bleibt gleich (' + a + ' · ' + ta + ' = ' + prod + ' Pumpenstunden).',
+      'Für ' + b + ' Pumpen: ' + prod + ' : ' + b + ' = ' + tb + ' Stunden.'
+    ],
+    tipp: '1 Pumpe allein braucht ' + prod + ' h. Teile durch ' + b + ' Pumpen!',
+    diagnose: function(v){
+      var falschDirekt = D.clean(ta * b / a);
+      if (Math.abs(v - falschDirekt) < 1e-6 && falschDirekt !== tb){
+        return 'Achtung: Das wäre direkt proportional! Bei ' + (b > a ? 'mehr' : 'weniger') + ' Pumpen ändert sich die Zeit genau umgekehrt.';
+      }
+    }
+  };
+}
+
+function genTeam(stufe){
+  var prod = stufe === 1 ? wahl([12, 16, 24]) : wahl([24, 36, 48, 60]);
+  var ts = teilerPaare(prod);
+  var a = wahl(ts), b = a;
+  while (b === a) b = wahl(ts);
+  var da = prod / a, db = prod / b;
+  var roll = r(0, 1);
+  var akteur = roll === 0 ? 'Maler' : 'Monteurinnen';
+  var auftr = roll === 0 ? 'streichen eine Fassade' : 'montieren eine Anlage';
+  return {
+    art: 'Team',
+    satz: a + ' ' + akteur + ' ' + auftr + ' in ' + da + ' Stunden. Wie viele Stunden brauchen ' + b + ' ' + akteur + '?',
+    frage: [z(b), w(akteur), w('→'), '?', w('h')],
+    antwort: db,
+    bild: function(){
+      return D.dsSvg('Personen', 'Zeit (h)', [[String(a), String(da)], ['1', String(prod)], [String(b), String(db)]], [': ' + a, '· ' + b], ['· ' + a, ': ' + b], { umgekehrt: true });
+    },
+    weg: [
+      'Gesamtarbeit: ' + a + ' · ' + da + ' = ' + prod + ' Arbeitsstunden.',
+      'Auf ' + b + ' Personen aufgeteilt: ' + prod + ' : ' + b + ' = ' + db + ' Stunden.'
+    ],
+    diagnose: function(v){
+      var falschDirekt = D.clean(da * b / a);
+      if (Math.abs(v - falschDirekt) < 1e-6 && falschDirekt !== db){
+        return 'Vorsicht: Mehr Leute arbeiten schneller, nicht langsamer! Erst multiplizieren (' + a + ' · ' + da + '), dann teilen (: ' + b + ').';
+      }
+    }
+  };
+}
+
+function genTempo(stufe){
+  if (r(0, 1) === 0){
+    var strecke = stufe === 1 ? 120 : wahl([120, 180, 240]);
+    var t1 = wahl(teilerPaare(strecke).filter(function(x){ return x >= 2 && x <= 6; }));
+    var v1 = strecke / t1;
+    var t2 = t1;
+    while (t2 === t1) t2 = wahl(teilerPaare(strecke).filter(function(x){ return x >= 2 && x <= 6; }));
+    var v2 = strecke / t2;
+    return {
+      art: 'Tempo',
+      satz: 'Mit ' + v1 + ' km/h dauert eine Fahrt ' + t1 + ' Stunden. Wie viele Stunden dauert dieselbe Strecke mit ' + v2 + ' km/h?',
+      frage: [z(v2), w('km/h'), w('→'), '?', w('h')],
+      antwort: t2,
+      weg: [
+        'Strecke = ' + v1 + ' · ' + t1 + ' = ' + strecke + ' km.',
+        'Dauer bei ' + v2 + ' km/h: ' + strecke + ' : ' + v2 + ' = ' + t2 + ' h.'
+      ]
+    };
+  }
+  var gesTage = wahl([60, 72, 90, 120]);
+  var p1 = wahl([6, 10, 12, 15]);
+  var d1 = gesTage / p1;
+  var p2 = p1;
+  while (p2 === p1 || gesTage % p2 !== 0) p2 = wahl([4, 5, 6, 8, 9, 10, 12, 15, 18, 20]);
+  var d2 = gesTage / p2;
+  return {
+    art: 'Vorrat',
+    satz: 'Ein Vorrat reicht für ' + p1 + ' Personen genau ' + d1 + ' Tage. Wie viele Tage reicht er für ' + p2 + ' Personen?',
+    frage: [z(p2), w('Pers.'), w('→'), '?', w('Tage')],
+    antwort: d2,
+    weg: [
+      'Gesamtportionen: ' + p1 + ' · ' + d1 + ' = ' + gesTage + ' Tagesrationen.',
+      'Für ' + p2 + ' Personen: ' + gesTage + ' : ' + p2 + ' = ' + d2 + ' Tage.'
+    ]
+  };
+}
+
+function genKomma(stufe){
+  var prod = stufe === 1 ? 6 : wahl([6, 9, 10, 12, 15, 18]);
+  var a = wahl([2, 3, 4, 5, 6].filter(function(x){ return x < prod; }));
+  var b = a;
+  while (b === a) b = wahl([2, 4, 5].filter(function(x){ return x <= 6; }));
+  var wa = D.clean(prod / a);
+  var wb = D.clean(prod / b);
+  return {
+    art: 'Umgekehrt (Komma)',
+    satz: a + ' Maschinen erledigen einen Auftrag in ' + fmt(wa) + ' Stunden. Wie lange brauchen ' + b + ' Maschinen?',
+    frage: [z(b), w('Masch.'), w('→'), '?', w('h')],
+    antwort: wb,
+    komma: true,
+    weg: [
+      'Gesamtzeit für 1 Maschine: ' + a + ' · ' + fmt(wa) + ' = ' + prod + ' h.',
+      'Für ' + b + ' Maschinen: ' + prod + ' : ' + b + ' = ' + fmt(wb) + ' h.'
+    ]
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd6-umgekehrt',
+  titel: 'Trainer Umgekehrt proportional',
+  kopf: 'Dossier 6 · Seite 15',
+  lead: 'Je mehr, desto weniger: Produkt bleibt konstant (links · k, rechts : k).',
+  komma: true,
+  weiter: { url: 'wannen/', titel: 'Ausprobieren: Wannen füllen (S. 14)' },
+  bereiche: [
+    { id: 'pumpen', name: 'Pumpen & Wannen', info: 'Mit umgekehrten Pfeilen in der Tabelle.', gen: genPumpen },
+    { id: 'team', name: 'Arbeit & Team', info: 'Personenzahl gegen Arbeitsdauer.', gen: genTeam },
+    { id: 'tempo', name: 'Tempo & Vorrat', info: 'Geschwindigkeit, Strecke und Vorräte.', gen: genTempo },
+    { id: 'komma', name: 'Mit Komma', info: 'Halbe und Viertelstunden sauber teilen.', gen: genKomma }
+  ]
+});
+})();
+</script>
+</body>
+</html>

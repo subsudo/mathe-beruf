@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Geometrie gemischt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Geometrie», Seite 20–21: m, m² oder m³ unterscheiden, Flächen, Pythagoras, Winkel und Körper gemischt.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d8, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+
+function genHochbeet(stufe){
+  var l = stufe === 1 ? 3 : r(3, 6), b = stufe === 1 ? 2 : r(2, 4), h = clean(wahl([0.5, 1, 1.5]));
+  var typ = wahl(['rand', 'flaeche', 'erde']);
+  if (typ === 'rand'){
+    var u = 2 * l + 2 * b;
+    return {
+      satz: '<b>Hochbeet (' + l + ' m × ' + b + ' m, ' + fmt(h) + ' m hoch):</b> Wie lang ist die Randleiste rundherum (in m)?',
+      frage: ['Randleiste:', '?', wort('m')],
+      antwort: u, komma: true, art: 'Linie (m)',
+      weg: ['Einheit m → Umfang rundherum: 2 · ' + l + ' + 2 · ' + b + ' = <b>' + u + ' m</b>'],
+      bild: function(){ return D.rechteckSvg(l, b, { mode: 'rand', aLbl: l + ' m', bLbl: b + ' m' }); },
+      tipp: 'Randleiste = Linie rundherum (m).'
+    };
+  }
+  if (typ === 'flaeche'){
+    var A = l * b;
+    return {
+      satz: '<b>Hochbeet (' + l + ' m × ' + b + ' m, ' + fmt(h) + ' m hoch):</b> Wie viel m² Bodenfläche bedeckt das Beet?',
+      frage: ['Fläche:', '?', wort('m²')],
+      antwort: A, komma: true, art: 'Fläche (m²)',
+      weg: ['Einheit m² → Fläche: ' + l + ' · ' + b + ' = <b>' + A + ' m²</b>'],
+      bild: function(){ return D.rechteckSvg(l, b, { mode: 'flaeche' }); },
+      tipp: 'Bodenfläche = m² (Länge · Breite).'
+    };
+  }
+  var V = clean(l * b * h);
+  return {
+    satz: '<b>Hochbeet (' + l + ' m × ' + b + ' m, ' + fmt(h) + ' m hoch):</b> Wie viele m³ Erde braucht man zum Füllen?',
+    frage: ['Erde:', '?', wort('m³')],
+    antwort: V, komma: true, art: 'Raum (m³)',
+    weg: ['Einheit m³ → Volumen: ' + l + ' · ' + b + ' · ' + fmt(h) + ' = <b>' + fmt(V) + ' m³</b>'],
+    tipp: 'Inhalt / Füllen = m³ (l · b · h).'
+  };
+}
+
+function genFlaechenUmfang(stufe){
+  var art = wahl(['dreieck', 'kreis', 'lform']);
+  if (art === 'dreieck'){
+    var g = r(3, 7) * 2, h = r(3, 8), A = (g * h) / 2;
+    return {
+      satz: '<div class="fig-box">' + D.dreieckSvg(Math.min(8, g), Math.min(5, h), {
+        mode: 'aufg', aLbl: '', bLbl: '', gLbl: 'g = ' + g + ' m', hLbl: 'h = ' + h + ' m'
+      }) + '</div>Dreieck: Fläche berechnen.',
+      frage: ['A =', '?', wort('m²')],
+      antwort: A, komma: true, art: 'Dreieck',
+      weg: ['A = g · h : 2', g + ' · ' + h + ' : 2 = <b>' + A + ' m²</b>'],
+      tipp: 'Dreieck = halbes Rechteck!'
+    };
+  }
+  if (art === 'kreis'){
+    var d = wahl([10, 20, 40, 60]), u = clean(3.14 * d);
+    return {
+      satz: '<div class="fig-box">' + D.kreisSvg(d, { mode: 'aufg', einh: 'cm' }) + '</div>Kreis mit d = ' + d + ' cm: Umfang u (π ≈ 3,14)?',
+      frage: ['u =', '?', wort('cm')],
+      antwort: u, komma: true, art: 'Kreisumfang',
+      weg: ['u = 3,14 · ' + d + ' = <b>' + fmt(u) + ' cm</b>'],
+      tipp: 'u = π · d.'
+    };
+  }
+  var W = stufe === 1 ? 6 : 8, H = stufe === 1 ? 5 : 6, cW = 3, cH = 2, A2 = W * H - cW * cH;
+  return {
+    satz: '<div class="fig-box">' + D.lFormSvg(W, H, cW, cH, { mode: 'aufg' }) + '</div>L-Form: Gesamtfläche berechnen.',
+    frage: ['A =', '?', wort('m²')],
+    antwort: A2, art: 'L-Form',
+    weg: ['Gross minus Ecke: ' + (W*H) + ' − ' + (cW*cH) + ' = <b>' + A2 + ' m²</b>'],
+    tipp: 'In Rechtecke zerlegen oder Ecke abziehen.'
+  };
+}
+
+function genPythWinkel(stufe){
+  if (Math.random() < 0.5){
+    var al = wahl([35, 40, 45, 50, 55, 60, 70]), be = wahl([30, 40, 45, 50, 60, 75]);
+    var ga = 180 - al - be;
+    return {
+      satz: '<div class="fig-box">' + D.dreieckWinkelSvg(al, be, { gesucht: true }) + '</div>Winkelsumme im Dreieck = 180°. Wie gross ist der fehlende Winkel?',
+      frage: ['Winkel =', '?', wort('°')],
+      antwort: ga, art: 'Winkel im Dreieck',
+      weg: ['Alle 3 Winkel = 180°', '180 − ' + al + ' − ' + be + ' = <b>' + ga + '°</b>'],
+      bild: function(){ return D.dreieckWinkelSvg(al, be, { zusammen: true }); },
+      tipp: 'Die drei Ecken bilden zusammen eine gerade Linie = 180°.'
+    };
+  }
+  var t = stufe === 1 ? [3,4,5] : wahl([[6,8,10], [5,12,13], [9,12,15]]);
+  var a = t[0], b = t[1], c = t[2];
+  return {
+    satz: '<div class="fig-box">' + D.pythagorasSvg(3, 4, 5, { mode: 'seite', aLbl: 'a = ' + a + ' m', bLbl: 'b = ' + b + ' m', cLbl: 'c = ?' }) + '</div>Rechtwinkliges Dreieck: Längste Seite c?',
+    frage: ['c =', '?', wort('m')],
+    antwort: c, art: 'Pythagoras',
+    weg: [a + '² + ' + b + '² = ' + (a*a + b*b), '√' + (c*c) + ' = <b>' + c + ' m</b>'],
+    tipp: 'c ist die längste Seite: a² + b² = c², dann √ ziehen.'
+  };
+}
+
+function genKoerper(stufe){
+  if (Math.random() < 0.55){
+    var l = r(2, 5), b = r(2, 4), h = r(2, 4), lit = l * b * h;
+    return {
+      satz: '<div class="fig-box">' + D.quaderSvg(l, b, h, { mode: 'schichten', einh: 'dm' }) + '</div>Quader (' + l + ' × ' + b + ' × ' + h + ' dm): Inhalt in Litern?',
+      frage: ['Inhalt:', '?', wort('l')],
+      antwort: lit, art: 'Quader & Liter',
+      weg: ['1 dm³ = 1 Liter', l + ' · ' + b + ' · ' + h + ' = <b>' + lit + ' l</b>'],
+      tipp: 'l · b · h in dm gibt direkt Liter!'
+    };
+  }
+  var rv = wahl([2, 5, 10]), h2 = wahl([2, 4, 5]), V = clean(3.14 * rv * rv * h2);
+  return {
+    satz: '<div class="fig-box">' + D.zylinderSvg('r = ' + rv + ' dm', 'h = ' + h2 + ' dm') + '</div>Zylinder: Volumen in Litern (π ≈ 3,14)?',
+    frage: ['V =', '?', wort('l')],
+    antwort: V, komma: true, art: 'Zylinder',
+    weg: ['3,14 · ' + rv + ' · ' + rv + ' · ' + h2 + ' = <b>' + fmt(V) + ' l</b>'],
+    tipp: 'Erst Boden 3,14 · r · r, dann mal h.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd8-gemischt',
+  titel: 'Trainer Geometrie gemischt',
+  kopf: '<span>Dossier 8 · Weiter üben · S. 20–21</span><span>Gemischt</span>',
+  lead: 'Einheiten erkennen (m, m², m³) und alle Themen aus Dossier 8 sicher anwenden.',
+  bereiche: [
+    { id: 'ein', name: 'm, m² oder m³?', info: 'Rand, Fläche oder Raum', gen: genHochbeet },
+    { id: 'fl', name: 'Flächen & Umfang', info: 'Dreieck, Kreis, L-Form', gen: genFlaechenUmfang },
+    { id: 'pw', name: 'Pythagoras & Winkel', info: '90° und 180°', gen: genPythWinkel },
+    { id: 'kr', name: 'Körper & Liter', info: 'Quader und Zylinder', gen: genKoerper }
+  ]
+});
+})();
+</script>
+</body>
+</html>

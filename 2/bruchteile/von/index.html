@@ -1,0 +1,410 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Bruchteile von Mengen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 2 «Brüche», Seite 6: Bruchteile von Mengen und Grössen in zwei Schritten berechnen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.modus{margin-top:8px}
+.modus button{min-height:46px;font-size:17px}
+.task{text-align:center;font:800 26px/1.15 var(--ti);margin:10px 0 8px;min-height:48px;display:flex;align-items:center;justify-content:center;gap:2px 8px;flex-wrap:wrap}
+.task .fr{font-size:1em}
+.bv .stage{padding:6px}
+.bv .stage svg{max-height:min(210px,32vh)}
+.sym{transition:transform .5s cubic-bezier(.3,.75,.3,1)}
+.box{transition:opacity .3s;cursor:pointer}
+.box.zu{opacity:0;pointer-events:none}
+.teilx{cursor:pointer}
+.fein{animation:ein .25s ease-out both}
+@keyframes ein{from{opacity:0}}
+
+/* Rechenzeilen 1 und 2 wie im Heft */
+.rz{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.rz li{display:flex;align-items:baseline;gap:8px;font-size:17px;line-height:1.3;color:var(--k40)}
+.rz .nr{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--k20);display:inline-grid;place-items:center;font:800 14px var(--ti);transform:translateY(-1px)}
+.rz li.jetzt{color:var(--k)}
+.rz li.jetzt .nr{border-color:var(--a);background:var(--a);color:#fff}
+.rz li.fertig{color:var(--k)}
+.rz li.fertig .nr{border-color:var(--a);color:var(--a-dunkel)}
+.rz b{font-family:var(--ti);white-space:nowrap}
+.rz .erg{color:var(--a-dunkel)}
+
+/* Knopfleiste: Frage des Schritts */
+.bv .leiste{padding-top:8px}
+.frage{margin:0 0 8px;text-align:center;font:700 17px/1.3 var(--ti);min-height:24px}
+.frage.nein{color:var(--falsch)}
+.frage.gut{color:var(--gut)}
+.frage .fr{font-size:18px}
+.wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wahl button{min-height:56px;border:2px solid var(--a);border-radius:var(--r);background:#fff;font:800 26px var(--ti);cursor:pointer}
+.wahl button.nein{background:var(--falsch-hell);border-color:var(--falsch);color:var(--falsch)}
+.wahl button.gut{background:var(--gut);border-color:var(--gut);color:#fff}
+.wahl button:disabled{cursor:default}
+.zaehl{display:flex;align-items:center;justify-content:center;gap:10px;min-height:56px;font:700 18px var(--ti);border:1.5px dashed var(--a);border-radius:var(--r)}
+.zaehl b{font:800 26px var(--ti);color:var(--a-dunkel)}
+.unten{display:flex;justify-content:center;margin-top:2px}
+.unten .link{min-height:40px;padding:8px 4px 4px}
+@media (max-height:700px){
+ .task{font-size:24px;margin:8px 0 6px}
+ .bv .stage svg{max-height:min(200px,30vh)}
+ .rz li{font-size:16px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz bv">
+ <div class="run"><span>Bruchteile von Mengen</span><span>Ausprobieren · S. 6</span></div>
+
+ <div class="seg modus" role="group" aria-label="Bild" id="modus">
+  <button type="button" data-m="dinge" aria-pressed="true">Dinge zählen</button>
+  <button type="button" data-m="groesse" aria-pressed="false">Grösse</button>
+ </div>
+
+ <p class="task" id="task" aria-live="polite"></p>
+ <div class="stage" id="stage"></div>
+
+ <ol class="rz" id="rz">
+  <li id="z1"><span class="nr">1</span><span id="t1"></span></li>
+  <li id="z2"><span class="nr">2</span><span id="t2"></span></li>
+ </ol>
+
+ <div class="leiste" id="leiste">
+  <p class="frage" id="frage" aria-live="polite"></p>
+  <div class="wahl" id="wahl" role="group" aria-label="In wie viele Teile?"></div>
+  <div class="zaehl hidden" id="zaehl"></div>
+  <button type="button" class="btn prim voll hidden" id="neu">Neue Aufgabe</button>
+  <div class="unten"><button type="button" class="link" id="zeigen">Lösung zeigen</button></div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer Bruchteile</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var W = 340;
+
+/* ---------- Dinge: Wörter und Symbole (Grösse 20, Mitte 0/0) ---------- */
+var DINGE = [
+  { id: 'paket', ein: 'Paket', viele: 'Pakete', von: 'Paketen' },
+  { id: 'apfel', ein: 'Apfel', viele: 'Äpfel', von: 'Äpfeln' },
+  { id: 'gast', ein: 'Gast', viele: 'Gäste', von: 'Gästen' },
+  { id: 'schraube', ein: 'Schraube', viele: 'Schrauben', von: 'Schrauben' }
+];
+function symbol(id){
+  var g = MB.svg('g');
+  if (id === 'paket'){
+    g.appendChild(MB.svg('rect', { x: -9, y: -8, width: 18, height: 16, rx: 1.5, fill: '#a9d0d3', stroke: '#17606a', 'stroke-width': 1.6 }));
+    g.appendChild(MB.svg('rect', { x: -9, y: -8, width: 18, height: 4.5, rx: 1.5, fill: '#1f7882' }));
+    g.appendChild(MB.svg('path', { d: 'M-2 -8V8M2 -8V8', stroke: '#17606a', 'stroke-width': 1.2, fill: 'none' }));
+  } else if (id === 'apfel'){
+    g.appendChild(MB.svg('path', { d: 'M0 -9C1 -11 2 -12 4 -12', stroke: '#333', 'stroke-width': 1.6, fill: 'none', 'stroke-linecap': 'round' }));
+    g.appendChild(MB.svg('path', { d: 'M1 -8C5 -12 9 -10 9 -8C6 -6 3 -7 1 -8Z', fill: '#2e7d4f' }));
+    g.appendChild(MB.svg('circle', { cx: 0, cy: 1, r: 8.5, fill: '#1f7882' }));
+    g.appendChild(MB.svg('circle', { cx: -3, cy: -2, r: 2, fill: '#fff', opacity: .45 }));
+  } else if (id === 'gast'){
+    g.appendChild(MB.svg('circle', { cx: 0, cy: -5.5, r: 4.2, fill: '#1f7882' }));
+    g.appendChild(MB.svg('path', { d: 'M-8 10C-8 2 -5 0 0 0C5 0 8 2 8 10Z', fill: '#1f7882' }));
+  } else {
+    g.appendChild(MB.svg('rect', { x: -7, y: -10, width: 14, height: 5, rx: 1.5, fill: '#17606a' }));
+    g.appendChild(MB.svg('rect', { x: -2.6, y: -5, width: 5.2, height: 13, fill: '#1f7882' }));
+    g.appendChild(MB.svg('path', { d: 'M-2.6 -2L2.6 0M-2.6 2L2.6 4M-2.6 6L2.6 8', stroke: '#e3eff0', 'stroke-width': 1.1 }));
+    g.appendChild(MB.svg('path', { d: 'M-2.6 8L0 11L2.6 8Z', fill: '#1f7882' }));
+  }
+  return g;
+}
+
+/* ---------- Grössen wie im Heft S. 6 und 7 ---------- */
+var GROESSEN = [
+  { t: 200, e: 'g', n: [2, 4, 5, 8, 10] },
+  { t: 1000, e: 'g', n: [2, 4, 5, 8, 10] },
+  { t: 60, e: 'min', n: [2, 3, 4, 5, 6, 10, 12] },
+  { t: 120, e: 'min', n: [2, 3, 4, 5, 6, 8, 10, 12] },
+  { t: 40, e: 'CHF', n: [2, 4, 5, 8] },
+  { t: 90, e: 'CHF', n: [2, 3, 5, 6, 9] },
+  { t: 2000, e: 'ml', n: [2, 4, 5, 8, 10] },
+  { t: 100, e: 'cm', n: [2, 4, 5, 10] },
+  { t: 240, e: 'Pakete', n: [2, 3, 4, 5, 6, 8, 10, 12] }
+];
+function wert(v, e){
+  if (e === 'CHF') return 'CHF ' + MB.fmt(v) + (Math.round(v) === v ? '.–' : '');
+  if (e === 'Pakete') return MB.fmt(v) + ' ' + (v === 1 ? 'Paket' : 'Pakete');
+  return MB.fmt(v) + ' ' + e;
+}
+function wertVon(v, e){ return e === 'Pakete' ? MB.fmt(v) + ' Paketen' : wert(v, e); }
+
+/* ---------- Zustand ---------- */
+var ST = { modus: 'dinge', schritt: 1, genommen: [], fehler: 0, gezeigt: false,
+           A: null };   /* A = { art, z, n, t, ding | e } */
+var ERST = { dinge: { art: 'dinge', z: 3, n: 4, t: 12, ding: DINGE[0] }, groesse: { art: 'groesse', z: 3, n: 4, t: 200, e: 'g' } };
+var gesehen = { dinge: false, groesse: false };
+
+function teil(){ return ST.A.t / ST.A.n; }
+function anzahl(){ return ST.genommen.filter(Boolean).length; }
+function menge(v){ var A = ST.A; return A.art === 'dinge' ? MB.fmt(v) + ' ' + (v === 1 ? A.ding.ein : A.ding.viele) : wert(v, A.e); }
+function mengeVon(){ var A = ST.A; return A.art === 'dinge' ? MB.fmt(A.t) + ' ' + A.ding.von : wertVon(A.t, A.e); }
+
+/* ---------- Bild: Dinge ---------- */
+var symEl = [], boxEl = [];
+function rasterStart(T){
+  /* Spaltenzahl: Teiler von T, nahe am Seitenverhältnis des Bildes */
+  var ziel = Math.sqrt(T * 1.7), cols = Math.ceil(ziel), best = 99;
+  for (var c = 1; c <= T; c++) if (T % c === 0 && Math.abs(c - ziel) < best){ best = Math.abs(c - ziel); cols = c; }
+  if (T / cols > 5) cols = Math.ceil(T / 4);
+  var rows = Math.ceil(T / cols);
+  var s = Math.min(46, 320 / cols, 184 / rows);
+  var p = [];
+  for (var i = 0; i < T; i++){
+    var r = Math.floor(i / cols), c = i % cols, inR = Math.min(cols, T - r * cols);
+    p.push({ x: W / 2 + (c - (inR - 1) / 2) * s, y: 100 + (r - (rows - 1) / 2) * s, k: s * .8 / 20 });
+  }
+  return p;
+}
+function gruppenLage(T, n){
+  var gc = n <= 4 ? n : n <= 6 ? 3 : 4, gr = Math.ceil(n / gc), g = T / n;
+  var bw = (W - 8) / gc, bh = (196 - 4) / gr, boxes = [], p = [];
+  /* Anordnung in der Gruppe: so, dass die Symbole möglichst gross werden */
+  var sc = 1, s = 0;
+  for (var c = 1; c <= g; c++){
+    var gr2 = Math.min((bw - 14) / c, (bh - 14) / Math.ceil(g / c));
+    if (gr2 > s + .5){ s = gr2; sc = c; }
+  }
+  var sr = Math.ceil(g / sc);
+  s = Math.min(42, s);
+  for (var j = 0; j < n; j++){
+    var r = Math.floor(j / gc), c = j % gc, inR = Math.min(gc, n - r * gc);
+    var bx = W / 2 + (c - (inR - 1) / 2) * bw - bw / 2 + 4, by = 4 + r * bh + 2;
+    boxes.push({ x: bx, y: by, w: bw - 8, h: bh - 4 });
+  }
+  for (var i = 0; i < T; i++){
+    var gi = i % n, k = Math.floor(i / n), b = boxes[gi];
+    var rr = Math.floor(k / sc), cc = k % sc, inRow = Math.min(sc, g - rr * sc);
+    p.push({ x: b.x + b.w / 2 + (cc - (inRow - 1) / 2) * s, y: b.y + b.h / 2 + (rr - (sr - 1) / 2) * s, k: s * .78 / 20 });
+  }
+  return { boxes: boxes, p: p };
+}
+function setze(el, q, verz){
+  el.style.transitionDelay = (verz || 0) + 'ms';
+  el.style.transform = 'translate(' + q.x.toFixed(1) + 'px,' + q.y.toFixed(1) + 'px) scale(' + q.k.toFixed(3) + ')';
+}
+function bildDinge(){
+  var A = ST.A, svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' 200', role: 'group', 'aria-label': MB.fmt(A.t) + ' ' + A.ding.viele });
+  var lage = gruppenLage(A.t, A.n);
+  boxEl = lage.boxes.map(function(b, j){
+    var r = MB.svg('rect', { x: b.x, y: b.y, width: b.w, height: b.h, rx: 8, fill: '#fff', stroke: '#999', 'stroke-width': 1.6, 'stroke-dasharray': '5 4',
+      class: 'box zu', 'data-j': j, role: 'button', 'aria-label': 'Teil ' + (j + 1) });
+    svg.appendChild(r); return r;
+  });
+  var start = rasterStart(A.t);
+  symEl = [];
+  for (var i = 0; i < A.t; i++){
+    var g = MB.svg('g', { class: 'sym', 'pointer-events': 'none' });
+    g.appendChild(symbol(A.ding.id));
+    setze(g, start[i], 0);
+    svg.appendChild(g); symEl.push(g);
+  }
+  svg._lage = lage;
+  $('stage').innerHTML = ''; $('stage').appendChild(svg);
+}
+function dingeTeilen(){
+  var lage = $('stage').firstChild._lage, T = ST.A.t, d = Math.min(70, 1100 / T);
+  symEl.forEach(function(g, i){ setze(g, lage.p[i], i * d); });
+  var ende = MB.reduziert ? 0 : T * d + 300;
+  setTimeout(function(){ boxEl.forEach(function(b){ b.classList.remove('zu'); }); }, ende);
+  return ende;
+}
+function dingeZeigen(){
+  boxEl.forEach(function(b, j){
+    var an = ST.genommen[j];
+    b.setAttribute('fill', an ? '#a9d0d3' : '#fff');
+    b.setAttribute('stroke', an ? '#1f7882' : '#999');
+    b.setAttribute('stroke-dasharray', an ? '' : '5 4');
+    b.setAttribute('stroke-width', an ? 2.6 : 1.6);
+    b.setAttribute('aria-label', 'Teil ' + (j + 1) + (an ? ', genommen' : ''));
+  });
+}
+
+/* ---------- Bild: Grösse (Streifen wie von_bild im Heft) ---------- */
+var X0 = 8, X1 = W - 8, SY = 34, SH = 52;
+function bildGroesse(){
+  var A = ST.A, geteilt = ST.schritt >= 2, n = A.n, u = (X1 - X0) / n, k = anzahl();
+  var svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' 134', role: 'group', 'aria-label': wert(A.t, A.e) + (geteilt ? ' in ' + n + ' Teile geteilt' : '') });
+  if (!geteilt){
+    svg.appendChild(MB.svg('rect', { x: X0, y: SY, width: X1 - X0, height: SH, fill: '#fff', stroke: '#333', 'stroke-width': 1.8 }));
+  } else {
+    for (var i = 0; i < n; i++){
+      var an = i < k;
+      var r = MB.svg('rect', { x: X0 + i * u, y: SY, width: u, height: SH, fill: an ? '#a9d0d3' : '#fff', stroke: '#333', 'stroke-width': 1.6,
+        class: 'teilx', 'data-j': i, role: 'button', 'aria-label': 'Teil ' + (i + 1) + (an ? ', genommen' : '') });
+      svg.appendChild(r);
+      var txt = wert(teil(), A.e), fs = Math.min(15, (u - 4) / (txt.length * .56));
+      if (fs < 10.5 || A.e === 'Pakete'){   /* zu schmal: nur die Zahl (Einheit steht beim Total) */
+        txt = MB.fmt(teil()) + (A.e === 'CHF' ? '.–' : '');
+        fs = Math.min(15, (u - 4) / (txt.length * .62));
+      }
+      var lab = MB.svg('text', { x: X0 + i * u + u / 2, y: SY + SH / 2 + fs * .35, 'text-anchor': 'middle', 'font-size': fs.toFixed(1), 'font-weight': 700, fill: '#111', 'pointer-events': 'none' }, txt);
+      if (ST.neuGeteilt){ lab.setAttribute('class', 'fein'); lab.style.animationDelay = (i * 60) + 'ms'; }
+      svg.appendChild(lab);
+    }
+    if (k > 0){
+      var xb = X0 + k * u;
+      svg.appendChild(MB.svg('path', { d: 'M' + (X0 + 1) + ' ' + (SY - 3) + 'V' + (SY - 10) + 'H' + (xb - 1) + 'V' + (SY - 3), fill: 'none', stroke: '#1f7882', 'stroke-width': 2 }));
+      var sx = Math.max(60, Math.min(W - 60, (X0 + xb) / 2));
+      svg.appendChild(MB.svg('text', { x: sx, y: SY - 15, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: '#17606a' }, wert(k * teil(), A.e)));
+    }
+  }
+  svg.appendChild(MB.svg('path', { d: 'M' + (X0 + 1) + ' ' + (SY + SH + 4) + 'V' + (SY + SH + 11) + 'H' + (X1 - 1) + 'V' + (SY + SH + 4), fill: 'none', stroke: '#666', 'stroke-width': 1.4 }));
+  svg.appendChild(MB.svg('text', { x: W / 2, y: SY + SH + 30, 'text-anchor': 'middle', 'font-size': 16, 'font-weight': 700, fill: '#111' }, 'Total ' + wert(A.t, A.e)));
+  $('stage').innerHTML = ''; $('stage').appendChild(svg);
+  ST.neuGeteilt = false;
+}
+
+/* ---------- Text: Aufgabe, Rechenzeilen, Leiste ---------- */
+function rechnen(){
+  var A = ST.A, k = anzahl(), dinge = A.art === 'dinge';
+  var tT = dinge ? MB.fmt(A.t) : wert(A.t, A.e), tTeil = dinge ? MB.fmt(teil()) : wert(teil(), A.e);
+  $('task').innerHTML = MB.fr(A.z, A.n) + '<span>von ' + mengeVon() + '</span>';
+  var z1 = $('z1'), z2 = $('z2');
+  if (ST.schritt === 1){
+    z1.className = 'jetzt'; $('t1').innerHTML = 'Durch den <b>Nenner</b> teilen';
+    z2.className = ''; $('t2').innerHTML = 'Mal den <b>Zähler</b>';
+  } else {
+    z1.className = 'fertig';
+    $('t1').innerHTML = 'Ein Teil: <b>' + tT + ' : ' + A.n + ' = ' + tTeil + '</b>';
+    z2.className = ST.schritt === 3 ? 'fertig' : 'jetzt';
+    if (ST.schritt === 3)
+      $('t2').innerHTML = A.z + ' Teile: <b>' + A.z + ' · ' + tTeil + ' = <span class="erg">' + menge(A.z * teil()) + '</span></b>';
+    else
+      $('t2').innerHTML = k ? 'Genommen: <b>' + k + ' · ' + tTeil + ' = ' + (dinge ? MB.fmt(k * teil()) : wert(k * teil(), A.e)) + '</b>' : 'Mal den <b>Zähler</b>';
+  }
+}
+function leiste(){
+  var A = ST.A, f = $('frage');
+  $('wahl').classList.toggle('hidden', ST.schritt !== 1);
+  $('zaehl').classList.toggle('hidden', ST.schritt !== 2);
+  $('neu').classList.toggle('hidden', ST.schritt !== 3);
+  $('zeigen').parentNode.classList.toggle('hidden', ST.schritt === 3);
+  if (ST.schritt === 2){
+    var k = anzahl();
+    f.className = 'frage';
+    f.innerHTML = 'Der Zähler ist ' + A.z + ': Nehmen Sie <b>' + A.z + '</b> ' + (A.z === 1 ? 'Teil' : 'Teile') + '.';
+    if (k > A.z){ f.className = 'frage nein'; f.innerHTML = 'Zu viele. Sie brauchen ' + A.z + ' ' + (A.z === 1 ? 'Teil' : 'Teile') + '.'; }
+    $('zaehl').innerHTML = 'Antippen · genommen: <b>' + k + '</b> von ' + A.n;
+  } else if (ST.schritt === 3){
+    f.className = ST.gezeigt ? 'frage' : 'frage gut';
+    var alles = A.z === A.n ? ' (' + A.n + ' von ' + A.n + ' Teilen = alles)' : '';
+    f.innerHTML = (ST.gezeigt ? 'So geht es: ' : 'Richtig: ') + MB.fr(A.z, A.n) + ' von ' + mengeVon() + ' = ' + menge(A.z * teil()) + alles;
+  }
+}
+function wahlKnoepfe(){
+  var A = ST.A, opt = [A.n], kand = [A.z, A.t, A.z + A.n, A.n * 2, A.n + 1, teil()];
+  kand.forEach(function(v){ if (opt.length < 3 && v !== 1 && opt.indexOf(v) < 0) opt.push(v); });
+  opt.sort(function(a, b){ return a - b; });
+  $('wahl').innerHTML = opt.map(function(v){ return '<button type="button" data-v="' + v + '">' + MB.fmt(v) + '</button>'; }).join('');
+  $('frage').className = 'frage';
+  $('frage').innerHTML = 'In wie viele gleiche Teile teilen?';
+}
+
+/* ---------- Ablauf ---------- */
+function laden(A){
+  ST.A = A; ST.schritt = 1; ST.genommen = []; ST.fehler = 0; ST.gezeigt = false;
+  for (var j = 0; j < A.n; j++) ST.genommen.push(false);
+  if (A.art === 'dinge') bildDinge(); else bildGroesse();
+  wahlKnoepfe(); rechnen(); leiste();
+}
+function teilen(){
+  ST.schritt = 2;
+  var warte = 0;
+  if (ST.A.art === 'dinge') warte = dingeTeilen();
+  else { ST.neuGeteilt = !MB.reduziert; bildGroesse(); }
+  rechnen(); leiste();
+  return warte;
+}
+function nehmen(j){
+  var A = ST.A;
+  if (A.art === 'dinge') ST.genommen[j] = !ST.genommen[j];
+  else { var k = anzahl(); var neu = (j + 1 === k) ? j : j + 1; for (var i = 0; i < A.n; i++) ST.genommen[i] = i < neu; }
+  if (A.art === 'dinge') dingeZeigen(); else bildGroesse();
+  if (anzahl() === A.z) ST.schritt = 3;
+  rechnen(); leiste();
+}
+
+$('wahl').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b || b.disabled || ST.schritt !== 1) return;
+  var v = Number(b.getAttribute('data-v')), A = ST.A, f = $('frage');
+  if (v === A.n){ b.className = 'gut'; teilen(); return; }
+  ST.fehler++;
+  b.className = 'nein'; b.disabled = true;
+  if (!MB.reduziert) b.classList.add('wackeln');
+  f.className = 'frage nein';
+  if (v === A.z) f.innerHTML = A.z + ' ist der Zähler. Der <b>Nenner</b> sagt, in wie viele Teile.';
+  else if (v === A.t) f.innerHTML = MB.fmt(A.t) + ' ist das Total. Teilen Sie durch den <b>Nenner</b>.';
+  else f.innerHTML = 'Der <b>Nenner</b> (unten im Bruch) sagt, in wie viele Teile.';
+});
+$('stage').addEventListener('click', function(e){
+  if (ST.schritt !== 2) return;
+  var t = e.target.closest('[data-j]'); if (!t) return;
+  nehmen(Number(t.getAttribute('data-j')));
+});
+
+/* Lösung zeigen: Schritte vorspielen */
+$('zeigen').addEventListener('click', function(){
+  var A = ST.A, warte = 0;
+  ST.gezeigt = true;
+  if (ST.schritt === 1){
+    [].forEach.call($('wahl').querySelectorAll('button'), function(b){ if (Number(b.getAttribute('data-v')) === A.n) b.className = 'gut'; });
+    warte = teilen() + (MB.reduziert ? 0 : 400);
+  }
+  for (var j = 0; j < A.n; j++) ST.genommen[j] = false;
+  var schritt = MB.reduziert ? 0 : 350;
+  for (var i = 0; i < A.z; i++) (function(i){
+    setTimeout(function(){
+      ST.genommen[i] = true;
+      if (A.art === 'dinge') dingeZeigen(); else bildGroesse();
+      if (i === A.z - 1) ST.schritt = 3;
+      rechnen(); leiste();
+    }, warte + i * schritt);
+  })(i);
+});
+
+/* Neue Aufgabe */
+function zufall(art){
+  var alt = ST.A, A;
+  do {
+    if (art === 'dinge'){
+      var n = MB.wahl([2, 3, 4, 5, 6, 8]);
+      var ts = []; for (var t = 6; t <= 24; t++) if (t % n === 0 && t / n >= 2 && t / n <= 6) ts.push(t);
+      A = { art: 'dinge', n: n, t: MB.wahl(ts), z: MB.zufall(1, n), ding: MB.wahl(DINGE) };
+      if (A.z === n && Math.random() < .7) A.z = MB.zufall(1, n - 1);
+    } else {
+      var g = MB.wahl(GROESSEN), nn = MB.wahl(g.n);
+      A = { art: 'groesse', n: nn, t: g.t, e: g.e, z: MB.zufall(1, nn - 1) };
+      if (Math.random() < .08) A.z = nn;
+    }
+  } while (alt && alt.art === A.art && alt.n === A.n && alt.t === A.t && alt.z === A.z);
+  return A;
+}
+$('neu').addEventListener('click', function(){ laden(zufall(ST.modus)); });
+
+$('modus').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  ST.modus = b.getAttribute('data-m');
+  [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  laden(gesehen[ST.modus] ? zufall(ST.modus) : ERST[ST.modus]);
+  gesehen[ST.modus] = true;
+});
+
+gesehen.dinge = true;
+laden(ERST.dinge);
+})();
+</script>
+</body>
+</html>

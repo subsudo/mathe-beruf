@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Formen-Memory · Mini-Spiel · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 8 «Geometrie», Seite 3: Formen, Winkel, Körper und passende Formeln als Paare finden.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d8.css">
+<style>
+.stufen{display:grid;gap:10px;margin-top:6px}
+.stufen button{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 14px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;text-align:left;cursor:pointer}
+.stufen button b{font:800 20px var(--ti);min-width:3.2em;letter-spacing:.06em}
+.stufen button span{font-size:15px;color:var(--k60);line-height:1.25}
+.stufen button[aria-pressed="true"]{border-color:var(--a);background:var(--t);box-shadow:inset 0 0 0 1.5px var(--a)}
+.mende{text-align:center;padding-top:16px}
+@media (orientation:landscape) and (min-width:600px){
+ .feldm,.feldm.r3{grid-template-columns:repeat(6,1fr)}
+ .karte,.feldm.r3 .karte{aspect-ratio:1}
+ .mm{max-width:720px}
+}
+</style>
+</head>
+<body>
+<main class="wrap mm" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8, app = document.getElementById('app');
+var STUFEN = {
+  1: { paare: 6, text: '12 Karten: Grundformen und Namen (Quadrat, Rechteck, Dreieck, Kreis …)' },
+  2: { paare: 8, text: '16 Karten: Winkel, L-Form und Körper erkennen' },
+  3: { paare: 10, text: '20 Karten: Figur und passende Formel zusammenbringen' }
+};
+
+function shapeSvg(id){
+  var af = 'style="fill:var(--af)"', mk = 'style="stroke:var(--mk)"';
+  switch (id){
+    case 'quadrat': return '<svg viewBox="0 0 100 100"><rect x="18" y="18" width="64" height="64" ' + af + ' stroke="#222" stroke-width="2.5"/></svg>';
+    case 'rechteck': return '<svg viewBox="0 0 100 100"><rect x="10" y="26" width="80" height="48" ' + af + ' stroke="#222" stroke-width="2.5"/></svg>';
+    case 'dreieck': return '<svg viewBox="0 0 100 100"><polygon points="12,80 88,80 50,18" ' + af + ' stroke="#222" stroke-width="2.5" stroke-linejoin="round"/></svg>';
+    case 'kreis': return '<svg viewBox="0 0 100 100"><circle cx="50" cy="50" r="36" ' + af + ' stroke="#222" stroke-width="2.5"/></svg>';
+    case 'rechtw': return '<svg viewBox="0 0 100 100"><polygon points="16,80 84,80 16,20" ' + af + ' stroke="#222" stroke-width="2.5" stroke-linejoin="round"/>' + D.ra(16, 80, 1, 0, 0, -1, 13) + '</svg>';
+    case 'wuerfel': return '<svg viewBox="0 0 100 100"><polygon points="16,36 62,36 62,82 16,82" ' + af + ' stroke="#222" stroke-width="2"/><polygon points="16,36 38,18 84,18 62,36" style="fill:var(--t)" stroke="#222" stroke-width="2"/><polygon points="62,36 84,18 84,64 62,82" style="fill:var(--am)" stroke="#222" stroke-width="2"/></svg>';
+    case 'lform': return '<svg viewBox="0 0 100 100"><polygon points="14,16 50,16 50,48 86,48 86,84 14,84" ' + af + ' stroke="#222" stroke-width="2.4" stroke-linejoin="round"/></svg>';
+    case 'quader': return '<svg viewBox="0 0 100 100"><polygon points="12,42 66,42 66,80 12,80" ' + af + ' stroke="#222" stroke-width="2"/><polygon points="12,42 32,24 86,24 66,42" style="fill:var(--t)" stroke="#222" stroke-width="2"/><polygon points="66,42 86,24 86,62 66,80" style="fill:var(--am)" stroke="#222" stroke-width="2"/></svg>';
+    case 'zylinder': return '<svg viewBox="0 0 100 100"><path d="M22 24V76A28 10 0 0 0 78 76V24" ' + af + ' stroke="#222" stroke-width="2.2"/><ellipse cx="50" cy="24" rx="28" ry="10" style="fill:var(--t)" stroke="#222" stroke-width="2.2"/></svg>';
+    case 'spitz': return '<svg viewBox="0 0 100 100"><path d="' + D.bogenPath(20, 78, 30, 0, 42) + '" ' + af + '/><line x1="20" y1="78" x2="88" y2="78" stroke="#222" stroke-width="2.8"/><line x1="20" y1="78" x2="72" y2="30" ' + mk + ' stroke-width="2.8"/></svg>';
+    case 'recht90': return '<svg viewBox="0 0 100 100"><path d="' + D.bogenPath(24, 78, 32, 0, 90) + '" ' + af + '/><line x1="24" y1="78" x2="84" y2="78" stroke="#222" stroke-width="2.8"/><line x1="24" y1="78" x2="24" y2="18" ' + mk + ' stroke-width="2.8"/>' + D.ra(24, 78, 1, 0, 0, -1, 14) + '</svg>';
+    case 'stumpf': return '<svg viewBox="0 0 100 100"><path d="' + D.bogenPath(54, 78, 28, 0, 132) + '" ' + af + '/><line x1="54" y1="78" x2="90" y2="78" stroke="#222" stroke-width="2.8"/><line x1="54" y1="78" x2="22" y2="32" ' + mk + ' stroke-width="2.8"/></svg>';
+    case 'gestr': return '<svg viewBox="0 0 100 100"><path d="' + D.bogenPath(50, 68, 28, 0, 180) + '" ' + af + '/><line x1="10" y1="68" x2="90" y2="68" ' + mk + ' stroke-width="3"/><circle cx="50" cy="68" r="4" fill="#222"/></svg>';
+    case 'netz': return '<svg viewBox="0 0 100 100">' + [[1,0],[0,1],[1,1],[2,1],[1,2],[1,3]].map(function(c){ return '<rect x="' + (22 + c[0] * 18) + '" y="' + (12 + c[1] * 18) + '" width="18" height="18" ' + af + ' stroke="#222" stroke-width="1.8"/>'; }).join('') + '</svg>';
+    // Formeln Stufe 3
+    case 'f_ru': return '<svg viewBox="0 0 100 100"><rect x="12" y="26" width="76" height="48" fill="#fff" ' + mk + ' stroke-width="4.5"/><text x="50" y="92" text-anchor="middle" font-size="13" font-weight="800" fill="#111">Rand a, b</text></svg>';
+    case 'f_ra': return '<svg viewBox="0 0 100 100"><rect x="12" y="24" width="76" height="48" ' + af + ' stroke="#222" stroke-width="2"/><text x="50" y="54" text-anchor="middle" font-size="14" font-weight="800" fill="#111">Fläche a, b</text></svg>';
+    case 'f_qu': return '<svg viewBox="0 0 100 100"><rect x="20" y="18" width="60" height="60" fill="#fff" ' + mk + ' stroke-width="4.5"/><text x="50" y="93" text-anchor="middle" font-size="13" font-weight="800" fill="#111">Quadrat Rand</text></svg>';
+    case 'f_qa': return '<svg viewBox="0 0 100 100"><rect x="20" y="16" width="60" height="60" ' + af + ' stroke="#222" stroke-width="2"/><text x="50" y="51" text-anchor="middle" font-size="13" font-weight="800" fill="#111">Quadrat a·a</text></svg>';
+    case 'f_da': return '<svg viewBox="0 0 100 100"><polygon points="12,78 88,78 50,20" ' + af + ' stroke="#222" stroke-width="2"/><line x1="50" y1="20" x2="50" y2="78" ' + mk + ' stroke-width="2.5" stroke-dasharray="4 3"/><text x="64" y="60" font-size="14" font-weight="800" style="fill:var(--mk)">h</text><text x="50" y="94" text-anchor="middle" font-size="13" font-weight="800" fill="#111">g</text></svg>';
+    case 'f_py': return '<svg viewBox="0 0 100 100"><polygon points="18,76 76,76 18,22" ' + af + ' stroke="#222" stroke-width="2"/><line x1="76" y1="76" x2="18" y2="22" ' + mk + ' stroke-width="3.2"/>' + D.ra(18, 76, 1, 0, 0, -1, 11) + '<text x="54" y="42" font-size="14" font-weight="800" style="fill:var(--mk)">c</text></svg>';
+    case 'f_ku': return '<svg viewBox="0 0 100 100"><circle cx="50" cy="46" r="32" fill="#fff" ' + mk + ' stroke-width="4.5"/><line x1="18" y1="46" x2="82" y2="46" stroke="#222" stroke-width="1.8" stroke-dasharray="4 3"/><text x="50" y="93" text-anchor="middle" font-size="13" font-weight="800" fill="#111">Kreis Rand d</text></svg>';
+    case 'f_ka': return '<svg viewBox="0 0 100 100"><circle cx="50" cy="48" r="34" ' + af + ' stroke="#222" stroke-width="2"/><line x1="50" y1="48" x2="84" y2="48" ' + mk + ' stroke-width="2.5"/><text x="67" y="42" font-size="14" font-weight="800" style="fill:var(--mk)">r</text></svg>';
+    case 'f_qv': return '<svg viewBox="0 0 100 100"><polygon points="14,42 64,42 64,80 14,80" ' + af + ' stroke="#222" stroke-width="2"/><polygon points="14,42 32,24 82,24 64,42" style="fill:var(--t)" stroke="#222" stroke-width="2"/><polygon points="64,42 82,24 82,62 64,80" style="fill:var(--am)" stroke="#222" stroke-width="2"/><text x="39" y="66" text-anchor="middle" font-size="14" font-weight="800" fill="#111">l·b·h</text></svg>';
+    case 'f_zv': return '<svg viewBox="0 0 100 100"><path d="M22 24V76A28 10 0 0 0 78 76V24" ' + af + ' stroke="#222" stroke-width="2"/><ellipse cx="50" cy="24" rx="28" ry="10" style="fill:var(--t)" stroke="#222" stroke-width="2"/><text x="50" y="64" text-anchor="middle" font-size="13" font-weight="800" fill="#111">G · h</text></svg>';
+  }
+  return '';
+}
+
+var PAARE1 = [
+  { id: 'quadrat', txt: 'Quadrat' },
+  { id: 'rechteck', txt: 'Rechteck' },
+  { id: 'dreieck', txt: 'Dreieck' },
+  { id: 'kreis', txt: 'Kreis' },
+  { id: 'rechtw', txt: 'Rechtwinkliges Dreieck' },
+  { id: 'wuerfel', txt: 'Würfel' }
+];
+var PAARE2 = [
+  { id: 'lform', txt: 'L-Form' },
+  { id: 'quader', txt: 'Quader' },
+  { id: 'zylinder', txt: 'Zylinder' },
+  { id: 'spitz', txt: 'spitz (< 90°)' },
+  { id: 'recht90', txt: 'recht (90°)' },
+  { id: 'stumpf', txt: 'stumpf (> 90°)' },
+  { id: 'gestr', txt: 'gestreckt (180°)' },
+  { id: 'netz', txt: 'Würfelnetz' }
+];
+var PAARE3 = [
+  { id: 'f_ru', txt: 'u = 2·a + 2·b', f: true },
+  { id: 'f_ra', txt: 'A = a · b', f: true },
+  { id: 'f_qu', txt: 'u = 4 · a', f: true },
+  { id: 'f_qa', txt: 'A = a · a', f: true },
+  { id: 'f_da', txt: 'A = g · h : 2', f: true },
+  { id: 'f_py', txt: 'a² + b² = c²', f: true },
+  { id: 'f_ku', txt: 'u = π · d', f: true },
+  { id: 'f_ka', txt: 'A = π · r · r', f: true },
+  { id: 'f_qv', txt: 'V = l · b · h', f: true },
+  { id: 'f_zv', txt: 'V = π·r·r·h', f: true }
+];
+
+function buildDeck(stufe){
+  var src = stufe === 1 ? PAARE1 : stufe === 2 ? PAARE2 : PAARE3;
+  var cards = [];
+  src.forEach(function(p, idx){
+    cards.push({ paar: idx, typ: 'bild', id: p.id, label: p.txt });
+    cards.push({ paar: idx, typ: p.f ? 'formel' : 'wort', id: p.id, label: p.txt });
+  });
+  return D.shuffle(cards);
+}
+
+var S = { stufe: 1, karten: [], offen: [], gefunden: 0, zuege: 0, start: 0, vorschau: false, timer: 0 };
+var saved = MB.lies('d8-memory:stufe'); if (saved && STUFEN[saved]) S.stufe = saved;
+
+function startSeite(){
+  if (S.timer) clearTimeout(S.timer);
+  var r = MB.lies('d8-memory:rekord:' + S.stufe);
+  app.innerHTML =
+    '<div class="run"><span>Dossier 8 · Mini-Spiel · S. 3</span><span>Formen-Memory</span></div>' +
+    '<h1>Formen-Memory</h1>' +
+    '<p class="lead">Finden Sie zwei Karten, die zusammenpassen.</p>' +
+    '<h2>Stufe</h2>' +
+    '<div class="stufen" role="group" aria-label="Stufe">' +
+    [1, 2, 3].map(function(n){
+      return '<button type="button" data-st="' + n + '" aria-pressed="' + (n === S.stufe) + '"><b>' + MB.STERNE[n] + '</b><span>' + STUFEN[n].text + '</span></button>';
+    }).join('') +
+    '</div>' +
+    '<p class="hinweis">' + (r ? 'Ihr Rekord hier: ' + r.z + ' Züge (' + Math.round(r.t / 1000) + ' s).' : 'Noch kein Rekord in dieser Stufe.') + '</p>' +
+    '<button type="button" class="btn prim voll" id="go" style="margin-top:18px">Spiel starten</button>' +
+    '<p class="fuss">Mathematik für die Berufsschule · FuturX. Punktzahl kann im Heft auf S. 3 notiert werden.</p>';
+  app.querySelectorAll('[data-st]').forEach(function(b){
+    b.addEventListener('click', function(){ S.stufe = Number(b.dataset.st); startSeite(); });
+  });
+  app.querySelector('#go').addEventListener('click', startSpiel);
+}
+
+function startSpiel(){
+  MB.schreib('d8-memory:stufe', S.stufe);
+  if (S.timer) clearTimeout(S.timer);
+  S.karten = buildDeck(S.stufe);
+  S.offen = []; S.gefunden = 0; S.zuege = 0; S.start = Date.now();
+  S.vorschau = S.stufe === 1;
+  renderSpiel();
+  if (S.vorschau){
+    S.timer = setTimeout(function(){
+      S.vorschau = false;
+      app.querySelectorAll('.karte').forEach(function(el){ el.classList.remove('offen'); });
+      var m = document.getElementById('mmeld');
+      if (m){ m.className = 'mmeld info'; m.textContent = 'Los geht es! Zwei Karten aufdecken.'; }
+    }, 2400);
+  }
+}
+
+function renderSpiel(){
+  var paareGes = STUFEN[S.stufe].paare;
+  var gridCls = S.stufe === 1 ? 'feldm r3' : 'feldm';
+  app.innerHTML =
+    '<div class="skopf"><button type="button" class="x" id="bx" aria-label="Beenden">' + MB.ICON.x + '</button>' +
+    '<div class="paare">Paare <b id="gp">0</b> von ' + paareGes + '</div><div class="zuege"><b id="gz">0</b> Züge</div></div>' +
+    '<div class="' + gridCls + '" id="feldm">' +
+    S.karten.map(function(k, i){
+      var front = k.typ === 'bild' ? shapeSvg(k.id) : '<span class="' + (k.typ === 'formel' ? 'formel' : 'wort') + '">' + k.label + '</span>';
+      return '<button type="button" class="karte' + (S.vorschau ? ' offen' : '') + '" data-i="' + i + '" aria-label="Karte ' + (i + 1) + '">' +
+        '<span class="in"><span class="s hinten"></span><span class="s vorne">' + front + '</span></span></button>';
+    }).join('') +
+    '</div>' +
+    '<div class="mmeld info" id="mmeld" aria-live="polite">' + (S.vorschau ? 'Kurz merken …' : 'Zwei passende Karten aufdecken.') + '</div>';
+  app.querySelector('#bx').addEventListener('click', startSeite);
+  app.querySelectorAll('.karte').forEach(function(btn){
+    btn.addEventListener('click', function(){ tippKarte(btn, Number(btn.dataset.i)); });
+  });
+}
+
+function tippKarte(btn, idx){
+  if (S.vorschau || btn.classList.contains('gefunden')) return;
+  if (S.offen.length === 2){
+    clearTimeout(S.timer);
+    S.offen.forEach(function(o){ o.el.classList.remove('offen', 'daneben'); });
+    S.offen = [];
+  }
+  if (S.offen.some(function(o){ return o.idx === idx; })) return;
+  btn.classList.add('offen');
+  S.offen.push({ el: btn, idx: idx, k: S.karten[idx] });
+  if (S.offen.length < 2) return;
+
+  S.zuege++;
+  document.getElementById('gz').textContent = String(S.zuege);
+  var a = S.offen[0], b = S.offen[1], m = document.getElementById('mmeld');
+  if (a.k.paar === b.k.paar){
+    a.el.classList.add('gefunden'); b.el.classList.add('gefunden');
+    S.offen = []; S.gefunden++;
+    document.getElementById('gp').textContent = String(S.gefunden);
+    m.className = 'mmeld gut'; m.textContent = 'Passt: ' + a.k.label + '!';
+    if (S.gefunden === STUFEN[S.stufe].paare) setTimeout(endeSeite, 550);
+  } else {
+    a.el.classList.add('daneben'); b.el.classList.add('daneben');
+    m.className = 'mmeld nein'; m.textContent = 'Passt nicht: ' + a.k.label + ' ≠ ' + b.k.label;
+    S.timer = setTimeout(function(){
+      S.offen.forEach(function(o){ o.el.classList.remove('offen', 'daneben'); });
+      S.offen = [];
+    }, 1050);
+  }
+}
+
+function endeSeite(){
+  var dauer = Date.now() - S.start;
+  var alt = MB.lies('d8-memory:rekord:' + S.stufe);
+  var neu = !alt || S.zuege < alt.z;
+  if (neu) MB.schreib('d8-memory:rekord:' + S.stufe, { z: S.zuege, t: dauer });
+  app.innerHTML =
+    '<div class="run"><span>Dossier 8 · Mini-Spiel · S. 3</span><span>Formen-Memory</span></div>' +
+    '<div class="mende">' +
+    ' <div class="art">Stufe ' + MB.STERNE[S.stufe] + '</div>' +
+    ' <div class="gross">' + S.zuege + '<small> Züge</small></div>' +
+    ' <p><b>' + STUFEN[S.stufe].paare + ' Paare gefunden!</b> (' + Math.round(dauer / 1000) + ' s)</p>' +
+    ' <p class="hinweis">Notieren Sie Ihre Züge auf S. 3 im Heft.</p>' +
+    (neu ? '<span class="rekord">Neuer Rekord</span>' : '') +
+    '</div>' +
+    '<div class="zeile" style="margin-top:18px;flex-direction:column">' +
+    ' <button type="button" class="btn prim" id="b-ag">Nochmals spielen</button>' +
+    (S.stufe < 3 ? ' <button type="button" class="btn" id="b-up">Schwieriger: ' + MB.STERNE[S.stufe + 1] + '</button>' : '') +
+    ' <button type="button" class="btn" id="b-st">Andere Stufe</button>' +
+    '</div>' +
+    '<a class="weiter" href="../../rechteck/raster/"><span><b>Weiter im Heft</b><span>S. 4: Fläche &amp; Umfang am Raster</span></span><span aria-hidden="true">›</span></a>';
+  app.querySelector('#b-ag').addEventListener('click', startSpiel);
+  var up = app.querySelector('#b-up'); if (up) up.addEventListener('click', function(){ S.stufe++; startSpiel(); });
+  app.querySelector('#b-st').addEventListener('click', startSeite);
+}
+
+window.MEMORY = { buildDeck: buildDeck, S: S };
+startSeite();
+})();
+</script>
+</body>
+</html>

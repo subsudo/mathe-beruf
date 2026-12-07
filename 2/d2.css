@@ -1,0 +1,70 @@
+/* Dossier 2 «Brüche»: Akzent Petrol wie im Heft, Stapelbrüche, Zähler-Knöpfe, Figuren.
+   Ergänzt gemeinsam/stil.css (nach ihr einbinden). */
+:root{
+ --a:#1f7882;          /* Petrol (Heft: --a) */
+ --a-dunkel:#17606a;   /* für kleine Schrift */
+ --t:#e3eff0;          /* Erklärfläche (Heft: --t) */
+ --af:#a9d0d3;         /* helle Füllung für Bruchteile (Heft: --af) */
+}
+
+/* Stapelbruch: Zähler über Nenner, Strich dazwischen */
+.fr{display:inline-grid;vertical-align:middle;text-align:center;line-height:1.05;margin:0 .12em;font-variant-numeric:tabular-nums;white-space:nowrap;font-size:.86em}
+.fr>.fz{border-bottom:.09em solid currentColor;padding:0 .14em .06em}
+.fr>.fn{padding:.08em .14em 0}
+.fr.gross{font-size:1em}
+.mx{white-space:nowrap}
+.mx>.fr{margin-left:.06em}
+.vs{display:none}   /* versteckte Kurzschreibweise (für Vorlesen) */
+
+/* Kopfzeile Werkzeug */
+.wz{padding-bottom:0}
+.wz .run{font-size:14px}
+
+/* Zähler/Nenner-Knöpfe: [−] Wert [+] */
+.stell{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.st{border:1.5px solid var(--k20);border-radius:var(--r);padding:6px 6px 8px;text-align:center;background:#fff}
+.st .lab{font:700 14px var(--ti);color:var(--k60);margin-bottom:4px}
+.st .reihe{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.st button{width:52px;height:52px;flex:none;border:1.5px solid var(--a);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 28px/1 var(--ti);cursor:pointer;display:grid;place-items:center;padding:0}
+.st button:disabled{opacity:.3;cursor:default}
+.st button:active:not(:disabled){transform:translateY(1px)}
+.st output{font:800 30px var(--ti);font-variant-numeric:tabular-nums;min-width:1.6em}
+
+/* Knopfleiste unten (bleibt sichtbar) */
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{flex-wrap:nowrap}
+.leiste .btn{padding:0 12px;font-size:17px;white-space:nowrap}
+
+/* Bild */
+.stage{background:var(--t);border-radius:var(--r);padding:10px;touch-action:manipulation}
+.stage svg{display:block;width:100%;height:auto;overflow:visible;-webkit-tap-highlight-color:transparent}
+.stage svg text{font-family:var(--ti);font-variant-numeric:tabular-nums}
+.teil{cursor:pointer;transition:fill .18s}
+
+/* Meldung */
+.meldung{min-height:28px;margin:8px 0 0;font:700 18px/1.3 var(--ti);text-align:center}
+.meldung.gut{color:var(--gut)}
+.meldung.nein{color:var(--falsch)}
+.erkl{font-size:16px;line-height:1.4;color:var(--k80);margin:6px 2px 0;text-align:center}
+
+.link{border:0;background:none;padding:10px 4px;min-height:44px;font:700 15px var(--ti);color:var(--a-dunkel);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+.weiter{margin-top:22px;padding:14px 16px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
+.weiter b{font:700 17px var(--ti)}
+.weiter span{color:var(--k60);font-size:15px}
+.wz .fuss{padding-bottom:20px}
+
+/* Pizza im Lösungsweg (MB.pizza): feine Schnitte erscheinen oder verschwinden */
+.pzreihe{display:flex;align-items:center;justify-content:center;gap:6px;margin:4px 0 0}
+.pzreihe figure{margin:0;display:grid;justify-items:center;gap:2px}
+.pzreihe .pizza{width:76px;height:76px;display:block;margin:0}
+.pzreihe.drei .pizza{width:64px;height:64px}
+.pzreihe figcaption{font-size:16px;line-height:1.1;text-align:center}
+.pzreihe figcaption.rot{color:#c0392b;font-weight:700}
+.pzsatz .rot{color:#c0392b}
+.pzreihe .gl{font:800 22px var(--ti);color:var(--k60)}
+.pzsatz{text-align:center;font-size:16px;font-weight:700;color:var(--a-dunkel);margin:2px 0 0}
+.pizza .ein{opacity:0;animation:pzEin .35s ease-out forwards;animation-delay:calc(.5s + var(--i) * .06s)}
+.pizza .aus{animation:pzAus .5s ease-in forwards;animation-delay:1s}
+@keyframes pzEin{to{opacity:1}}
+@keyframes pzAus{to{opacity:0}}
+@media (prefers-reduced-motion:reduce){.pizza .ein{animation:none;opacity:1}.pizza .aus{animation:none;opacity:0}}

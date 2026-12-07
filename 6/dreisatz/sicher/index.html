@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Sicher im Dreisatz · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 6 «Zuordnungen und Dreisatz», Seite 11: Schlauer Zwischenwert, schneller Faktor und sichere Satzaufgaben.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6, r = MB.zufall, wahl = MB.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+var ZW_PAARE = [
+  [6, 9, 3],
+  [8, 12, 4],
+  [10, 15, 5],
+  [12, 18, 6],
+  [15, 20, 5],
+  [9, 12, 3]
+];
+
+function genZwischenwert(stufe){
+  var p = wahl(ZW_PAARE);
+  var a = p[0], b = p[1], zw = p[2];
+  var t = a / zw, m = b / zw;
+  var preisZw = stufe === 1 ? r(3, 9) : wahl([4, 5, 7, 8, 9, 11, 13]);
+  var wa = preisZw * t;
+  var wb = preisZw * m;
+  var waren = wahl([['Hefte', 'Stück'], ['Bretter', 'Stück'], ['Flaschen', 'Flaschen'], ['Meter Kabel', 'm']]);
+  return {
+    art: 'Zwischenwert',
+    satz: a + ' ' + waren[1] + ' kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + b + ' ' + waren[1] + '? (Tipp: über ' + zw + ' rechnen!)',
+    frage: [z(b), w(waren[1]), w('='), w('CHF'), '?'],
+    antwort: wb,
+    oben: D.dsSvg(waren[1], 'CHF', [[String(a), D.chf(wa)], [String(zw), '?'], [String(b), '?']], [': ' + t, '· ' + m], [': ' + t, '· ' + m]),
+    weg: [
+      'Gemeinsamer Teiler von ' + a + ' und ' + b + ' ist ' + zw + '.',
+      'Auf ' + zw + ': ' + fmt(wa) + ' : ' + t + ' = CHF ' + fmt(preisZw) + '.',
+      'Auf ' + b + ': ' + fmt(preisZw) + ' · ' + m + ' = CHF ' + fmt(wb) + '.'
+    ],
+    tipp: 'Teile beide Seiten durch ' + t + ' auf ' + zw + ', dann mal ' + m + '.'
+  };
+}
+
+function genSchnell(stufe){
+  var a = r(3, 6), fak = stufe === 1 ? r(2, 4) : r(3, 6), b = a * fak;
+  var wa = r(8, 28);
+  var wb = wa * fak;
+  return {
+    art: 'Schnell',
+    satz: a + ' Personen bezahlen zusammen CHF ' + fmt(wa) + '. Wie viel bezahlen ' + b + ' Personen bei gleichem Tarif?',
+    frage: [z(b), w('Pers.'), w('='), w('CHF'), '?'],
+    antwort: wb,
+    weg: [
+      b + ' sind genau ' + fak + '-mal so viele Personen wie ' + a + '.',
+      'Direkt mal ' + fak + ': ' + fmt(wa) + ' · ' + fak + ' = CHF ' + fmt(wb) + '.'
+    ]
+  };
+}
+
+function genAlltag(stufe){
+  var roll = r(0, 2);
+  if (roll === 0) return genZwischenwert(stufe);
+  if (roll === 1) return genSchnell(stufe);
+  var grammA = wahl([200, 250, 400]), preisPro100 = wahl([1.5, 2, 2.5, 3]);
+  var grammB = grammA === 250 ? 750 : grammA === 200 ? 600 : 800;
+  var wa = D.clean((grammA / 100) * preisPro100);
+  var wb = D.clean((grammB / 100) * preisPro100);
+  return {
+    art: 'Alltag',
+    satz: grammA + ' g Käse kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + grammB + ' g?',
+    frage: [z(grammB), w('g'), w('='), w('CHF'), '?'],
+    antwort: wb,
+    komma: wb % 1 !== 0,
+    weg: [
+      grammB + ' g sind das ' + (grammB / grammA) + '-Fache von ' + grammA + ' g.',
+      fmt(wa) + ' · ' + (grammB / grammA) + ' = CHF ' + fmt(wb) + '.'
+    ]
+  };
+}
+
+function genMix(stufe){
+  var fn = wahl([genZwischenwert, genSchnell, genAlltag]);
+  return fn(stufe);
+}
+
+MB.Trainer({
+  schluessel: 'd6-sicher',
+  titel: 'Trainer Sicher im Dreisatz',
+  kopf: 'Dossier 6 · Seite 11',
+  lead: 'Den geschicktesten Weg wählen: direkt vervielfachen, schlau über den Zwischenwert oder über 1.',
+  komma: true,
+  weiter: { url: '../zwischenwert/', titel: 'Ausprobieren: Schlauer Zwischenwert (S. 10)' },
+  bereiche: [
+    { id: 'zw', name: 'Zwischenwert', info: 'Mit gemeinsamem Teiler im Kopf rechnen.', gen: genZwischenwert },
+    { id: 'schnell', name: 'Schneller Faktor', info: 'Direkt mal oder geteilt ohne Umweg.', gen: genSchnell },
+    { id: 'alltag', name: 'Einkauf & Gewicht', info: 'Gramm, Kilogramm und Portionen.', gen: genAlltag },
+    { id: 'mix', name: 'Bunt gemischt', info: 'Alle Rechenwege frei wählen.', gen: genMix }
+  ]
+});
+})();
+</script>
+</body>
+</html>

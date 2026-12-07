@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Schätz-Quiz Grössen · Mini-Spiel · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 4 «Grössen», Seite 3: Alltagswerte bei Längen, Gewichten, Hohlmassen, Flächen und Zeit schätzen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var app = document.getElementById('app'), D = MB.d4;
+var STERN = MB.STERNE;
+
+var FRAGEN = {
+  1: [
+    { f: 'Wie hoch ist eine normale Zimmertür?', ok: '2 m', opts: ['20 cm', '2 m', '20 m', '200 m'], m: 'Eine erwachsene Person (ca. 1,75 m) passt gut darunter durch: rund 2 m.' },
+    { f: 'Wie schwer ist eine 1-Liter-Milchpackung?', ok: '1 kg', opts: ['10 g', '100 g', '1 kg', '10 kg'], m: '1 Liter Milch oder Wasser wiegt ziemlich genau 1 kg.' },
+    { f: 'Wie viel passt in eine übliche Kaffeetasse?', ok: '2 dl', opts: ['2 ml', '2 dl', '2 l', '20 l'], m: 'Eine Tasse fasst etwa 1,5 bis 2 dl (200 ml).' },
+    { f: 'Wie breit ist ein normales Smartphone etwa?', ok: '7 cm', opts: ['7 mm', '7 cm', '70 cm', '7 m'], m: 'Etwa eine Daumenlänge: rund 7 cm (70 mm).' },
+    { f: 'Wie lange dauert eine Lektion in der Berufsschule?', ok: '45 min', opts: ['45 s', '45 min', '45 h', '4,5 h'], m: 'Eine Schullektion dauert 45 Minuten.' },
+    { f: 'Wie schwer ist eine Tafel Schokolade?', ok: '100 g', opts: ['1 g', '10 g', '100 g', '1 kg'], m: 'Die klassische Schweizer Schokoladentafel wiegt 100 g.' },
+    { f: 'Wie lang ist ein A4-Blatt (längere Seite)?', ok: '30 cm', opts: ['3 cm', '30 cm', '3 m', '30 m'], m: 'Ein A4-Blatt misst genau 21 cm × 29,7 cm (rund 30 cm).' },
+    { f: 'Wie schwer ist ein normales Velo (ohne Motor)?', ok: '15 kg', opts: ['150 g', '1,5 kg', '15 kg', '150 kg'], m: 'Ein Alltagsvelo wiegt etwa 12 bis 16 kg.' },
+    { f: 'Wie viel Benzin passt ungefähr in einen Autotank?', ok: '50 l', opts: ['5 dl', '5 l', '50 l', '500 l'], m: 'Ein PW-Tank fasst meistens 45 bis 60 Liter.' },
+    { f: 'Wie hoch ist ein Esstisch etwa?', ok: '75 cm', opts: ['7,5 cm', '75 cm', '7,5 m', '75 m'], m: 'Stühle sind ca. 45 cm hoch, Esstische etwa 75 cm.' },
+    { f: 'Wie lange dauert einmal Zähneputzen empfohlen?', ok: '2 min', opts: ['2 s', '2 min', '20 min', '2 h'], m: 'Zahnärzte empfehlen mindestens 2 Minuten.' },
+    { f: 'Wie schwer ist ein grosser Sack Zement auf dem Bau?', ok: '25 kg', opts: ['250 g', '2,5 kg', '25 kg', '250 kg'], m: 'Ein üblicher Bausack (Zement, Mörtel) wiegt 25 kg.' }
+  ],
+  2: [
+    { f: 'Wie dick ist eine normale Bankkarte (Kreditkarte)?', ok: '1 mm', opts: ['0,1 mm', '1 mm', '1 cm', '1 dm'], m: 'Eine Plastikkarte ist knapp 1 mm (genau ca. 0,8 mm) dick.' },
+    { f: 'Wie schwer ist ein Kleinwagen etwa?', ok: '1,2 t', opts: ['120 kg', '1,2 t', '12 t', '120 t'], m: 'Ein normales Auto wiegt etwa 1000 bis 1500 kg = 1,2 t.' },
+    { f: 'Wie viel Wasser braucht ein einmaliges Vollbad in der Wanne?', ok: '150 l', opts: ['15 l', '150 l', '1500 l', '15 000 l'], m: 'Eine Badewanne fasst etwa 140 bis 180 Liter Wasser.' },
+    { f: 'Wie schnell geht ein Mensch gemütlich zu Fuss?', ok: '5 km pro Stunde', oklbl: '5 km/h', opts: ['500 m/h', '5 km/h', '50 km/h', '500 km/h'], m: 'Normales Gehtempo liegt bei rund 4 bis 5 km in der Stunde.' },
+    { f: 'Wie schwer ist 1 Schweizer Fünfliber etwa?', ok: '13 g', opts: ['1,3 g', '13 g', '130 g', '1,3 kg'], m: 'Ein 5-Franken-Stück wiegt gut 13 Gramm.' },
+    { f: 'Wie viel passt in einen normalen Putzkübel (Eimer)?', ok: '10 l', opts: ['10 dl', '10 l', '100 l', '1000 l'], m: 'Ein Haushalts- oder Baueimer fasst meistens 10 Liter.' },
+    { f: 'Wie lang ist eine Europalette?', ok: '1,2 m', opts: ['12 cm', '1,2 m', '12 m', '120 m'], m: 'Die Europalette hat feste Normmasse: 120 cm × 80 cm = 1,2 m.' },
+    { f: 'Wie viele Minuten sind 1,5 Stunden?', ok: '90 min', opts: ['65 min', '90 min', '105 min', '150 min'], m: '1 h = 60 min, 0,5 h = 30 min → 60 + 30 = 90 min.' },
+    { f: 'Wie schwer ist eine kleine Dose Cola (Inhalt 3,3 dl)?', ok: '350 g', opts: ['35 g', '350 g', '3,5 kg', '35 kg'], m: '3,3 dl Flüssigkeit ≈ 330 g + leichte Aludose ≈ 350 g.' },
+    { f: 'Wie breit ist ein gewöhnliches Fussballtor (Innenmass)?', ok: '7,3 m', opts: ['2,5 m', '7,3 m', '15 m', '73 m'], m: 'Ein grosses Tor ist 7,32 m breit und 2,44 m hoch.' },
+    { f: 'Wie viel wiegt 1 Blatt A4-Kopierpapier?', ok: '5 g', opts: ['0,5 g', '5 g', '50 g', '500 g'], m: 'Standardpapier hat 80 g/m²; 1 A4-Blatt ist 1/16 m² → 5 g.' },
+    { f: 'Wie weit ist die Strecke Zürich–Bern ungefähr?', ok: '120 km', opts: ['12 km', '120 km', '1200 km', '12 000 km'], m: 'Die Bahnstrecke Zürich–Bern beträgt gut 120 km.' }
+  ],
+  3: [
+    { f: 'Wie gross ist die Fläche einer normalen 3-Zimmer-Wohnung?', ok: '75 m²', opts: ['7,5 m²', '75 m²', '750 m²', '7500 m²'], m: 'Eine 3-Zimmer-Wohnung hat typisch zwischen 65 und 85 m².' },
+    { f: 'Wie gross ist die Fläche eines A4-Blatts ungefähr?', ok: '600 cm²', opts: ['60 cm²', '600 cm²', '6000 cm²', '6 m²'], m: 'Etwa 20 cm · 30 cm = 600 cm² (genau 624 cm²).' },
+    { f: 'Wie viele Liter passen in 1 Kubikmeter (1 m³)?', ok: '1000 l', opts: ['10 l', '100 l', '1000 l', '10 000 l'], m: '1 m³ = 1000 dm³ = 1000 Liter.' },
+    { f: 'Wie gross ist ein Fussballfeld ungefähr?', ok: '70 a', opts: ['7 a', '70 a', '70 ha', '7 km²'], m: 'Etwa 105 m · 68 m ≈ 7140 m² ≈ 70 Aren (0,7 ha).' },
+    { f: 'Wie viel Platz braucht ein normales Schulzimmer (Boden)?', ok: '50 m²', opts: ['5 m²', '50 m²', '500 m²', '5000 m²'], m: 'Ein Schulzimmer misst etwa 7 m × 7 m bis 8 m × 8 m (50–65 m²).' },
+    { f: 'Wie viel wiegt 1 Kubikmeter Wasser?', ok: '1 t', opts: ['10 kg', '100 kg', '1 t', '10 t'], m: '1000 Liter Wasser wiegen exakt 1000 kg = 1 Tonne!' },
+    { f: 'Wie viele Sekunden hat eine Stunde?', ok: '3600 s', opts: ['60 s', '600 s', '3600 s', '6000 s'], m: '60 min · 60 s = 3600 s.' },
+    { f: 'Wie viel Fläche hat eine Garage für 1 Auto etwa?', ok: '18 m²', opts: ['4 m²', '18 m²', '80 m²', '180 m²'], m: 'Etwa 3 m breit und 6 m lang = 18 m².' },
+    { f: 'Wie gross ist ein Quadratdezimeter (1 dm²) auf Papier?', ok: '10 cm × 10 cm', opts: ['1 cm × 1 cm', '10 cm × 10 cm', '1 m × 1 m', '10 m × 10 m'], m: '1 dm = 10 cm, also 10 cm mal 10 cm = 100 cm².' },
+    { f: 'Wie viel Fassungsvermögen hat ein grosser Reisekoffer?', ok: '80 l', opts: ['8 l', '80 l', '800 l', '8000 l'], m: 'Ein grosser Koffer (ca. 7 dm × 5 dm × 2,5 dm) hat rund 70–90 Liter.' }
+  ]
+};
+
+var S = { stufe: 1, nr: 0, list: [], punkte: 0, start: 0, lock: false };
+var saved = MB.lies('d4-schaetzen:stufe'); if (saved) S.stufe = saved;
+
+function shuffle(arr){
+  var a = arr.slice();
+  for (var i = a.length - 1; i > 0; i--){
+    var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t;
+  }
+  return a;
+}
+
+function startView(){
+  var r = MB.lies('d4-schaetzen:rekord:' + S.stufe);
+  app.innerHTML =
+    '<div class="run"><span>Dossier 4 · Mini-Spiel · S. 3</span><span>Schätz-Quiz</span></div>' +
+    '<h1>Schätz-Quiz Grössen</h1>' +
+    '<p class="lead">Wie gross, wie schwer, wie lange? 10 Alltagsfragen zum Aufwärmen.</p>' +
+    '<h2>Stufe</h2>' +
+    '<div class="seg" role="group" aria-label="Stufe">' +
+    [1, 2, 3].map(function(n){
+      return '<button type="button" data-st="' + n + '" aria-pressed="' + (n === S.stufe) + '"><span class="stern">' + STERN[n] + '</span></button>';
+    }).join('') +
+    '</div>' +
+    '<p class="hinweis">' + (r ? 'Rekord hier: ' + r.p + ' von 10 richtig.' : 'Noch kein Rekord in dieser Stufe.') + '</p>' +
+    '<button type="button" class="btn prim voll" id="go" style="margin-top:20px">10 Fragen starten</button>' +
+    '<p class="fuss">Mathematik für die Berufsschule · FuturX. Punktzahl kann im Heft auf S. 3 notiert werden.</p>';
+  app.querySelectorAll('[data-st]').forEach(function(b){
+    b.addEventListener('click', function(){ S.stufe = Number(b.dataset.st); startView(); });
+  });
+  app.querySelector('#go').addEventListener('click', startQuiz);
+}
+
+function startQuiz(){
+  MB.schreib('d4-schaetzen:stufe', S.stufe);
+  S.list = shuffle(FRAGEN[S.stufe]).slice(0, 10);
+  S.nr = 0; S.punkte = 0; S.start = Date.now();
+  nextQ();
+}
+
+function nextQ(){
+  if (S.nr >= S.list.length) return endView();
+  S.lock = false;
+  var q = S.list[S.nr], ziel = q.oklbl || q.ok;
+  var bars = S.list.map(function(_, i){
+    var cls = i < S.nr ? (S.list[i]._ok ? 'ok' : 'nein') : i === S.nr ? 'jetzt' : '';
+    return '<i class="' + cls + '"></i>';
+  }).join('');
+
+  app.innerHTML =
+    '<div class="tkopf"><button type="button" class="x" id="bx" aria-label="Beenden">' + MB.ICON.x + '</button>' +
+    '<div class="balken">' + bars + '</div><div class="serie">' + S.punkte + ' P.</div></div>' +
+    '<div class="aufgabe" style="justify-content:flex-start;padding-top:10px">' +
+    ' <div class="art">Frage ' + (S.nr + 1) + ' von 10 · ' + STERN[S.stufe] + '</div>' +
+    ' <p class="satz" style="font:700 22px/1.3 var(--ti);margin:8px 0 6px">' + q.f + '</p>' +
+    ' <div class="quiz-opts">' + shuffle(q.opts).map(function(o){
+        return '<button type="button" class="quiz-btn" data-o="' + o + '">' + o + '</button>';
+      }).join('') + '</div>' +
+    ' <div class="rm" id="rm" aria-live="polite"></div>' +
+    ' <p class="tippzeile" id="merk"></p>' +
+    '</div>' +
+    '<div id="weiter-slot"></div>';
+
+  app.querySelector('#bx').addEventListener('click', startView);
+  app.querySelectorAll('.quiz-btn').forEach(function(b){
+    b.addEventListener('click', function(){
+      if (S.lock) return;
+      S.lock = true;
+      var hit = b.dataset.o === ziel;
+      q._ok = hit;
+      if (hit){ S.punkte++; b.classList.add('gut'); }
+      else {
+        b.classList.add('falsch');
+        app.querySelectorAll('.quiz-btn').forEach(function(x){ if (x.dataset.o === ziel) x.classList.add('gut'); });
+      }
+      var rm = document.getElementById('rm');
+      rm.className = 'rm ' + (hit ? 'gut' : 'nochmal');
+      rm.textContent = hit ? 'Richtig geschätzt!' : 'Richtig ist ' + ziel + '.';
+      document.getElementById('merk').textContent = q.m;
+      var wb = document.createElement('button');
+      wb.type = 'button'; wb.className = 'btn prim voll';
+      wb.textContent = S.nr + 1 >= 10 ? 'Auswertung zeigen' : 'Nächste Frage';
+      wb.addEventListener('click', function(){ S.nr++; nextQ(); });
+      document.getElementById('weiter-slot').appendChild(wb);
+    });
+  });
+}
+
+function endView(){
+  var alt = MB.lies('d4-schaetzen:rekord:' + S.stufe);
+  var neu = !alt || S.punkte > alt.p;
+  if (neu && S.punkte > 0) MB.schreib('d4-schaetzen:rekord:' + S.stufe, { p: S.punkte });
+  var pts = S.list.map(function(q){ return '<i class="' + (q._ok ? 'ok' : 'nein') + '"></i>'; }).join('');
+  app.innerHTML =
+    '<div class="run"><span>Dossier 4 · Mini-Spiel · S. 3</span><span>Schätz-Quiz</span></div>' +
+    '<div class="ende">' +
+    ' <div class="art">Stufe ' + STERN[S.stufe] + '</div>' +
+    ' <div class="gross">' + S.punkte + '<small> / 10</small></div>' +
+    ' <div class="punkte">' + pts + '</div>' +
+    ' <p><b>' + (S.punkte >= 8 ? 'Sehr gutes Gefühl für Grössen!' : 'Gut geübt – mit jeder Runde werden die Schätzungen sicherer.') + '</b></p>' +
+    ' <p class="hinweis">Sie können Ihre Punktzahl auf S. 3 im Heft notieren.</p>' +
+    (neu ? '<span class="rekord">Neuer Rekord</span>' : '') +
+    '</div>' +
+    '<div class="zeile" style="margin-top:20px;flex-direction:column">' +
+    ' <button type="button" class="btn prim" id="b-ag">Nochmals spielen</button>' +
+    (S.stufe < 3 ? ' <button type="button" class="btn" id="b-up">Schwieriger: ' + STERN[S.stufe + 1] + '</button>' : '') +
+    ' <button type="button" class="btn" id="b-st">Andere Stufe</button>' +
+    '</div>';
+  app.querySelector('#b-ag').addEventListener('click', startQuiz);
+  var up = app.querySelector('#b-up'); if (up) up.addEventListener('click', function(){ S.stufe++; startQuiz(); });
+  app.querySelector('#b-st').addEventListener('click', startView);
+}
+
+startView();
+})();
+</script>
+</body>
+</html>

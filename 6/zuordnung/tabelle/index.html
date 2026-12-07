@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Wertetabelle füllen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 6 «Zuordnungen und Dreisatz», Seite 4: Proportionale Wertetabellen mit gleichem Faktor verändern.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Ausprobieren · S. 4</span><span>Wertetabelle füllen</span></div>
+ <h1 style="margin-top:10px">Wertetabelle füllen</h1>
+ <p class="lead" style="margin-bottom:8px">Wird eine Grösse vervielfacht, wächst die andere um genau denselben Faktor.</p>
+
+ <div class="pills" id="sz" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-i="0" aria-pressed="true">Brötchen (CHF 1,50)</button>
+  <button type="button" class="pill" data-i="1" aria-pressed="false">Kabel (CHF 2,40/m)</button>
+  <button type="button" class="pill" data-i="2" aria-pressed="false">Lohn (CHF 26.–/h)</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="regler-zeile">
+   <div class="regler-kopf"><span>Aktive Vervielfachung:</span><b id="fak-lab">· 3</b></div>
+   <input class="d6-range" id="fak" type="range" min="1" max="5" step="1" value="3" aria-label="Faktor wählen">
+  </div>
+  <div class="fig-box" id="svg-box"></div>
+  <table class="wtab" id="tab"></table>
+ </div>
+
+ <p class="erkl" id="merk" style="min-height:22px"></p>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Zuordnung &amp; Faktor (S. 5)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+var BEISPIELE = [
+  { a: 'Stück', b: 'Preis (CHF)', grund: 1.5, stufen: [1, 2, 3, 4, 5], isChf: true },
+  { a: 'Länge (m)', b: 'Preis (CHF)', grund: 2.4, stufen: [1, 2, 3, 4, 5], isChf: true },
+  { a: 'Stunden', b: 'Lohn (CHF)', grund: 26, stufen: [1, 2, 3, 4, 5], isChf: true }
+];
+var idx = 0;
+var fak = 3;
+
+function render(){
+  var b = BEISPIELE[idx];
+  document.querySelectorAll('#sz .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.i) === idx));
+  });
+  document.getElementById('fak-lab').textContent = '· ' + fak;
+
+  var spalten = b.stufen.map(function(s){
+    var v = s * b.grund;
+    return [String(s), b.isChf ? D.chf(v) : D.fmt(v)];
+  });
+  document.getElementById('svg-box').innerHTML = D.dsSvg(
+    b.a, b.b,
+    [['1', D.chf(b.grund)], [String(fak), D.chf(fak * b.grund)]],
+    ['· ' + fak], ['· ' + fak]
+  );
+
+  var ths = '<th>' + b.a + '</th>' + b.stufen.map(function(s){
+    return '<th' + (s === fak ? ' style="background:var(--a);color:#fff"' : '') + '>' + s + '</th>';
+  }).join('');
+  var tds = '<th>' + b.b + '</th>' + b.stufen.map(function(s){
+    var v = s * b.grund;
+    return '<td class="' + (s === fak ? 'akt' : '') + '">' + D.chf(v) + '</td>';
+  }).join('');
+  document.getElementById('tab').innerHTML = '<thead><tr>' + ths + '</tr></thead><tbody><tr>' + tds + '</tr></tbody>';
+
+  document.getElementById('merk').textContent =
+    '1 ' + (b.a === 'Stück' ? 'Stück' : b.a.split(' ')[0]) + ' kostet CHF ' + D.chf(b.grund)
+    + '. Bei · ' + fak + ' kostet es ' + fak + ' · ' + D.chf(b.grund) + ' = CHF ' + D.chf(fak * b.grund) + '.';
+}
+
+document.querySelectorAll('#sz .pill').forEach(function(p){
+  p.addEventListener('click', function(){ idx = Number(p.dataset.i); render(); });
+});
+document.getElementById('fak').addEventListener('input', function(){
+  fak = Number(this.value);
+  render();
+});
+render();
+})();
+</script>
+</body>
+</html>

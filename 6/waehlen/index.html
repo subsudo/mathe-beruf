@@ -1,0 +1,178 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Zuordnungen wählen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 6 «Zuordnungen und Dreisatz», Seite 17: Zuerst erkennen ob proportional oder umgekehrt proportional, danach berechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d6.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6, r = MB.zufall, wahl = MB.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+var VORSTUFE_OPTS = [
+  { id: 'prop', label: 'Proportional', sub: 'Je mehr, desto mehr (· k / · k)' },
+  { id: 'umg', label: 'Umgekehrt proportional', sub: 'Je mehr, desto weniger (· k / : k)' }
+];
+
+function mkProp(stufe){
+  var waren = wahl([
+    ['Kaffee', 'Pack', 'CHF'],
+    ['Stoff', 'm', 'CHF'],
+    ['Holzbretter', 'Stück', 'CHF'],
+    ['Äpfel', 'kg', 'CHF']
+  ]);
+  var a = stufe === 1 ? r(2, 4) : r(3, 6);
+  var b = a;
+  while (b === a) b = stufe === 1 ? r(3, 6) : r(4, 10);
+  var ein = stufe === 3 ? wahl([2.5, 3.5, 4.5, 6]) : r(2, 8);
+  var wa = D.clean(a * ein), wb = D.clean(b * ein);
+  return {
+    art: 'Proportional',
+    satz: a + ' ' + waren[1] + ' ' + waren[0] + ' kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + b + ' ' + waren[1] + '?',
+    frage: [z(b), w(waren[1]), w('='), w('CHF'), '?'],
+    antwort: wb,
+    komma: wb % 1 !== 0,
+    vorstufe: {
+      frage: 'Schritt 1 — Welche Zuordnung passt?',
+      richtig: 'prop',
+      mischen: true,
+      okText: 'Richtig! Mehr Menge kostet mehr (proportional).',
+      optionen: VORSTUFE_OPTS,
+      hinweis: function(){
+        return 'Denke an die Menge: Doppelt so viel ' + waren[0] + ' kostet doppelt so viel — also proportional.';
+      }
+    },
+    weg: [
+      'Proportional (je mehr, desto mehr):',
+      '1 ' + waren[1] + ': ' + fmt(wa) + ' : ' + a + ' = CHF ' + fmt(ein) + '.',
+      b + ' ' + waren[1] + ': ' + fmt(ein) + ' · ' + b + ' = CHF ' + fmt(wb) + '.'
+    ],
+    diagnose: function(v){
+      var falsch = D.clean(wa * a / b);
+      if (Math.abs(v - falsch) < 1e-6 && falsch !== wb){
+        return 'Du hast umgekehrt gerechnet! Hier gilt direkt proportional: erst : ' + a + ', dann · ' + b + '.';
+      }
+    }
+  };
+}
+
+function mkUmg(stufe){
+  var prod = stufe === 1 ? wahl([12, 18, 24]) : wahl([24, 36, 48]);
+  var ts = [];
+  for (var i = 2; i <= prod / 2; i++) if (prod % i === 0) ts.push(i);
+  var a = wahl(ts), b = a;
+  while (b === a) b = wahl(ts);
+  var ta = prod / a, tb = prod / b;
+  var roll = r(0, 1);
+  var ding = roll === 0 ? 'Pumpen' : 'Gärtner';
+  var aktion = roll === 0 ? 'leeren einen Teich in' : 'schaffen ein Beet in';
+  return {
+    art: 'Umgekehrt',
+    satz: a + ' ' + ding + ' ' + aktion + ' ' + ta + ' Stunden. Wie viele Stunden brauchen ' + b + ' ' + ding + '?',
+    frage: [z(b), w(ding), w('→'), '?', w('h')],
+    antwort: tb,
+    vorstufe: {
+      frage: 'Schritt 1 — Welche Zuordnung passt?',
+      richtig: 'umg',
+      mischen: true,
+      okText: 'Genau! Mehr ' + ding + ' brauchen weniger Zeit (umgekehrt proportional).',
+      optionen: VORSTUFE_OPTS,
+      hinweis: function(){
+        return 'Wenn doppelt so viele ' + ding + ' anpacken, halbiert sich die Zeit — also umgekehrt proportional.';
+      }
+    },
+    weg: [
+      'Umgekehrt proportional (Produkt bleibt konstant = ' + prod + '):',
+      'Für ' + b + ' ' + ding + ': ' + prod + ' : ' + b + ' = ' + tb + ' Stunden.'
+    ],
+    diagnose: function(v){
+      var falsch = D.clean(ta * b / a);
+      if (Math.abs(v - falsch) < 1e-6 && falsch !== tb){
+        return 'Achtung: Das wäre direkt proportional! Bei ' + ding + ' gilt umgekehrt: ' + a + ' · ' + ta + ' : ' + b + '.';
+      }
+    }
+  };
+}
+
+function genMix(stufe){
+  return r(0, 1) === 0 ? mkProp(stufe) : mkUmg(stufe);
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 2);
+  if (typ === 0){
+    var h1 = r(3, 5), f = r(2, 4), h2 = h1 * f;
+    var km1 = h1 * wahl([60, 70, 80]), erg = km1 * f;
+    return {
+      art: 'Proportional',
+      satz: 'Ein Lieferwagen legt bei gleichem Tempo in ' + h1 + ' Stunden ' + km1 + ' km zurück. Wie weit fährt er in ' + h2 + ' Stunden?',
+      frage: [z(h2), w('h'), w('→'), '?', w('km')],
+      antwort: erg,
+      vorstufe: {
+        frage: 'Schritt 1 — Welche Zuordnung passt?',
+        richtig: 'prop',
+        mischen: true,
+        okText: 'Stimmt! Doppelte Fahrzeit bei gleichem Tempo = doppelte Strecke.',
+        optionen: VORSTUFE_OPTS,
+        hinweis: function(){ return 'Je länger du mit demselben Tempo fährst, desto weiter kommst du: proportional.'; }
+      },
+      weg: [
+        'Proportional: ' + h2 + ' h ist das ' + f + '-Fache von ' + h1 + ' h.',
+        km1 + ' · ' + f + ' = ' + erg + ' km.'
+      ]
+    };
+  }
+  if (typ === 1){
+    var prod = wahl([24, 36, 40]);
+    var p1 = wahl([4, 6]), p2 = wahl([3, 8, 12].filter(function(x){ return prod % x === 0 && x !== p1; }));
+    var d1 = prod / p1, d2 = prod / p2;
+    return {
+      art: 'Umgekehrt',
+      satz: 'Ein Futtervorrat reicht für ' + p1 + ' Pferde ' + d1 + ' Tage. Wie viele Tage reicht er für ' + p2 + ' Pferde?',
+      frage: [z(p2), w('Pferde'), w('→'), '?', w('Tage')],
+      antwort: d2,
+      vorstufe: {
+        frage: 'Schritt 1 — Welche Zuordnung passt?',
+        richtig: 'umg',
+        mischen: true,
+        okText: 'Richtig! Mehr Pferde fressen den gleichen Vorrat schneller leer.',
+        optionen: VORSTUFE_OPTS,
+        hinweis: function(){ return 'Gleicher Vorrat: je mehr Tiere, desto kürzer reicht das Futter — umgekehrt.'; }
+      },
+      weg: [
+        'Umgekehrt proportional: ' + p1 + ' · ' + d1 + ' = ' + prod + ' Futtertage.',
+        prod + ' : ' + p2 + ' = ' + d2 + ' Tage.'
+      ]
+    };
+  }
+  return genMix(stufe);
+}
+
+MB.Trainer({
+  schluessel: 'd6-waehlen',
+  titel: 'Trainer Zuordnungen wählen',
+  kopf: 'Dossier 6 · Seite 17',
+  lead: 'Erst die Zuordnung prüfen (proportional oder umgekehrt?), dann sicher berechnen.',
+  komma: true,
+  weiter: { url: 'sortieren/', titel: 'Ausprobieren: Proportional oder umgekehrt? (S. 16)' },
+  bereiche: [
+    { id: 'prop', name: 'Proportional üben', info: 'Mit Vor-Entscheidung direkt berechnen.', gen: mkProp },
+    { id: 'umg', name: 'Umgekehrt üben', info: 'Mit Vor-Entscheidung umgekehrt rechnen.', gen: mkUmg },
+    { id: 'mix', name: 'Gemischt erkennen', info: 'Jede Aufgabe neu entscheiden.', gen: genMix },
+    { id: 'beruf', name: 'Beruf & Alltag', info: 'Fahrt, Vorrat, Lohn und Maschinen.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

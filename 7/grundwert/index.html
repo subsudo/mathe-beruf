@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Grundwert · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 7 «Prozentrechnen», Seite 14 und 15: Grundwert (100 %) berechnen und die Rabatt-Falle vermeiden.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d7.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+.frage{font-size:28px;gap:4px 8px}
+.frage .wort{font-size:19.5px}
+.rm:empty{min-height:0;margin-top:0}
+.weg a{color:var(--a-dunkel);font-weight:700}
+.aufgabe{min-height:130px;padding:2px 0 6px}
+.satz{margin:0 0 8px;font-size:16.5px;line-height:1.35}
+@media (max-height:700px){
+ .oben svg{height:78px;width:auto}
+ .frage{font-size:24px;margin:2px 0}
+ .rm{margin-bottom:4px;min-height:24px}
+ .rm:empty{margin-bottom:0}
+ .satz{margin:0 0 6px;font-size:15.5px}
+ .aufgabe{min-height:110px}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var f = MB.fmt, chf = MB.chf, wahl = MB.wahl, r5 = MB.runde5;
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+var BILD = '<a href="balken/">Grundwert am Balken ausprobieren</a>';
+function r2(x){ return Math.round(x * 100) / 100; }
+
+function diagBasis(w, P, p, G){
+  var dez = Math.round(p * 1000) / 100000;
+  if (Math.abs(w - r2(P * dez)) < 1e-4 && p !== 100){
+    return 'Sie haben mal ' + f(dez) + ' gerechnet. Für 100 % müssen Sie teilen (' + f(P) + ' : ' + f(dez) + ').';
+  }
+  if (Math.abs(w - r2(P / p)) < 1e-4){
+    return 'Das ist erst 1 %. Jetzt noch mal 100 rechnen.';
+  }
+  if (Math.abs(w - r2(G / 10)) < 1e-4 || Math.abs(w - r2(G * 10)) < 1e-4){
+    return 'Kommastelle prüfen: ' + f(p) + ' % = ' + f(dez) + '.';
+  }
+  return '';
+}
+
+/* ---------------- 1. Im Kopf ---------------- */
+function kopfAufg(stufe){
+  var paare = stufe === 1
+    ? [[50, 18], [50, 24], [50, 45], [25, 12], [25, 15], [10, 7], [10, 14], [1, 6], [1, 4]]
+    : stufe === 2
+    ? [[20, 9], [20, 14], [5, 4], [5, 12], [75, 30], [75, 45], [40, 24], [40, 32]]
+    : [[15, 45], [15, 60], [30, 45], [30, 18], [60, 48], [8, 24], [12, 36]];
+  var c = wahl(paare), p = c[0], P = c[1];
+  var G = Math.round(P * 100 / p);
+  return {
+    frage: [H(p + '\u00a0%', p + ' %'), wort('sind'), P, '→', wort('100\u00a0%:'), '?'],
+    antwort: G,
+    art: 'Im Kopf',
+    weg: [
+      '1 % = ' + P + ' : ' + p + ' = ' + f(r2(P / p)) + '.',
+      '100 % = ' + f(r2(P / p)) + ' · 100 = <b>' + f(G) + '</b>.'
+    ],
+    regel: 'Von einfachen Prozenten hochrechnen (50 % · 2, 25 % · 4, 10 % · 10) oder über 1 %. ' + BILD,
+    tipp: p === 50 ? '50 % sind die Hälfte: verdoppeln!' : p === 25 ? '25 % sind ein Viertel: mal 4.' : 'Erst auf 1 % teilen (' + P + ' : ' + p + '), dann mal 100.',
+    diagnose: function(w){ return diagBasis(w, P, p, G); }
+  };
+}
+
+/* ---------------- 2. Mit Tabelle (p % -> 1 % -> 100 %) ---------------- */
+function tabAufg(stufe){
+  var paare = stufe === 1
+    ? [[8, 32, 'g', 'Gewicht'], [12, 36, 'CHF', 'Preis'], [7, 21, 'm', 'Länge'], [15, 45, 'm²', 'Fläche'], [25, 15, 'kg', 'Gewicht']]
+    : stufe === 2
+    ? [[18, 36, 'CHF', 'Preis'], [15, 60, 'l', 'Inhalt'], [12, 48, 'm', 'Länge'], [35, 70, 'CHF', 'Preis'], [45, 18, 'm²', 'Fläche']]
+    : [[12, 18, 'CHF', 'Preis'], [8, 20, 'CHF', 'Preis'], [16, 24, 'm', 'Länge'], [15, 24, 'CHF', 'Preis']];
+  var c = wahl(paare), p = c[0], P = c[1], e = c[2], lbl = c[3];
+  var G = Math.round(P * 100 / p), e1 = r2(P / p);
+  var pTxt = e === 'CHF' ? chf(P) : P + '\u00a0' + e;
+  var gTxt = e === 'CHF' ? chf(G) : G + '\u00a0' + e;
+  var zeig1 = stufe === 1;
+  var svg = MB.dreisatzSVG('Prozent', lbl, [
+    [p + ' %', pTxt],
+    ['1 %', zeig1 ? (e === 'CHF' ? chf(e1) : f(e1) + '\u00a0' + e) : '?'],
+    ['100 %', '?']
+  ], [': ' + p, '· 100'], [': ' + p, '· 100']);
+  return {
+    oben: svg,
+    frage: [H(p + '\u00a0%', p + ' %'), wort('sind'), H(pTxt, pTxt), '→', e === 'CHF' ? wort('CHF') : '', '?', e === 'CHF' ? '' : wort(e)].filter(Boolean),
+    antwort: G,
+    art: 'Mit Tabelle',
+    weg: [
+      'Durch ' + p + ' teilen (1 %): ' + pTxt + ' : ' + p + ' = ' + (e === 'CHF' ? chf(e1) : f(e1) + '\u00a0' + e),
+      'Mal 100 (100 %): ' + f(e1) + ' · 100 = <b>' + gTxt + '</b>.'
+    ],
+    regel: 'Dreisatz: Erst auf 1 % (: ' + p + '), dann mal 100 auf den Grundwert. ' + BILD,
+    tipp: zeig1 ? '1 % steht schon da. Rechnen Sie mal 100.' : 'Rechnen Sie ' + P + ' : ' + p + ' (1 %), danach mal 100.',
+    diagnose: function(w){ return diagBasis(w, P, p, G); }
+  };
+}
+
+/* ---------------- 3. Kurzweg (G = P : Dezimalzahl) ---------------- */
+function kurzAufg(stufe){
+  var faelle = stufe === 1
+    ? [[50, 28, ''], [25, 10, ''], [20, 16, ''], [10, 14, ''], [50, 34, 'CHF'], [25, 18, 'CHF']]
+    : stufe === 2
+    ? [[15, 30, ''], [8, 24, ''], [12, 36, 'CHF'], [7, 21, 'm'], [18, 36, 'CHF'], [5, 12, '']]
+    : [[15, 27, 'CHF'], [12, 42, 'CHF'], [35, 28, 'CHF'], [24, 36, 'CHF'], [8, 36, 'CHF']];
+  var c = wahl(faelle), p = c[0], P = c[1], e = c[2];
+  var dez = p / 100, G = Math.round(P / dez);
+  var pTxt = e === 'CHF' ? chf(P) : String(P);
+  var gTxt = e === 'CHF' ? chf(G) : String(G);
+  return {
+    frage: [H(p + '\u00a0%', p + ' %'), wort('sind'), H(pTxt, pTxt), '→', e === 'CHF' ? wort('CHF') : '', '?'].filter(Boolean),
+    antwort: G,
+    art: 'Kurzweg (Umkehrung)',
+    weg: [
+      'Als Dezimalzahl: ' + p + ' % = ' + p + ' : 100 = ' + f(dez),
+      'Teilen statt mal: ' + P + ' : ' + f(dez) + ' = <b>' + gTxt + '</b>.'
+    ],
+    regel: 'Kurzweg: G = P : Dezimalzahl. Durch eine Zahl unter 1 teilen macht grösser! ' + BILD,
+    tipp: p + ' % = ' + f(dez) + '. Teilen Sie ' + P + ' durch ' + f(dez) + '.',
+    diagnose: function(w){ return diagBasis(w, P, p, G); }
+  };
+}
+
+/* ---------------- 4. Nach Rabatt & Beruf (inkl. Rabatt-Falle & MWST heraus ***) ---------------- */
+function rabattBerufAufg(stufe){
+  if (stufe === 1){
+    var f1 = [
+      { s: 'Kita: 12 Kinder essen am Mittag. Das sind 60\u00a0% der Gruppe. Wie viele Kinder sind in der Gruppe?', p: 60, P: 12, e: 'Kinder' },
+      { s: 'Handy-Akku: 15\u00a0min geladen sind 30\u00a0% der Ladezeit. Wie lange dauert eine volle Ladung?', p: 30, P: 15, e: 'min' },
+      { s: 'Gipser: 18\u00a0m² sind verputzt. Das sind 45\u00a0% der Wand. Wie gross ist die ganze Wand?', p: 45, P: 18, e: 'm²' },
+      { s: 'Bau: 60\u00a0m Randsteine sind gesetzt. Das sind 15\u00a0% der Strecke. Ganze Strecke?', p: 15, P: 60, e: 'm' }
+    ];
+    var c = wahl(f1), G = Math.round(c.P * 100 / c.p), dez = c.p / 100;
+    return {
+      satz: c.s,
+      frage: ['?', wort(c.e)],
+      antwort: G,
+      art: 'Im Beruf',
+      weg: [
+        c.p + ' % = ' + f(dez),
+        c.P + ' : ' + f(dez) + ' = <b>' + f(G) + '\u00a0' + c.e + '</b>.'
+      ],
+      regel: 'Teil : Dezimalzahl = Ganzes (100 %). ' + BILD,
+      tipp: c.P + ' durch ' + f(dez) + ' teilen.',
+      diagnose: function(w){ return diagBasis(w, c.P, c.p, G); }
+    };
+  }
+  if (stufe === 2 || (stufe === 3 && Math.random() < 0.65)){
+    var faelleRab = [
+      [20, 64], [25, 60], [15, 170], [10, 90], [30, 105], [20, 120], [40, 48], [25, 150]
+    ];
+    var cr = wahl(faelleRab), rab = cr[0], neu = cr[1], restP = 100 - rab, restDez = restP / 100;
+    var alt = Math.round(neu / restDez);
+    var falle = r5(neu * (1 + rab / 100));
+    return {
+      satz: 'Nach ' + rab + '\u00a0% Rabatt kostet ein Artikel ' + chf(neu) + '. Wie hoch war der alte Preis?',
+      frage: [wort('CHF'), '?'],
+      antwort: alt,
+      art: 'Nach Rabatt',
+      weg: [
+        chf(neu) + ' sind noch 100 % − ' + rab + ' % = ' + restP + ' % (' + f(restDez) + ').',
+        'Alter Preis: ' + neu + ' : ' + f(restDez) + ' = <b>' + chf(alt) + '</b>.'
+      ],
+      regel: 'Rabatt-Falle vermeiden: Nicht +' + rab + ' % rechnen, sondern durch ' + f(restDez) + ' teilen! ' + BILD,
+      tipp: 'Nach ' + rab + ' % Rabatt entsprechen ' + chf(neu) + ' genau ' + restP + ' %. Rechnen Sie ' + neu + ' : ' + f(restDez) + '.',
+      diagnose: function(w){
+        if (Math.abs(w - falle) < 0.05) return 'Achtung Rabatt-Falle! Sie haben +' + rab + ' % vom neuen Preis gerechnet. ' + chf(neu) + ' sind ' + restP + ' %, also ' + neu + ' : ' + f(restDez) + '.';
+        if (Math.abs(w - Math.round(neu / (rab / 100))) < 1e-4) return chf(neu) + ' sind nicht ' + rab + ' %, sondern 100 % − ' + rab + ' % = ' + restP + ' %.';
+        return '';
+      }
+    };
+  }
+  /* Stufe 3: MWST heraus (Brutto -> Netto) */
+  var istRed = Math.random() < 0.35;
+  var mRate = istRed ? 2.6 : 8.1;
+  var Gnet = wahl([100, 200, 300, 400, 500, 1000]);
+  var fak = 1 + mRate / 100;
+  var brutto = r2(Gnet * fak);
+  var falleMwst = r5(brutto * (1 - mRate / 100));
+  return {
+    satz: 'Rechnung mit ' + f(mRate) + '\u00a0% MWST: Total ' + chf(brutto) + '. Wie hoch ist der Nettopreis (100\u00a0%)?',
+    frage: [wort('CHF'), '?'],
+    antwort: Gnet,
+    art: 'MWST heraus',
+    weg: [
+      chf(brutto) + ' entsprechen 100 % + ' + f(mRate) + ' % = ' + f(r2(100 + mRate)) + ' % (' + f(fak) + ').',
+      'Netto: ' + f(brutto) + ' : ' + f(fak) + ' = <b>' + chf(Gnet) + '</b>.'
+    ],
+    regel: 'MWST herausrechnen: Durch ' + f(fak) + ' teilen (nicht minus ' + f(mRate) + ' %!). ' + BILD,
+    tipp: chf(brutto) + ' sind ' + f(r2(100 + mRate)) + ' %. Teilen Sie durch ' + f(fak) + '.',
+    diagnose: function(w){
+      if (Math.abs(w - falleMwst) < 0.06) return 'Falle: Man darf nicht einfach ' + f(mRate) + ' % abziehen. Teilen Sie durch ' + f(fak) + '!';
+      return '';
+    }
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd7-grundwert',
+  titel: 'Grundwert berechnen',
+  kopf: '<span>Grundwert berechnen</span><span>Üben · S. 15</span>',
+  lead: 'Vom bekannten Teil auf 100 % hochrechnen (inkl. Rabatt-Rückwärtsaufgaben).',
+  komma: true,
+  bereiche: [
+    { id: 'kopf',   name: 'Im Kopf',              info: '50, 25, 10, 1 %',   gen: kopfAufg },
+    { id: 'tab',    name: 'Mit Tabelle',          info: 'p % → 1 % → 100 %', gen: tabAufg },
+    { id: 'kurz',   name: 'Kurzweg',              info: 'P : Dezimalzahl',   gen: kurzAufg },
+    { id: 'rabatt', name: 'Nach Rabatt & Beruf',  info: 'Rückwärts rechnen', gen: rabattBerufAufg }
+  ]
+});
+})();
+</script>
+</body>
+</html>

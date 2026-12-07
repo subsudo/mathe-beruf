@@ -1,0 +1,146 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Massstab am Plan · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 4 «Grössen», Seite 12–13: Verkleinern am Plan und Vergrössern von kleinen Objekten Schritt für Schritt verstehen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d4.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 4 · Ausprobieren · S. 12–13</span><span>Massstab</span></div>
+ <div class="karte-kopf">
+  <div class="pills" role="group" aria-label="Massstab wählen">
+   <button type="button" class="pill" data-m="0" aria-pressed="true">Plan 1 : 100</button>
+   <button type="button" class="pill" data-m="1" aria-pressed="false">Karte 1 : 10 000</button>
+   <button type="button" class="pill" data-m="2" aria-pressed="false">Bild 5 : 1</button>
+   <button type="button" class="pill" data-m="3" aria-pressed="false">Bild 10 : 1</button>
+  </div>
+  <div class="gl" style="margin-top:6px">
+   <span style="font-size:18px;color:var(--k60)" id="lbl-was">Auf Plan:</span>
+   <button type="button" class="chip" id="c-val" aria-label="Mass ändern">3</button>
+   <span id="lbl-ein">cm</span>
+   <span class="op">→</span>
+   <span id="lbl-erg" style="color:var(--a)">?</span>
+  </div>
+  <div class="mode-bar">
+   <span>Zahl antippen zum Ändern</span>
+   <button type="button" class="link" id="btn-rnd">Zufälliges Beispiel</button>
+  </div>
+ </div>
+
+ <p class="regel" id="regel"><b>1 : 100</b> heisst: 1 cm auf dem Plan sind <b>100 cm (= 1 m)</b> in Wirklichkeit.</p>
+
+ <div class="stage" id="stage"></div>
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="resultat"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="btn-step" style="flex:2">Nächster Schritt</button>
+   <button type="button" class="btn" id="btn-all">Alle</button>
+   <button type="button" class="btn" id="btn-reset">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <div><b>Weiterüben: Trainer Massstab</b><span>Plan, Wanderkarte und Vergrössern (★ bis ★★★)</span></div>
+  <span aria-hidden="true" style="font:800 22px var(--ti);color:var(--a)">→</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d4;
+var MODI = [
+  { name: 'Plan 1 : 100', f: 100, vergr: false, einIn: 'cm', was: 'Auf Plan:',
+    regel: '<b>1 : 100</b> (verkleinert): Plan · 100 = Wirklichkeit (100 cm = 1 m).',
+    step1: function(v){ return 'Gemessen auf Plan: <b>' + D.fmt(v) + ' cm</b>'; },
+    step2: function(v){ var r = D.clean(v * 100); return D.fmt(v) + ' cm · 100 = <b>' + D.fmt(r) + ' cm</b>'; },
+    step3: function(v){ var m = D.clean(v * 100 / 100); return D.fmt(v * 100) + ' cm : 100 = <b>' + D.fmt(m) + ' m</b>'; },
+    endStr: function(v){ return D.fmt(D.clean(v)) + ' m'; },
+    bspe: [3, 4.5, 8, 12, 6.2] },
+  { name: 'Karte 1 : 10 000', f: 10000, vergr: false, einIn: 'cm', was: 'Auf Karte:',
+    regel: '<b>1 : 10 000</b> (Wanderkarte): 1 cm auf der Karte = <b>100 m</b> (10 cm = 1 km).',
+    step1: function(v){ return 'Gemessen auf Karte: <b>' + D.fmt(v) + ' cm</b>'; },
+    step2: function(v){ var m = D.clean(v * 100); return D.fmt(v) + ' · 10 000 cm = ' + D.fmt(v * 10000) + ' cm = <b>' + D.fmt(m) + ' m</b>'; },
+    step3: function(v){ var km = D.clean(v * 100 / 1000); return D.fmt(v * 100) + ' m : 1000 = <b>' + D.fmt(km) + ' km</b>'; },
+    endStr: function(v){ return D.fmt(D.clean(v / 10)) + ' km'; },
+    bspe: [5, 12, 15, 8.5, 25] },
+  { name: 'Bild 5 : 1', f: 5, vergr: true, einIn: 'mm', was: 'Im Bild:',
+    regel: '<b>5 : 1</b> (vergrössert, z. B. Honigbiene): Bild ist 5-mal grösser → <b>geteilt durch 5</b>.',
+    step1: function(v){ return 'Im Bild gemessen: <b>' + D.fmt(v) + ' mm</b> (' + D.fmt(D.clean(v / 10)) + ' cm)'; },
+    step2: function(v){ var r = D.clean(v / 5); return D.fmt(v) + ' mm : 5 = <b>' + D.fmt(r) + ' mm</b>'; },
+    step3: function(v){ var r = D.clean(v / 5); return 'In Wirklichkeit ist es nur <b>' + D.fmt(r) + ' mm</b> gross.'; },
+    endStr: function(v){ return D.fmt(D.clean(v / 5)) + ' mm'; },
+    bspe: [60, 45, 25, 35, 80] },
+  { name: 'Bild 10 : 1', f: 10, vergr: true, einIn: 'mm', was: 'Im Bild:',
+    regel: '<b>10 : 1</b> (vergrössert, z. B. Kleinteil): Bild : 10 = echte Grösse.',
+    step1: function(v){ return 'Im Bild gemessen: <b>' + D.fmt(v) + ' mm</b>'; },
+    step2: function(v){ var r = D.clean(v / 10); return D.fmt(v) + ' mm : 10 = <b>' + D.fmt(r) + ' mm</b>'; },
+    step3: function(v){ var r = D.clean(v / 10); return 'Echte Grösse: <b>' + D.fmt(r) + ' mm</b>.'; },
+    endStr: function(v){ return D.fmt(D.clean(v / 10)) + ' mm'; },
+    bspe: [40, 25, 55, 80, 12] }
+];
+
+var S = { m: 0, val: 3, step: 0 };
+
+function render(){
+  var M = MODI[S.m];
+  document.querySelectorAll('[data-m]').forEach(function(b){ b.setAttribute('aria-pressed', String(Number(b.dataset.m) === S.m)); });
+  document.getElementById('lbl-was').textContent = M.was;
+  document.getElementById('c-val').textContent = D.fmt(S.val);
+  document.getElementById('lbl-ein').textContent = M.einIn;
+  document.getElementById('regel').innerHTML = M.regel;
+
+  var lblPlan = (M.vergr ? 'Bild: ' : (S.m === 1 ? 'Karte: ' : 'Plan: ')) + D.fmt(S.val) + ' ' + M.einIn;
+  var lblReal = 'Wirklichkeit: ' + (S.step >= 2 ? M.endStr(S.val) : '?');
+  document.getElementById('stage').innerHTML = D.massstabSvg(S.val, M.f, lblPlan, lblReal, M.vergr);
+
+  var steps = [M.step1(S.val), M.step2(S.val), M.step3(S.val)];
+  var out = [];
+  for (var i = 0; i < S.step; i++) out.push('<li data-n="' + (i + 1) + '">' + steps[i] + '</li>');
+  document.getElementById('schritte').innerHTML = out.join('');
+
+  var fertig = S.step >= 3;
+  document.getElementById('lbl-erg').textContent = S.step >= 2 ? M.endStr(S.val) : '?';
+  document.getElementById('resultat').innerHTML = fertig
+    ? '<span class="zahl">' + D.fmt(S.val) + ' ' + M.einIn + ' → <b>' + M.endStr(S.val) + '</b></span>'
+    : 'Schritt ' + S.step + ' von 3.';
+
+  document.getElementById('btn-step').disabled = fertig;
+  document.getElementById('btn-all').disabled = fertig;
+  document.getElementById('btn-reset').disabled = S.step === 0;
+}
+
+document.querySelectorAll('[data-m]').forEach(function(b){
+  b.addEventListener('click', function(){ S.m = Number(b.dataset.m); S.val = MODI[S.m].bspe[0]; S.step = 0; render(); });
+});
+document.getElementById('c-val').addEventListener('click', function(){
+  var M = MODI[S.m];
+  D.blatt({
+    titel: 'Mass in ' + M.einIn + ' ändern', wert: S.val, komma: true, min: 0.5, max: 200,
+    hinweis: 'Geben Sie eine Länge zwischen 0,5 und 200 ' + M.einIn + ' ein.',
+    onOk: function(v){ S.val = D.clean(v); S.step = 0; render(); }
+  });
+});
+document.getElementById('btn-rnd').addEventListener('click', function(){
+  var b = MB.wahl(MODI[S.m].bspe);
+  S.val = b; S.step = 0; render();
+});
+document.getElementById('btn-step').addEventListener('click', function(){ if (S.step < 3){ S.step++; render(); } });
+document.getElementById('btn-all').addEventListener('click', function(){ S.step = 3; render(); });
+document.getElementById('btn-reset').addEventListener('click', function(){ S.step = 0; render(); });
+
+render();
+})();
+</script>
+</body>
+</html>

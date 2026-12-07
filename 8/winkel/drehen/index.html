@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Winkel drehen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Geometrie», Seite 12: Winkelarten spitz, recht, stumpf, gestreckt drehen und Dreieckswinkel auf 180° zusammenlegen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d8.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 12</span><span>Winkel</span></div>
+
+ <div class="pills" id="tabs" role="group" aria-label="Bereich wählen">
+  <button type="button" class="pill" data-tab="winkel" aria-pressed="true">Winkel drehen</button>
+  <button type="button" class="pill" data-tab="dreieck" aria-pressed="false">Dreieck = 180°</button>
+ </div>
+
+ <div id="panel-winkel">
+  <div class="pills" id="w-presets" role="group" aria-label="Winkel-Beispiele" style="gap:4px">
+   <button type="button" class="pill" data-w="40" style="padding:0 9px;font-size:14.5px">40° spitz</button>
+   <button type="button" class="pill" data-w="90" style="padding:0 9px;font-size:14.5px">90° recht</button>
+   <button type="button" class="pill" data-w="130" style="padding:0 9px;font-size:14.5px">130° stumpf</button>
+   <button type="button" class="pill" data-w="180" style="padding:0 9px;font-size:14.5px">180°</button>
+  </div>
+  <div class="stell">
+   <div class="st" style="grid-column:1/-1">
+    <div class="lab">Winkelgrösse ändern (in 5°-Schritten)</div>
+    <div class="reihe">
+     <button type="button" id="w-m" aria-label="Winkel kleiner">−</button>
+     <output id="w-v">40°</output>
+     <button type="button" id="w-p" aria-label="Winkel grösser">+</button>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <div id="panel-dreieck" class="hidden">
+  <div class="stell">
+   <div class="st">
+    <div class="lab">Winkel α (links)</div>
+    <div class="reihe">
+     <button type="button" id="al-m" aria-label="Alpha kleiner">−</button>
+     <output id="al-v">50°</output>
+     <button type="button" id="al-p" aria-label="Alpha grösser">+</button>
+    </div>
+   </div>
+   <div class="st">
+    <div class="lab">Winkel β (rechts)</div>
+    <div class="reihe">
+     <button type="button" id="be-m" aria-label="Beta kleiner">−</button>
+     <output id="be-v">60°</output>
+     <button type="button" id="be-p" aria-label="Beta grösser">+</button>
+    </div>
+   </div>
+  </div>
+ </div>
+
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="buehne"></div>
+
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="res"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-akt" style="flex:1">Nächste Winkelart</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../../gemischt/">
+  <span><b>Weiter üben</b><span>Trainer gemischt (inkl. Winkel &amp; Pythagoras)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8;
+var S = { tab: 'winkel', deg: 40, al: 50, be: 60, zusammen: false };
+
+function artName(d){
+  if (d < 90) return 'spitzer Winkel (< 90°)';
+  if (d === 90) return 'rechter Winkel (genau 90° · Tür-Ecke)';
+  if (d < 180) return 'stumpfer Winkel (90° bis 180°)';
+  return 'gestreckter Winkel (180° · gerade Linie)';
+}
+
+function render(){
+  document.querySelectorAll('#tabs .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(p.dataset.tab === S.tab)); });
+  document.getElementById('panel-winkel').classList.toggle('hidden', S.tab !== 'winkel');
+  document.getElementById('panel-dreieck').classList.toggle('hidden', S.tab !== 'dreieck');
+
+  if (S.tab === 'winkel'){
+    document.getElementById('w-v').textContent = S.deg + '°';
+    document.getElementById('w-m').disabled = S.deg <= 5;
+    document.getElementById('w-p').disabled = S.deg >= 180;
+    document.querySelectorAll('#w-presets .pill').forEach(function(p){
+      p.setAttribute('aria-pressed', String(Number(p.dataset.w) === S.deg));
+    });
+    document.getElementById('regel').innerHTML = '<b>Vergleich mit der 90°-Ecke</b> (gestrichelt): Wie weit öffnen die Linien?';
+    document.getElementById('buehne').innerHTML = D.winkelSvg(S.deg, { ref90: true });
+    document.getElementById('schritte').innerHTML =
+      '<li data-n="→"><b>' + artName(S.deg) + '</b></li>';
+    document.getElementById('res').innerHTML = S.deg === 90
+      ? 'Rechter Winkel: Quadrat-Symbol in der Ecke!'
+      : (S.deg < 90 ? 'Kleiner als eine Blattecke (90°) → spitz.' : S.deg < 180 ? 'Grösser als eine Blattecke (90°) → stumpf.' : 'Zwei rechte Winkel (90° + 90°) bilden eine Gerade.');
+    document.getElementById('b-akt').textContent = 'Auf 90° (recht) drehen';
+  } else {
+    var ga = 180 - S.al - S.be;
+    document.getElementById('al-v').textContent = S.al + '°';
+    document.getElementById('be-v').textContent = S.be + '°';
+    document.getElementById('al-m').disabled = S.al <= 20;
+    document.getElementById('al-p').disabled = S.al + S.be >= 160;
+    document.getElementById('be-m').disabled = S.be <= 20;
+    document.getElementById('be-p').disabled = S.al + S.be >= 160;
+    document.getElementById('regel').innerHTML = S.zusammen
+      ? '<b>Alle drei Ecken nebeneinander:</b> Zusammen bilden sie immer eine gerade Linie (180°)!'
+      : '<b>Winkelsumme im Dreieck:</b> Die drei Innenwinkel ergeben zusammen immer 180°.';
+    document.getElementById('buehne').innerHTML = D.dreieckWinkelSvg(S.al, S.be, { zusammen: S.zusammen });
+    document.getElementById('schritte').innerHTML =
+      '<li data-n="1.">Gegeben: α = ' + S.al + '°, β = ' + S.be + '°</li>' +
+      '<li data-n="2.">Fehlender Winkel γ = 180° − ' + S.al + '° − ' + S.be + '° = <b>' + ga + '°</b></li>';
+    document.getElementById('res').innerHTML = 'Probe: ' + S.al + '° + ' + S.be + '° + ' + ga + '° = <b>180°</b>';
+    document.getElementById('b-akt').textContent = S.zusammen ? 'Zurück zum Dreieck' : 'Ecken auf Gerade zusammenlegen';
+  }
+}
+
+document.querySelectorAll('#tabs .pill').forEach(function(p){
+  p.addEventListener('click', function(){ S.tab = p.dataset.tab; render(); });
+});
+document.querySelectorAll('#w-presets .pill').forEach(function(p){
+  p.addEventListener('click', function(){ S.deg = Number(p.dataset.w); render(); });
+});
+document.getElementById('w-m').addEventListener('click', function(){ if (S.deg >= 10){ S.deg -= 5; render(); } });
+document.getElementById('w-p').addEventListener('click', function(){ if (S.deg <= 175){ S.deg += 5; render(); } });
+document.getElementById('al-m').addEventListener('click', function(){ if (S.al >= 25){ S.al -= 5; render(); } });
+document.getElementById('al-p').addEventListener('click', function(){ if (S.al + S.be <= 155){ S.al += 5; render(); } });
+document.getElementById('be-m').addEventListener('click', function(){ if (S.be >= 25){ S.be -= 5; render(); } });
+document.getElementById('be-p').addEventListener('click', function(){ if (S.al + S.be <= 155){ S.be += 5; render(); } });
+document.getElementById('b-akt').addEventListener('click', function(){
+  if (S.tab === 'winkel'){ S.deg = 90; }
+  else { S.zusammen = !S.zusammen; }
+  render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>

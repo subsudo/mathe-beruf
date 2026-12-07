@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Runden und Überschlag · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 1 «Ganze Zahlen», Seite 21: Runden auf Zehner/Hunderter/Tausender und Überschlagen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<style>
+.kachel{min-height:64px;padding:8px 12px}
+.kachel b{font-size:18px}
+.kachel span{font-size:14px}
+h1{margin-top:10px;font-size:24px}
+.frage{font-size:32px;gap:4px 8px}
+.satz+.frage{font-size:26px}
+.weg svg{max-height:92px;width:100%;display:block;margin:6px auto 2px;overflow:visible}
+@media (min-height:720px){
+ .satz{font-size:19px}
+ .frage{font-size:34px}
+ .tasten button{min-height:54px}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, fmt = MB.fmt;
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+
+function rundeAuf(x, st){
+  return Math.floor((x + st / 2) / st) * st;
+}
+function ersteStelle(x){
+  var p = Math.pow(10, String(x).length - 1);
+  return rundeAuf(x, p);
+}
+
+function strahlSvg(val, lo, hi, ziel){
+  var frac = Math.max(0.05, Math.min(0.95, (val - lo) / (hi - lo)));
+  var x0 = 26, x1 = 274, xVal = x0 + frac * (x1 - x0), xZiel = ziel === lo ? x0 : x1;
+  var o = [
+    '<defs><marker id="rp1" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="var(--a)"/></marker></defs>',
+    '<line x1="' + x0 + '" y1="48" x2="' + x1 + '" y2="48" stroke="#333" stroke-width="2"/>',
+    '<line x1="' + x0 + '" y1="41" x2="' + x0 + '" y2="55" stroke="#333" stroke-width="2"/>',
+    '<line x1="' + x1 + '" y1="41" x2="' + x1 + '" y2="55" stroke="#333" stroke-width="2"/>',
+    '<line x1="' + ((x0 + x1) / 2) + '" y1="44" x2="' + ((x0 + x1) / 2) + '" y2="52" stroke="#888" stroke-width="1.4"/>',
+    '<circle cx="' + xVal.toFixed(1) + '" cy="48" r="4.5" fill="var(--a)"/>',
+    '<text x="' + xVal.toFixed(1) + '" y="36" text-anchor="middle" font-size="13" font-weight="800" fill="var(--a-dunkel)">' + fmt(val) + '</text>',
+    '<path d="M' + xVal.toFixed(1) + ' 42 Q' + ((xVal + xZiel) / 2).toFixed(1) + ' 10 ' + xZiel + ' 40" fill="none" stroke="var(--a)" stroke-width="2" marker-end="url(#rp1)"/>',
+    '<text x="' + x0 + '" y="72" text-anchor="middle" font-size="13" font-weight="' + (ziel === lo ? 800 : 600) + '" fill="' + (ziel === lo ? 'var(--a-dunkel)' : '#444') + '">' + fmt(lo) + '</text>',
+    '<text x="' + x1 + '" y="72" text-anchor="middle" font-size="13" font-weight="' + (ziel === hi ? 800 : 600) + '" fill="' + (ziel === hi ? 'var(--a-dunkel)' : '#444') + '">' + fmt(hi) + '</text>'
+  ];
+  return '<svg viewBox="0 4 300 76" role="img" aria-label="Rundungsstrahl">' + o.join('') + '</svg>';
+}
+
+function genZehner(stufe){
+  var z = stufe === 1 ? r(11, 98) : stufe === 2 ? r(104, 994) : r(1004, 4994);
+  if (z % 10 === 0) z += r(1, 9);
+  var lo = Math.floor(z / 10) * 10, hi = lo + 10, ans = rundeAuf(z, 10), e = z % 10;
+  return {
+    satz: 'Auf <b>Zehner</b> runden:',
+    frage: [z, '≈', '?'],
+    antwort: ans, art: 'Auf Zehner runden',
+    weg: ['Ziffer rechts vom Zehner anschauen: <b>' + e + '</b> (' + (e < 5 ? '0–4 → abrunden' : '5–9 → aufrunden') + ')', fmt(z) + ' ≈ <b>' + fmt(ans) + '</b>'],
+    bild: function(){ return strahlSvg(z, lo, hi, ans); },
+    tipp: 'Bei 0–4 abrunden, ab 5 aufrunden.',
+    diagnose: function(v){ return (v === lo || v === hi) ? 'Knapp daneben: Die Einerziffer ' + e + ' entscheidet (' + (e < 5 ? 'abrunden' : 'aufrunden') + ').' : ''; }
+  };
+}
+
+function genHundTaus(stufe){
+  var st = stufe === 1 ? 100 : wahl([100, 1000]);
+  var name = st === 100 ? 'Hunderter' : 'Tausender';
+  var z = st === 100 ? r(115, 2985) : r(1150, 39850);
+  if (z % st === 0) z += st / 2;
+  var lo = Math.floor(z / st) * st, hi = lo + st, ans = rundeAuf(z, st);
+  var pruefZ = Math.floor((z % st) / (st / 10));
+  return {
+    satz: 'Auf <b>' + name + '</b> runden:',
+    frage: [z, '≈', '?'],
+    antwort: ans, art: 'Auf ' + name + ' runden',
+    weg: ['Ziffer rechts neben der ' + name + '-Stelle ist <b>' + pruefZ + '</b> (' + (pruefZ < 5 ? 'abrunden' : 'aufrunden') + ')', fmt(z) + ' ≈ <b>' + fmt(ans) + '</b>'],
+    bild: function(){ return strahlSvg(z, lo, hi, ans); },
+    tipp: 'Schauen Sie die Ziffer direkt rechts von der ' + name + '-Stelle an.'
+  };
+}
+
+function genUeberschlag(stufe){
+  if (stufe === 1 || Math.random() < 0.5){
+    var a = r(120, 880), b = r(120, 880), ra = ersteStelle(a), rb = ersteStelle(b), ans = ra + rb;
+    return {
+      satz: '<b>Überschlagen:</b> Jede Zahl auf ihre erste Stelle runden, dann addieren.',
+      frage: [a, '+', b, '≈', '?'],
+      antwort: ans, art: 'Überschlagen (+)',
+      weg: [fmt(a) + ' ≈ ' + fmt(ra) + ', ' + fmt(b) + ' ≈ ' + fmt(rb), fmt(ra) + ' + ' + fmt(rb) + ' = <b>' + fmt(ans) + '</b>'],
+      tipp: 'Zuerst beide Zahlen auf volle Hunderter runden.'
+    };
+  }
+  var m1 = r(22, 88), m2 = r(12, 48), r1 = ersteStelle(m1), r2 = ersteStelle(m2), prod = r1 * r2;
+  return {
+    satz: '<b>Überschlagen:</b> Beide Zahlen auf Zehner runden, dann malnehmen.',
+    frage: [m1, '·', m2, '≈', '?'],
+    antwort: prod, art: 'Überschlagen (·)',
+    weg: [m1 + ' ≈ ' + r1 + ', ' + m2 + ' ≈ ' + r2, r1 + ' · ' + r2 + ' = <b>' + fmt(prod) + '</b>'],
+    tipp: 'Erst runden (' + r1 + ' und ' + r2 + '), dann im Kopf malnehmen.'
+  };
+}
+
+function genBeruf(stufe){
+  if (Math.random() < 0.5){
+    var p1 = r(18, 49), p2 = r(21, 59), p3 = r(11, 39);
+    var sum = rundeAuf(p1, 10) + rundeAuf(p2, 10) + rundeAuf(p3, 10);
+    return {
+      satz: '<b>Einkaufskorb:</b> CHF ' + p1 + '.–, CHF ' + p2 + '.– und CHF ' + p3 + '.–. Runden Sie jeden Preis auf Zehner.',
+      frage: ['Ungefähr CHF', '?'],
+      antwort: sum, art: 'Im Beruf',
+      weg: [rundeAuf(p1, 10) + ' + ' + rundeAuf(p2, 10) + ' + ' + rundeAuf(p3, 10) + ' = <b>' + fmt(sum) + '</b>'],
+      tipp: 'Jeden Betrag zuerst auf 10er runden!'
+    };
+  }
+  var a = r(285, 515), b = r(18, 22), ra = ersteStelle(a), rb = ersteStelle(b), ans = ra * rb;
+  return {
+    satz: '<b>Taschenrechner-Probe:</b> Ein Kollege rechnet ' + a + ' · ' + b + '. Welches ungefähre Resultat erwarten Sie (erste Stelle runden)?',
+    frage: ['Überschlag:', '?'],
+    antwort: ans, art: 'Im Beruf',
+    weg: [a + ' ≈ ' + ra + ' und ' + b + ' ≈ ' + rb, ra + ' · ' + rb + ' = <b>' + fmt(ans) + '</b>'],
+    tipp: 'Auf volle Hunderter / Zehner runden: ' + ra + ' · ' + rb + '.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd1-runden',
+  titel: 'Trainer Runden & Überschlag',
+  kopf: '<span>Dossier 1 · Weiter üben · S. 21</span><span>Runden &amp; Überschlagen</span>',
+  lead: 'Richtig auf- oder abrunden und Resultate im Kopf prüfen.',
+  bereiche: [
+    { id: 'z', name: 'Auf Zehner', info: '347 ≈ 350', gen: genZehner },
+    { id: 'ht', name: 'Hunderter & Tausender', info: '1285 ≈ 1300', gen: genHundTaus },
+    { id: 'ub', name: 'Überschlagen', info: 'erste Stelle runden', gen: genUeberschlag },
+    { id: 'beruf', name: 'Im Beruf', info: 'Korb & Rechner-Probe', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

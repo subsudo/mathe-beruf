@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Quadrat zerlegen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 4 «Grössen», Seite 14: Warum bei Flächen 100 gilt und nicht 10.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d4.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 4 · Ausprobieren · S. 14</span><span>Flächen</span></div>
+ <div class="karte-kopf">
+  <div class="pills" role="group" aria-label="Grösse wählen">
+   <button type="button" class="pill" id="p-dm" aria-pressed="true">1 dm² = 100 cm²</button>
+   <button type="button" class="pill" id="p-m" aria-pressed="false">1 m² = 100 dm²</button>
+  </div>
+  <p class="regel" id="regel">Eine Seitenlänge mal 10 gibt <b>10 × 10 = 100</b> kleine Quadrate.</p>
+ </div>
+
+ <div class="stage" style="display:flex;justify-content:center" id="stage"></div>
+ <div class="meldung" id="status" aria-live="polite"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-reihe" style="flex:2">+ 1 Reihe (10)</button>
+   <button type="button" class="btn" id="b-alle">Alle (100)</button>
+   <button type="button" class="btn" id="b-leer">Leer</button>
+  </div>
+  <div style="margin-top:6px;text-align:center">
+   <button type="button" class="link" id="b-falle">Warum nicht · 10?</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <div><b>Weiterüben: Trainer Flächen</b><span>m², dm², cm², mm², a und ha (★ bis ★★★)</span></div>
+  <span aria-hidden="true" style="font:800 22px var(--ti);color:var(--a)">→</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d4;
+var S = { count: 10, einh: 'dm', falle: false };
+
+function gross(){ return S.einh === 'dm' ? '1 dm' : '1 m'; }
+function klein(){ return S.einh === 'dm' ? 'cm²' : 'dm²'; }
+function grossFl(){ return S.einh === 'dm' ? '1 dm²' : '1 m²'; }
+
+function render(){
+  document.getElementById('p-dm').setAttribute('aria-pressed', String(S.einh === 'dm'));
+  document.getElementById('p-m').setAttribute('aria-pressed', String(S.einh === 'm'));
+  document.getElementById('stage').innerHTML = D.quadratSvg(S.count, { gross: gross(), falle: S.falle });
+
+  var st = document.getElementById('status');
+  if (S.falle){
+    st.className = 'meldung nein';
+    st.textContent = '10 ' + klein() + ' sind nur 1 Streifen unten! Für ' + grossFl() + ' braucht es 10 Reihen = 100 ' + klein() + '.';
+  } else {
+    st.className = S.count === 100 ? 'meldung gut' : 'meldung';
+    var reihen = Math.floor(S.count / 10);
+    st.textContent = S.count === 100
+      ? 'Voll! 10 Reihen à 10 = 100 ' + klein() + ' = ' + grossFl()
+      : S.count + ' ' + klein() + ' gefüllt (' + reihen + ' von 10 Reihen). Tippen Sie ins Gitter!';
+  }
+  document.getElementById('b-reihe').disabled = S.count >= 100;
+  document.getElementById('b-alle').disabled = S.count >= 100;
+  document.getElementById('b-leer').disabled = S.count === 0 && !S.falle;
+}
+
+document.getElementById('stage').addEventListener('click', function(e){
+  var c = e.target.closest('[data-cell]');
+  if (!c) return;
+  S.falle = false;
+  S.count = Number(c.dataset.cell);
+  render();
+});
+document.getElementById('b-reihe').addEventListener('click', function(){
+  S.falle = false;
+  S.count = Math.min(100, Math.floor(S.count / 10) * 10 + 10);
+  render();
+});
+document.getElementById('b-alle').addEventListener('click', function(){ S.falle = false; S.count = 100; render(); });
+document.getElementById('b-leer').addEventListener('click', function(){ S.falle = false; S.count = 0; render(); });
+document.getElementById('b-falle').addEventListener('click', function(){ S.falle = !S.falle; S.count = S.falle ? 10 : S.count; render(); });
+document.getElementById('p-dm').addEventListener('click', function(){ S.einh = 'dm'; S.falle = false; render(); });
+document.getElementById('p-m').addEventListener('click', function(){ S.einh = 'm'; S.falle = false; render(); });
+
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,142 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Fläche &amp; Umfang am Raster · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Geometrie», Seite 4: Umfang (Rand in m) und Fläche (Platten in m²) am Rechteck-Raster erleben.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d8.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 4</span><span>Rechteck &amp; Quadrat</span></div>
+
+ <div class="stell">
+  <div class="st">
+   <div class="lab">Länge a</div>
+   <div class="reihe">
+    <button type="button" id="a-m" aria-label="Länge kleiner">−</button>
+    <output id="a-v">5 m</output>
+    <button type="button" id="a-p" aria-label="Länge grösser">+</button>
+   </div>
+  </div>
+  <div class="st">
+   <div class="lab">Breite b</div>
+   <div class="reihe">
+    <button type="button" id="b-m" aria-label="Breite kleiner">−</button>
+    <output id="b-v">3 m</output>
+    <button type="button" id="b-p" aria-label="Breite grösser">+</button>
+   </div>
+  </div>
+ </div>
+
+ <div class="pills" id="modi" role="group" aria-label="Was zeigen?">
+  <button type="button" class="pill" data-m="kopf" aria-pressed="true">Beides</button>
+  <button type="button" class="pill" data-m="rand" aria-pressed="false">Umfang u (m)</button>
+  <button type="button" class="pill" data-m="flaeche" aria-pressed="false">Fläche A (m²)</button>
+ </div>
+
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="buehne"></div>
+
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="res"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-quad" style="flex:1">Als Quadrat</button>
+   <button type="button" class="btn prim" id="b-step" style="flex:2">Schritt weiter</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <span><b>Weiter üben</b><span>Trainer Quadrat &amp; Rechteck (S. 5)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8, S = { a: 5, b: 3, mode: 'kopf', step: 4 };
+
+function render(){
+  document.getElementById('a-v').textContent = S.a + ' m';
+  document.getElementById('b-v').textContent = S.b + ' m';
+  document.getElementById('a-m').disabled = S.a <= 1;
+  document.getElementById('a-p').disabled = S.a >= 8;
+  document.getElementById('b-m').disabled = S.b <= 1;
+  document.getElementById('b-p').disabled = S.b >= 6;
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === S.mode));
+  });
+
+  var u = 2 * S.a + 2 * S.b, A = S.a * S.b;
+  var istQuad = S.a === S.b;
+  var reg = document.getElementById('regel');
+  if (S.mode === 'rand'){
+    reg.innerHTML = '<b>Umfang u = einmal rundherum (m):</b> Alle vier Seiten zusammenzählen.';
+  } else if (S.mode === 'flaeche'){
+    reg.innerHTML = '<b>Fläche A = Felder zählen (m²):</b> ' + S.b + (S.b === 1 ? ' Reihe' : ' Reihen') + ' zu je ' + S.a + ' Feldern.';
+  } else {
+    reg.innerHTML = (istQuad ? '<b>Sonderfall Quadrat:</b> Alle vier Seiten sind gleich lang (' + S.a + ' m).' : '<b>Merke:</b> Der <b>Umfang</b> wird in <b>m</b> gemessen, die <b>Fläche</b> in <b>m²</b>.');
+  }
+
+  document.getElementById('buehne').innerHTML = D.rechteckSvg(S.a, S.b, {
+    mode: S.mode, randSchritte: S.step, aLbl: S.a + ' m', bLbl: S.b + ' m'
+  });
+
+  var schr = [], res = '';
+  if (S.mode === 'rand'){
+    var teile = [S.a, S.b, S.a, S.b].slice(0, S.step);
+    var sum = teile.reduce(function(p, c){ return p + c; }, 0);
+    schr.push('<li data-n="1.">Start oben links: ' + (S.step === 0 ? 'Noch kein Weg.' : teile.join(' m + ') + ' m = <b>' + sum + ' m</b>') + '</li>');
+    schr.push('<li data-n="2.">' + (istQuad ? 'u = 4 · ' + S.a + ' = <b>' + u + ' m</b>' : 'u = 2 · ' + S.a + ' + 2 · ' + S.b + ' = <b>' + u + ' m</b>') + '</li>');
+    res = 'Umfang: <b>u = ' + u + ' m</b> (einfache Länge)';
+  } else if (S.mode === 'flaeche'){
+    schr.push('<li data-n="1.">1. Reihe: <b>' + S.a + '</b> Felder à 1 m²</li>');
+    schr.push('<li data-n="2.">Insgesamt ' + S.b + (S.b === 1 ? ' Reihe: ' : ' Reihen: ') + S.a + ' · ' + S.b + ' = <b>' + A + ' m²</b></li>');
+    res = 'Fläche: <b>A = ' + A + ' m²</b>';
+  } else {
+    schr.push('<li data-n="u"><b>Umfang:</b> ' + (istQuad ? '4 · ' + S.a : '2 · ' + S.a + ' + 2 · ' + S.b) + ' = <b>' + u + ' m</b></li>');
+    schr.push('<li data-n="A"><b>Fläche:</b> ' + S.a + ' · ' + S.b + ' = <b>' + A + ' m²</b></li>');
+    res = 'Kontrolle: m bei Umfang, m² wenn zwei Längen malgenommen werden.';
+  }
+  document.getElementById('schritte').innerHTML = schr.join('');
+  document.getElementById('res').innerHTML = res;
+  document.getElementById('b-step').textContent = S.mode === 'rand' ? (S.step < 4 ? 'Weiter gehen (' + S.step + '/4)' : 'Nochmal ablaufen') : 'Modus wechseln';
+}
+
+document.getElementById('a-m').addEventListener('click', function(){ if (S.a > 1){ S.a--; render(); } });
+document.getElementById('a-p').addEventListener('click', function(){ if (S.a < 8){ S.a++; render(); } });
+document.getElementById('b-m').addEventListener('click', function(){ if (S.b > 1){ S.b--; render(); } });
+document.getElementById('b-p').addEventListener('click', function(){ if (S.b < 6){ S.b++; render(); } });
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){ S.mode = p.dataset.m; S.step = S.mode === 'rand' ? 1 : 4; render(); });
+});
+document.getElementById('b-quad').addEventListener('click', function(){
+  S.a = Math.min(6, Math.max(2, S.b === S.a ? (S.a % 5) + 2 : S.b));
+  S.b = S.a;
+  render();
+});
+document.getElementById('b-step').addEventListener('click', function(){
+  if (S.mode === 'rand'){
+    S.step = S.step >= 4 ? 1 : S.step + 1;
+  } else {
+    var order = ['kopf', 'rand', 'flaeche'];
+    S.mode = order[(order.indexOf(S.mode) + 1) % order.length];
+    if (S.mode === 'rand') S.step = 1;
+  }
+  render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>

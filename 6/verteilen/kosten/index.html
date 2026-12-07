@@ -1,0 +1,111 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Kosten fair teilen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 6 «Zuordnungen und Dreisatz», Seite 20: Gemeinsame Ausgaben nach Anteilen oder Personenzahl gerecht aufteilen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Ausprobieren · S. 20</span><span>Kosten fair teilen</span></div>
+ <h1 style="margin-top:10px">Kosten fair teilen</h1>
+ <p class="lead" style="margin-bottom:8px">Teile den Gesamtbetrag nach Anteilen auf (z. B. gegessene Pizzastücke oder gefahrene Strecke).</p>
+
+ <div class="pills" id="sz" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-i="0" aria-pressed="true">Pizza CHF 36.–</button>
+  <button type="button" class="pill" data-i="1" aria-pressed="false">Mietauto CHF 120.–</button>
+  <button type="button" class="pill" data-i="2" aria-pressed="false">Werkzeug CHF 90.–</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Gesamtbetrag: <b id="tot-lab">CHF 36.–</b></span>
+   <span>1 Anteil: <b id="pro-lab">CHF 4.50</b></span>
+  </div>
+  <div class="fig-box" id="svg-box"></div>
+  <div class="regler-zeile">
+   <div class="regler-kopf"><span id="p1-name">Anteile Lea:</span><b id="p1-lab">3</b></div>
+   <input class="d6-range" id="p1" type="range" min="1" max="6" step="1" value="3" aria-label="Anteile Person 1">
+  </div>
+  <div class="regler-zeile">
+   <div class="regler-kopf"><span id="p2-name">Anteile Ben:</span><b id="p2-lab">5</b></div>
+   <input class="d6-range" id="p2" type="range" min="1" max="6" step="1" value="5" aria-label="Anteile Person 2">
+  </div>
+  <table class="wtab" id="tab"></table>
+ </div>
+
+ <a class="weiter" href="../../quiz/"><span><b>Weiter üben</b><span>Quiz Zuordnungen (S. 21)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+var SZ = [
+  { p1: 'Lea', p2: 'Ben', total: 36, einh: 'Stück', a: 3, b: 5 },
+  { p1: 'Team A', p2: 'Team B', total: 120, einh: 'Tage', a: 2, b: 4 },
+  { p1: 'Werkstatt 1', p2: 'Werkstatt 2', total: 90, einh: 'Lernende', a: 4, b: 5 }
+];
+var idx = 0, a = 3, b = 5;
+
+function kostenSvg(s, x, y){
+  var sum = x + y, W = 280, H = 68, bx = 10, bw = 260;
+  var w1 = bw * (x / sum), w2 = bw * (y / sum);
+  var bet1 = Math.round((s.total * x / sum) * 20) / 20;
+  var bet2 = Math.round((s.total * y / sum) * 20) / 20;
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kostenverteilung">'
+    + '<rect x="' + bx + '" y="18" width="' + w1.toFixed(1) + '" height="28" rx="4" fill="#ad3a5b" stroke="#822540" stroke-width="1.3"/>'
+    + '<rect x="' + (bx + w1).toFixed(1) + '" y="18" width="' + w2.toFixed(1) + '" height="28" rx="4" fill="#dcecf9" stroke="#1b65a6" stroke-width="1.3"/>'
+    + '<text x="' + (bx + w1 / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">CHF ' + D.chf(bet1) + '</text>'
+    + '<text x="' + (bx + w1 + w2 / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1b65a6">CHF ' + D.chf(bet2) + '</text>'
+    + '<text x="' + (bx + w1 / 2).toFixed(1) + '" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#822540">' + s.p1 + ' (' + x + ')</text>'
+    + '<text x="' + (bx + w1 + w2 / 2).toFixed(1) + '" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1b65a6">' + s.p2 + ' (' + y + ')</text>'
+    + '</svg>';
+}
+
+function render(){
+  var s = SZ[idx];
+  var sum = a + b;
+  var pro = s.total / sum;
+  var bet1 = Math.round((s.total * a / sum) * 20) / 20;
+  var bet2 = Math.round((s.total * b / sum) * 20) / 20;
+  document.querySelectorAll('#sz .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.i) === idx));
+  });
+  document.getElementById('tot-lab').textContent = 'CHF ' + D.chf(s.total);
+  document.getElementById('pro-lab').textContent = 'CHF ' + D.chf(pro);
+  document.getElementById('p1-name').textContent = s.p1 + ' (' + s.einh + '):';
+  document.getElementById('p2-name').textContent = s.p2 + ' (' + s.einh + '):';
+  document.getElementById('p1-lab').textContent = String(a);
+  document.getElementById('p2-lab').textContent = String(b);
+  document.getElementById('p1').value = String(a);
+  document.getElementById('p2').value = String(b);
+  document.getElementById('svg-box').innerHTML = kostenSvg(s, a, b);
+  document.getElementById('tab').innerHTML =
+    '<thead><tr><th>Wer</th><th>Anteile</th><th>Rechnung</th><th>Betrag</th></tr></thead><tbody>'
+    + '<tr><td><b>' + s.p1 + '</b></td><td>' + a + ' von ' + sum + '</td><td>' + a + ' · ' + D.chf(pro) + '</td><td class="akt">CHF ' + D.chf(bet1) + '</td></tr>'
+    + '<tr><td><b>' + s.p2 + '</b></td><td>' + b + ' von ' + sum + '</td><td>' + b + ' · ' + D.chf(pro) + '</td><td class="akt">CHF ' + D.chf(bet2) + '</td></tr>'
+    + '</tbody>';
+}
+
+document.querySelectorAll('#sz .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    idx = Number(p.dataset.i);
+    a = SZ[idx].a; b = SZ[idx].b;
+    render();
+  });
+});
+document.getElementById('p1').addEventListener('input', function(){ a = Number(this.value); render(); });
+document.getElementById('p2').addEventListener('input', function(){ b = Number(this.value); render(); });
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,112 @@
+/* Dossier 4 «Grössen»: Akzent Kupfer (#9c5a2b), mobile-first (375×667 ohne Scrollen).
+   Ergänzt ../gemeinsam/stil.css (nach ihr einbinden). Richtig/falsch bleiben grün/rot aus stil.css. */
+:root{
+ --a:#9c5a2b;          /* Kupfer (Heft D4: --a) */
+ --a-dunkel:#7a441f;   /* für kleine Schrift auf Weiss/Tönung (Kontrast >= 7:1) */
+ --t:#f3e7dd;          /* Erklärfläche (Heft D4: --t) */
+ --af:#dfbfa5;         /* helle Füllung für Diagramme/Modelle (Heft D4: --af) */
+}
+
+/* ---------- Kompakte Trainer-Ergänzungen (375×667 ohne Scrollen) ---------- */
+.kachel{min-height:64px;padding:8px 12px}
+.kachel b{font-size:18px}
+.kachel span{font-size:14px}
+h1{margin-top:10px;font-size:24px}
+.frage{font-size:32px;gap:4px 8px}
+.satz+.frage{font-size:28px}
+.weg svg{max-height:110px;width:100%;margin:6px 0 2px}
+.weg li{font-size:18px;line-height:1.32}
+
+/* ---------- Ausprobieren-Seiten & Werkzeuge ---------- */
+.wz{padding-bottom:0}
+.wz .run{font-size:14px}
+.karte-kopf{text-align:center;padding:8px 0 4px}
+.gl{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 8px;font:800 28px/1.15 var(--ti);font-variant-numeric:tabular-nums}
+.gl .op{color:var(--k60);font-weight:700}
+.chip{font:inherit;min-width:2em;min-height:48px;padding:0 12px;border:2px solid var(--a);border-radius:10px;background:var(--t);color:var(--k);cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.chip:active{transform:translateY(1px)}
+.chip.klein{font-size:20px;min-height:48px;padding:0 10px}
+.mode-bar{display:flex;justify-content:center;align-items:center;gap:8px 14px;flex-wrap:wrap;margin:4px 0 2px;font-size:14px;color:var(--k60)}
+.link{border:0;background:none;padding:8px 4px;min-height:44px;font:700 15px var(--ti);color:var(--a-dunkel);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Einheiten- / Modus-Auswahl */
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.pill{min-height:48px;min-width:48px;padding:0 12px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 16px var(--ti);color:var(--k);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+
+.regel{margin:6px 2px;font-size:15px;line-height:1.35;color:var(--k80);text-align:center}
+.regel b{color:var(--a-dunkel)}
+
+/* Erklärfläche / Bühne */
+.stage{background:var(--t);border-radius:var(--r);padding:10px;margin:6px 0;touch-action:manipulation}
+.stage svg{display:block;width:100%;height:auto;overflow:visible;-webkit-tap-highlight-color:transparent}
+.stage svg text{font-family:var(--ti);font-variant-numeric:tabular-nums}
+
+/* Schritt-Anzeige / Ergebnis */
+.meldung{min-height:26px;margin:6px 0 0;font:700 18px/1.3 var(--ti);text-align:center}
+.meldung.gut{color:var(--gut)}
+.meldung.nein{color:var(--falsch)}
+ol.schritte{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-variant-numeric:tabular-nums}
+ol.schritte li{font-size:17px;line-height:1.3}
+ol.schritte li::before{content:attr(data-n);display:inline-block;width:24px;color:var(--a-dunkel);font:800 16px var(--ti)}
+.resultat{margin:8px 0 0;padding-top:8px;border-top:1px solid var(--k20);font-size:18px;text-align:center}
+
+/* Sticky Aktionsleiste unten */
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:8px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{flex-wrap:nowrap}
+.leiste .btn{padding:0 12px;font-size:16px;white-space:nowrap}
+
+.weiter{margin-top:18px;padding:12px 14px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
+.weiter b{font:700 17px var(--ti);display:block}
+.weiter span{color:var(--k60);font-size:14px;display:block}
+.wz .fuss{padding-bottom:16px}
+
+/* Stepper (− Wert +) */
+.stell{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:6px 0}
+.st{border:1.5px solid var(--k20);border-radius:var(--r);padding:6px;text-align:center;background:#fff}
+.st .lab{font:700 13px var(--ti);color:var(--k60);margin-bottom:3px}
+.st .reihe{display:flex;align-items:center;justify-content:space-between;gap:4px}
+.st button{width:48px;height:48px;flex:none;border:1.5px solid var(--a);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 26px/1 var(--ti);cursor:pointer;display:grid;place-items:center;padding:0}
+.st button:disabled{opacity:.3;cursor:default}
+.st output{font:800 22px var(--ti);font-variant-numeric:tabular-nums;min-width:1.4em}
+
+/* Blatt von unten (Ziffern-Tastatur) */
+.blatt-hg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.blatt{width:100%;max-width:480px;background:#fff;border-radius:16px 16px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.bkopf{display:flex;justify-content:space-between;align-items:center;font:800 18px var(--ti)}
+.bkopf .x{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;cursor:pointer;margin-right:-10px}
+.bkopf .x svg{width:22px;height:22px}
+.bwert{margin:4px auto 2px;min-height:56px;max-width:240px;border:2.5px solid var(--a);border-radius:12px;display:grid;place-items:center;font:800 34px var(--ti);font-variant-numeric:tabular-nums}
+.bwert.frisch{color:var(--k60)}
+.bhin{text-align:center;margin:4px 0 8px;font-size:14px;color:var(--k60)}
+.bhin.fehler{color:var(--falsch);font-weight:700}
+.blatt .tasten button{min-height:52px}
+
+/* Mini-Spiele (Schätz-Quiz & Labyrinth) */
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:10px;width:100%;margin-top:12px}
+.quiz-btn{min-height:60px;padding:8px 10px;border:2px solid var(--k20);border-radius:var(--r);background:#fff;font:800 20px/1.15 var(--ti);font-variant-numeric:tabular-nums;cursor:pointer;text-align:center}
+.quiz-btn.gut{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.quiz-btn.falsch{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+
+.lab-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:6px;margin:8px 0}
+.lab-cell{min-height:54px;border:1.5px solid var(--k20);border-radius:8px;background:#fff;font:700 13.5px/1.12 var(--ti);font-variant-numeric:tabular-nums;padding:4px 2px;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;position:relative}
+.lab-cell.start{border-color:var(--a);background:var(--t)}
+.lab-cell.ziel{border-color:var(--a);border-width:2.5px}
+.lab-cell.besucht{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.lab-cell.jetzt{box-shadow:0 0 0 2.5px var(--a)}
+.lab-cell.falsch{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+.lab-cell small{font:700 9px var(--ti);text-transform:uppercase;color:var(--a-dunkel);letter-spacing:.03em}
+
+@media (max-width:360px){
+ .gl{font-size:24px}
+ .quiz-btn{font-size:18px}
+ .lab-cell{font-size:12.5px;min-height:50px}
+}
+@media (min-width:600px){
+ .wz{max-width:620px}
+}
+@media print{
+ .no-print,.run,.fuss,.weiter{display:none!important}
+ body{background:#fff}
+ .wrap{max-width:none;padding:0;min-height:0}
+}

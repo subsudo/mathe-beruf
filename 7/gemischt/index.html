@@ -1,0 +1,248 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer gemischt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 7 «Prozentrechnen», Seite 16 und 17: Zuerst erkennen, ob G, p % oder P gesucht ist, dann berechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d7.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+.frage{font-size:28px;gap:4px 8px}
+.frage .wort{font-size:20px}
+.rm:empty{min-height:0;margin-top:0}
+.weg a{color:var(--a-dunkel);font-weight:700}
+.aufgabe{min-height:125px;padding:2px 0 6px}
+.satz{margin:0 0 8px;font-size:16.5px;line-height:1.35}
+@media (max-height:700px){
+ .frage{font-size:24px;margin:2px 0}
+ .rm{margin-bottom:4px;min-height:24px}
+ .rm:empty{margin-bottom:0}
+ .satz{margin:0 0 6px;font-size:15.5px}
+ .aufgabe{min-height:105px}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var f = MB.fmt, chf = MB.chf, wahl = MB.wahl, r5 = MB.runde5;
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+var PROZ = H('<span class="einh">%</span>', '%');
+function r3(x){ return Math.round(x * 1000) / 1000; }
+
+function macheVorstufe(typ, kurzGrund){
+  var labels = {
+    G: 'Grundwert G (100 %)',
+    p: 'Prozentsatz p %',
+    P: 'Prozentwert P (Teil)'
+  };
+  return {
+    frage: 'Schritt 1: Was ist gesucht?',
+    richtig: typ,
+    okText: 'Stimmt: ' + labels[typ] + ' ist gesucht. Jetzt rechnen!',
+    optionen: [
+      { id: 'G', label: 'Grundwert G', sub: 'das Ganze (100 %)' },
+      { id: 'p', label: 'Prozentsatz p %', sub: 'Anteil in %' },
+      { id: 'P', label: 'Prozentwert P', sub: 'gesuchter Teil' }
+    ],
+    hinweis: function(id){ return kurzGrund(id); }
+  };
+}
+
+function bildLink(typ){
+  if (typ === 'P') return '<a href="../prozentwert/balken/">Mit dem Prozentbalken ansehen</a>';
+  if (typ === 'p') return '<a href="../prozentsatz/balken/">Prozentsatz am Balken ansehen</a>';
+  return '<a href="../grundwert/balken/">Grundwert am Balken ansehen</a>';
+}
+
+/* ---------------- 1. Kurzaufgaben (wie Heft S. 16) ---------------- */
+function kurzAufg(stufe){
+  var typ = wahl(['P', 'p', 'G']);
+  if (typ === 'P'){
+    var p = stufe === 1 ? wahl([10, 20, 25, 50]) : stufe === 2 ? wahl([12, 15, 30, 35, 40]) : wahl([8, 12, 18, 22, 45]);
+    var G = stufe === 1 ? wahl([40, 80, 100, 200]) : wahl([50, 80, 150, 200, 300]);
+    var antP = r3(G * p / 100), dez = p / 100;
+    return {
+      satz: p + '\u00a0% von ' + G + ' berechnen.',
+      frage: [H(p + '\u00a0%', p + ' %'), wort('von'), G, '=', '?'],
+      antwort: antP,
+      art: 'Kurzaufgaben',
+      vorstufe: macheVorstufe('P', function(id){
+        return id === 'G' ? 'Das Ganze (' + G + ') ist schon gegeben. Gesucht ist der Teil P.'
+             : 'Das %-Zeichen (' + p + ' %) ist schon gegeben. Gesucht ist der Teil P.';
+      }),
+      weg: [
+        'Gesucht: Prozentwert P (Teil).',
+        p + ' % = ' + f(dez) + ' → ' + G + ' · ' + f(dez) + ' = <b>' + f(antP) + '</b>.'
+      ],
+      regel: '«von» vor dem Ganzen → Prozentwert P berechnen (G · Dezimalzahl). ' + bildLink('P'),
+      tipp: G + ' · ' + f(dez) + ' rechnen.',
+      diagnose: function(w){ return Math.abs(w - G * p) < 1e-4 ? 'Prozentzahl zuerst durch 100 teilen (' + f(dez) + ').' : ''; }
+    };
+  }
+  if (typ === 'p'){
+    var paare = stufe === 1 ? [[10, 50], [18, 60], [15, 50], [9, 30]] : [[27, 90], [12, 40], [14, 40], [24, 80]];
+    var c = wahl(paare), P = c[0], G = c[1], antp = r3(P / G * 100), dezp = r3(P / G);
+    return {
+      satz: 'Wie viel Prozent sind ' + P + ' von ' + G + '?',
+      frage: [P, wort('von'), G, '=', '?', PROZ],
+      antwort: antp,
+      art: 'Kurzaufgaben',
+      vorstufe: macheVorstufe('p', function(){
+        return 'Die Prozentzahl mit %-Zeichen fehlt. Gesucht ist der Prozentsatz p %.';
+      }),
+      weg: [
+        'Gesucht: Prozentsatz p %.',
+        P + ' : ' + G + ' = ' + f(dezp) + ' → · 100 = <b>' + f(antp) + ' %</b>.'
+      ],
+      regel: 'Fehlt das %-Zeichen → Prozentsatz p % = P : G · 100. ' + bildLink('p'),
+      tipp: P + ' : ' + G + ' rechnen, dann mal 100.',
+      diagnose: function(w){ return Math.abs(w - dezp) < 1e-4 ? 'Noch mal 100 nehmen für Prozent!' : ''; }
+    };
+  }
+  var fg = stufe === 1 ? [[50, 24], [25, 14], [10, 18]] : [[15, 45], [20, 16], [40, 24], [30, 27]];
+  var cg = wahl(fg), pg = cg[0], Pg = cg[1], antG = Math.round(Pg * 100 / pg), dezg = pg / 100;
+  return {
+    satz: pg + '\u00a0% sind ' + Pg + '. Wie gross ist das Ganze (100\u00a0%)?',
+    frage: [H(pg + '\u00a0%', pg + ' %'), wort('sind'), Pg, '→', '?'],
+    antwort: antG,
+    art: 'Kurzaufgaben',
+    vorstufe: macheVorstufe('G', function(){
+      return pg + ' % und der Teil (' + Pg + ') sind bekannt. Gefragt sind 100 %, also Grundwert G.';
+    }),
+    weg: [
+      'Gesucht: Grundwert G (100 %).',
+      Pg + ' : ' + f(dezg) + ' = <b>' + f(antG) + '</b>.'
+    ],
+    regel: 'Fehlen 100 % → Grundwert G = P : Dezimalzahl. ' + bildLink('G'),
+    tipp: Pg + ' durch ' + f(dezg) + ' teilen.',
+    diagnose: function(w){ return Math.abs(w - r3(Pg * dezg)) < 1e-4 ? 'Für 100 % teilen statt malnehmen!' : ''; }
+  };
+}
+
+/* ---------------- 2. Rabatt & MWST (vorwärts, %, rückwärts) ---------------- */
+function rabattAufg(stufe){
+  var typ = wahl(['P', 'p', 'G']);
+  if (typ === 'P'){
+    var istMwst = Math.random() < 0.45;
+    if (istMwst){
+      var Gn = wahl([100, 200, 250, 500]), br = r5(Gn * 1.081);
+      return {
+        satz: 'Ein Gerät kostet netto ' + chf(Gn) + '. Dazu kommen 8,1\u00a0% MWST. Preis mit MWST?',
+        frage: [wort('CHF'), '?'],
+        antwort: br,
+        art: 'Rabatt & MWST',
+        vorstufe: macheVorstufe('P', function(){ return 'Ausgangspreis und 8,1 % MWST sind gegeben. Gefragt ist der neue Betrag (P).'; }),
+        weg: ['Gesucht: Betrag mit MWST (108,1 % von ' + chf(Gn) + ').', chf(Gn) + ' · 1,081 = <b>' + chf(br) + '</b>.'],
+        regel: 'Bei Zuschlag/MWST mal 1,081 rechnen. ' + bildLink('P'),
+        tipp: Gn + ' · 1,081 rechnen.',
+        diagnose: function(w){ return Math.abs(w - r5(Gn * 0.081)) < 1e-4 ? 'Das ist nur die MWST. Zählen Sie sie zum Nettopreis dazu.' : ''; }
+      };
+    }
+    var G = stufe === 1 ? wahl([80, 100, 200]) : wahl([120, 240, 400]), p = stufe === 1 ? 20 : wahl([15, 25, 2]);
+    var endP = r5(G * (100 - p) / 100), fak = (100 - p) / 100;
+    return {
+      satz: 'Eine Lieferung kostet ' + chf(G) + '. Heute gibt es ' + p + '\u00a0% Rabatt. Neuer Preis?',
+      frage: [wort('CHF'), '?'],
+      antwort: endP,
+      art: 'Rabatt & MWST',
+      vorstufe: macheVorstufe('P', function(){ return 'Alter Preis (' + chf(G) + ') und ' + p + ' % sind gegeben. Gesucht ist der neue Betrag (P).'; }),
+      weg: ['Gesucht: Neuer Preis (' + (100 - p) + ' % von ' + chf(G) + ').', chf(G) + ' · ' + f(fak) + ' = <b>' + chf(endP) + '</b>.'],
+      regel: '100 % − ' + p + ' % = ' + (100 - p) + ' %, dann · ' + f(fak) + '. ' + bildLink('P'),
+      tipp: G + ' · ' + f(fak) + ' rechnen.',
+      diagnose: function(w){ return Math.abs(w - r5(G * p / 100)) < 1e-4 ? 'Das ist nur der Rabatt. Gefragt ist der neue Preis.' : ''; }
+    };
+  }
+  if (typ === 'p'){
+    var paare = [[50, 40], [80, 60], [150, 120], [200, 170]];
+    var c = wahl(paare), alt = c[0], neu = c[1], rab = alt - neu, antp = Math.round(rab / alt * 100);
+    return {
+      satz: 'Ein Artikel kostet statt ' + chf(alt) + ' noch ' + chf(neu) + '. Wie viel Prozent Rabatt sind das?',
+      frage: ['?', PROZ],
+      antwort: antp,
+      art: 'Rabatt & MWST',
+      vorstufe: macheVorstufe('p', function(){ return 'Alter Preis und neuer Preis sind bekannt. Das %-Zeichen fehlt, also Prozentsatz p %.'; }),
+      weg: ['Gesucht: Prozentsatz p %. Rabatt = ' + chf(rab) + '.', rab + ' : ' + alt + ' · 100 = <b>' + antp + ' %</b>.'],
+      regel: 'Rabatt in CHF durch alten Preis mal 100. ' + bildLink('p'),
+      tipp: '(' + alt + ' − ' + neu + ') : ' + alt + ' · 100.',
+      diagnose: function(w){ return Math.abs(w - rab) < 1e-4 ? 'Das ist der Rabatt in CHF, gefragt ist Prozent.' : ''; }
+    };
+  }
+  var frab = [[20, 64], [25, 60], [15, 170], [10, 90]], cr = wahl(frab), r = cr[0], neuR = cr[1], restP = 100 - r, altG = Math.round(neuR / (restP / 100));
+  return {
+    satz: 'Nach ' + r + '\u00a0% Rabatt kostet ein Werkzeug ' + chf(neuR) + '. Wie viel kostete es vorher (100\u00a0%)?',
+    frage: [wort('CHF'), '?'],
+    antwort: altG,
+    art: 'Rabatt & MWST',
+    vorstufe: macheVorstufe('G', function(){ return 'Der alte Preis (100 %) fehlt. Gesucht ist der Grundwert G.'; }),
+    weg: ['Gesucht: Grundwert G (100 %). ' + chf(neuR) + ' sind ' + restP + ' %.', neuR + ' : ' + f(restP / 100) + ' = <b>' + chf(altG) + '</b>.'],
+    regel: 'Rabatt-Falle vermeiden: Durch ' + f(restP / 100) + ' teilen! ' + bildLink('G'),
+    tipp: neuR + ' durch ' + f(restP / 100) + ' teilen.',
+    diagnose: function(w){ return Math.abs(w - r5(neuR * (1 + r / 100))) < 0.06 ? 'Achtung Rabatt-Falle! Nicht +' + r + ' %, sondern : ' + f(restP / 100) + '.' : ''; }
+  };
+}
+
+/* ---------------- 3. Im Beruf (BERUFE.md gemischt) ---------------- */
+function berufAufg(stufe){
+  var aufgaben = [
+    { typ: 'P', s: 'Logistik: Von 160 Paketen sind 35\u00a0% für Bern bestimmt. Wie viele Pakete gehen nach Bern?', P: 56, G: 160, p: 35, e: 'Pakete' },
+    { typ: 'P', s: 'Gärtnerei: Von 50 Rosen sind 40\u00a0% schon verkauft. Wie viele Rosen sind verkauft?', P: 20, G: 50, p: 40, e: 'Rosen' },
+    { typ: 'P', s: 'Polymechanik: Von 250 Werkstücken sind 8\u00a0% Ausschuss. Wie viele Stücke sind fehlerhaft?', P: 20, G: 250, p: 8, e: 'Stück' },
+    { typ: 'p', s: 'Pflege: Auf der Station sind 18 von 24 Zimmern frisch vorbereitet. Wie viel Prozent sind bereit?', P: 18, G: 24, p: 75, e: '%' },
+    { typ: 'p', s: 'Coiffeur: Im Regal stehen 30 Flaschen Shampoo. 12 sind angebrochen. Wie viel Prozent?', P: 12, G: 30, p: 40, e: '%' },
+    { typ: 'G', s: 'Bau: Auf einer Baustelle sind 60\u00a0m Randsteine gesetzt. Das sind 15\u00a0% der Strecke. Ganze Strecke?', P: 60, G: 400, p: 15, e: 'm' },
+    { typ: 'G', s: 'Gebäudetechnik: 18 Solarmodule sind montiert. Das sind 45\u00a0% der Anlage. Ganze Anlage?', P: 18, G: 40, p: 45, e: 'Module' },
+    { typ: 'G', s: 'Sanitär: 45\u00a0m Rohr sind verlegt. Das sind 30\u00a0% der Leitung. Wie lang ist die ganze Leitung?', P: 45, G: 150, p: 30, e: 'm' }
+  ];
+  var pool = stufe === 1 ? aufgaben.slice(0, 5) : aufgaben;
+  var a = wahl(pool);
+  var ant = a.typ === 'P' ? a.P : a.typ === 'p' ? a.p : a.G;
+  var weg = a.typ === 'P'
+    ? ['Gesucht: Prozentwert P (Teil).', a.G + ' · ' + f(a.p / 100) + ' = <b>' + ant + '\u00a0' + a.e + '</b>.']
+    : a.typ === 'p'
+    ? ['Gesucht: Prozentsatz p %.', a.P + ' : ' + a.G + ' · 100 = <b>' + ant + ' %</b>.']
+    : ['Gesucht: Grundwert G (100 %).', a.P + ' : ' + f(a.p / 100) + ' = <b>' + ant + '\u00a0' + a.e + '</b>.'];
+  return {
+    satz: a.s,
+    frage: a.typ === 'p' ? ['?', PROZ] : ['?', wort(a.e)],
+    antwort: ant,
+    art: 'Im Beruf',
+    vorstufe: macheVorstufe(a.typ, function(){
+      return a.typ === 'P' ? 'Das Ganze (' + a.G + ') und ' + a.p + ' % sind gegeben. Gesucht ist der Teil P.'
+           : a.typ === 'p' ? 'Das %-Zeichen fehlt. Gefragt ist der Prozentsatz p %.'
+           : 'Das Ganze (100 %) fehlt. ' + a.P + ' ' + a.e + ' sind erst ' + a.p + ' %, gesucht ist G.';
+    }),
+    weg: weg,
+    regel: 'Zuerst prüfen, was fehlt: P (· Dezimalzahl), p % (P : G · 100) oder G (P : Dezimalzahl). ' + bildLink(a.typ),
+    tipp: a.typ === 'P' ? a.G + ' · ' + f(a.p / 100) : a.typ === 'p' ? a.P + ' : ' + a.G + ' · 100' : a.P + ' : ' + f(a.p / 100),
+    diagnose: function(){ return ''; }
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd7-gemischt',
+  titel: 'Gemischte Aufgaben',
+  kopf: '<span>Gemischte Aufgaben</span><span>Üben · S. 17</span>',
+  lead: 'Zuerst erkennen, ob G, p % oder P gesucht ist, danach ausrechnen.',
+  komma: true,
+  bereiche: [
+    { id: 'kurz',   name: 'Kurzaufgaben',  info: 'G, p % oder P',          gen: kurzAufg },
+    { id: 'rabatt', name: 'Rabatt & MWST', info: 'Vorwärts & rückwärts',   gen: rabattAufg },
+    { id: 'beruf',  name: 'Im Beruf',      info: 'Logistik, Bau, Pflege …', gen: berufAufg }
+  ]
+});
+})();
+</script>
+</body>
+</html>

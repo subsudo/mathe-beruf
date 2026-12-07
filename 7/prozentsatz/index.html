@@ -1,0 +1,196 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Prozentsatz · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 7 «Prozentrechnen», Seite 12 und 13: Prozentsatz p % aus Teil und Ganzem berechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d7.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+.frage{font-size:29px;gap:4px 8px}
+.frage .wort{font-size:20px}
+.rm:empty{min-height:0;margin-top:0}
+.weg a{color:var(--a-dunkel);font-weight:700}
+.aufgabe{min-height:130px;padding:2px 0 6px}
+.satz{margin:0 0 8px;font-size:16.5px;line-height:1.35}
+@media (max-height:700px){
+ .oben svg{height:78px;width:auto}
+ .frage{font-size:25px;margin:2px 0}
+ .rm{margin-bottom:4px;min-height:24px}
+ .rm:empty{margin-bottom:0}
+ .satz{margin:0 0 6px;font-size:15.5px}
+ .aufgabe{min-height:110px}
+}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../prozent.js"></script>
+<script>
+(function(){
+'use strict';
+var f = MB.fmt, chf = MB.chf, wahl = MB.wahl;
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+var PROZ = H('<span class="einh">%</span>', '%');
+var BILD = '<a href="balken/">Am Prozentbalken ausprobieren</a>';
+function r3(x){ return Math.round(x * 1000) / 1000; }
+
+function diagnoseProzent(w, P, G, ant){
+  var dez = r3(P / G);
+  if (Math.abs(w - dez) < 1e-4 && ant >= 1){
+    return 'Das ist die Dezimalzahl (' + f(dez) + '). Jetzt noch mal 100 nehmen für Prozent.';
+  }
+  if (P > 0 && Math.abs(w - r3(G / P * 100)) < 0.05 && P !== G){
+    return 'Sie haben Ganzes durch Teil (' + f(G) + ' : ' + f(P) + ') geteilt. Richtig ist Teil durch Ganzes (' + f(P) + ' : ' + f(G) + ').';
+  }
+  return '';
+}
+
+/* ---------------- 1. Im Kopf (Auf Hundertstel bringen) ---------------- */
+function kopfAufg(stufe){
+  var paare;
+  if (stufe === 1){
+    paare = [[10, 50], [15, 25], [9, 10], [18, 200], [6, 30], [3, 20], [4, 8], [7, 20], [12, 50], [15, 50], [3, 10]];
+  } else if (stufe === 2){
+    paare = [[12, 40], [18, 60], [27, 90], [9, 30], [14, 40], [24, 80], [18, 30], [21, 60], [36, 80], [24, 30]];
+  } else {
+    paare = [[1, 8], [3, 8], [5, 8], [7, 8], [24, 20], [30, 25], [15, 10], [60, 50], [12, 8], [45, 30]];
+  }
+  var c = wahl(paare), P = c[0], G = c[1];
+  var ant = r3(P / G * 100), dez = r3(P / G);
+  var weg1 = 100 % G === 0
+    ? 'Auf Hundertstel bringen: ' + MB.fr(P, G) + ' = ' + MB.fr(ant, 100)
+    : 'Teil durch Ganzes: ' + f(P) + ' : ' + f(G) + ' = ' + f(dez);
+  return {
+    frage: [P, wort('von'), G, '=', '?', PROZ],
+    antwort: ant,
+    art: 'Im Kopf',
+    weg: [
+      weg1,
+      'Als Prozentsatz: <b>' + f(ant) + ' %</b>.'
+    ],
+    regel: 'Auf Hundertstel bringen oder Teil : Ganzes · 100 rechnen. ' + BILD,
+    tipp: 100 % G === 0 ? 'Bruch auf Hundertstel erweitern.' : f(P) + ' : ' + f(G) + ' rechnen und mal 100 nehmen.',
+    diagnose: function(w){ return diagnoseProzent(w, P, G, ant); }
+  };
+}
+
+/* ---------------- 2. Mit Tabelle (Dreisatz G -> 1 -> P) ---------------- */
+function tabAufg(stufe){
+  var paare = stufe === 1
+    ? [[7, 20, 'g', 'Gewicht'], [15, 50, 'm', 'Länge'], [9, 25, 'l', 'Inhalt'], [12, 40, '', 'Anzahl'], [6, 20, 'kg', 'Gewicht']]
+    : stufe === 2
+    ? [[9, 30, '', 'Anzahl'], [14, 40, 'l', 'Inhalt'], [18, 80, 'm', 'Länge'], [36, 80, 'CHF', 'Preis'], [27, 60, 'kg', 'Gewicht']]
+    : [[3, 8, 'kg', 'Gewicht'], [5, 8, 'l', 'Inhalt'], [18, 25, 'm', 'Länge'], [24, 16, '', 'Anzahl']];
+  var c = wahl(paare), P = c[0], G = c[1], e = c[2], lbl = c[3];
+  var ant = r3(P / G * 100), e1 = r3(100 / G);
+  var pTxt = e === 'CHF' ? chf(P) : f(P) + (e ? '\u00a0' + e : '');
+  var gTxt = e === 'CHF' ? chf(G) : f(G) + (e ? '\u00a0' + e : '');
+  var zeig1 = stufe === 1;
+  var svg = MB.dreisatzSVG(lbl, 'Prozent', [
+    [gTxt, '100 %'],
+    [e === 'CHF' ? 'CHF\u00a01.–' : (1 + (e ? '\u00a0' + e : '')), zeig1 ? f(e1) + ' %' : '?'],
+    [pTxt, '?']
+  ], [': ' + f(G), '· ' + f(P)], [': ' + f(G), '· ' + f(P)]);
+  return {
+    oben: svg,
+    frage: [H(pTxt, pTxt), wort('von'), H(gTxt, gTxt), '=', '?', PROZ],
+    antwort: ant,
+    art: 'Mit Tabelle',
+    weg: [
+      'Über 1 rechnen: 100 % : ' + f(G) + ' = ' + f(e1) + ' %',
+      'Mal ' + f(P) + ': ' + f(e1) + ' % · ' + f(P) + ' = <b>' + f(ant) + ' %</b>.'
+    ],
+    regel: 'Dreisatz: Ganzes entspricht 100 %. Erst durch ' + f(G) + ' (1), dann mal ' + f(P) + '. ' + BILD,
+    tipp: zeig1 ? '1 entspricht ' + f(e1) + ' %. Rechnen Sie mal ' + f(P) + '.' : 'Zuerst 100 % : ' + f(G) + ', dann mal ' + f(P) + '.',
+    diagnose: function(w){
+      if (Math.abs(w - e1) < 1e-4) return 'Das ist erst für 1. Jetzt noch mal ' + f(P) + ' rechnen.';
+      return diagnoseProzent(w, P, G, ant);
+    }
+  };
+}
+
+/* ---------------- 3. Preissenkung % (Rabatt berechnen) ---------------- */
+function senkAufg(stufe){
+  var faelle = stufe === 1
+    ? [[50, 40], [100, 75], [200, 170], [80, 60], [40, 30], [100, 80]]
+    : stufe === 2
+    ? [[40, 32], [80, 48], [60, 45], [120, 102], [200, 160], [150, 120]]
+    : [[160, 136], [240, 204], [80, 70], [120, 105], [200, 175]];
+  var c = wahl(faelle), alt = c[0], neu = c[1], rab = alt - neu;
+  var ant = r3(rab / alt * 100), dez = r3(rab / alt);
+  return {
+    satz: 'Alter Preis: ' + chf(alt) + ', neuer Preis: ' + chf(neu) + '. Wie viel Prozent Rabatt sind das?',
+    frage: ['?', PROZ],
+    antwort: ant,
+    art: 'Preissenkung %',
+    weg: [
+      'Rabatt in CHF: ' + chf(alt) + ' − ' + chf(neu) + ' = ' + chf(rab) + '.',
+      'Prozentsatz: ' + rab + ' : ' + alt + ' · 100 = ' + f(dez) + ' · 100 = <b>' + f(ant) + ' %</b>.'
+    ],
+    regel: 'Zuerst Preisunterschied (Alter − Neuer Preis) bestimmen, dann Unterschied : Alter Preis · 100. ' + BILD,
+    tipp: 'Sie sparen ' + chf(rab) + '. Wie viel Prozent von ' + chf(alt) + ' ist das?',
+    diagnose: function(w){
+      if (Math.abs(w - rab) < 1e-4) return f(rab) + ' ist der Rabatt in CHF. Gefragt ist Prozent (' + rab + ' : ' + alt + ' · 100).';
+      if (Math.abs(w - r3(neu / alt * 100)) < 0.05) return 'Das ist der Restpreis in %. Gefragt ist der Rabatt (' + f(ant) + ' %).';
+      return diagnoseProzent(w, rab, alt, ant);
+    }
+  };
+}
+
+/* ---------------- 4. Im Beruf (BERUFE.md) ---------------- */
+function berufAufg(stufe){
+  var faelle = stufe === 1 ? [
+    function(){ return { s: 'Prüfung: Von 25 Lernenden haben 17 bestanden. Wie viel Prozent sind das?', P: 17, G: 25 }; },
+    function(){ return { s: 'Liefereingang: Von 10 Kartons sind 2 eingedrückt. Wie viel Prozent sind beschädigt?', P: 2, G: 10 }; },
+    function(){ return { s: 'Coiffeur: Von 20 Flaschen Shampoo sind 12 angebrochen. Wie viel Prozent?', P: 12, G: 20 }; }
+  ] : stufe === 2 ? [
+    function(){ return { s: 'Pflege: Auf der Station sind 18 von 24 Zimmern bereit. Wie viel Prozent sind bereit?', P: 18, G: 24 }; },
+    function(){ return { s: 'Veloweg: Von 40 Lernenden kommen 12 mit dem Velo. Wie viel Prozent sind das?', P: 12, G: 40 }; },
+    function(){ return { s: 'Schlussverkauf: Schuhe kosten statt CHF\u00a080.– jetzt CHF\u00a060.–. Wie viel Prozent Rabatt?', P: 20, G: 80 }; }
+  ] : [
+    function(){ return { s: 'Metallbau: Ein Stahlprofil kostet statt CHF\u00a0150.– noch CHF\u00a0120.–. Wie viel Prozent Rabatt?', P: 30, G: 150 }; },
+    function(){ return { s: 'Gärtnerei: Von 80 Blumen sind 28 verkauft. Wie viel Prozent sind verkauft?', P: 28, G: 80 }; },
+    function(){ return { s: 'Qualitätskontrolle: Von 200 Werkstücken haben 7 einen Kratzer. Wie viel Prozent?', P: 7, G: 200 }; }
+  ];
+  var c = wahl(faelle)(), ant = r3(c.P / c.G * 100), dez = r3(c.P / c.G);
+  return {
+    satz: c.s,
+    frage: ['?', PROZ],
+    antwort: ant,
+    art: 'Im Beruf',
+    weg: [
+      'Teil durch Ganzes: ' + f(c.P) + ' : ' + f(c.G) + ' = ' + f(dez) + '.',
+      'Mal 100: ' + f(dez) + ' · 100 = <b>' + f(ant) + ' %</b>.'
+    ],
+    regel: 'Kurzweg: p % = P : G · 100. ' + BILD,
+    tipp: f(c.P) + ' : ' + f(c.G) + ' rechnen, danach mal 100.',
+    diagnose: function(w){ return diagnoseProzent(w, c.P, c.G, ant); }
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd7-prozentsatz',
+  titel: 'Prozentsatz berechnen',
+  kopf: '<span>Prozentsatz berechnen</span><span>Üben · S. 13</span>',
+  lead: 'Den gesuchten Prozentsatz p % aus Teil und Ganzem sicher bestimmen.',
+  komma: true,
+  bereiche: [
+    { id: 'kopf',  name: 'Im Kopf',        info: 'Auf Hundertstel',   gen: kopfAufg },
+    { id: 'tab',   name: 'Mit Tabelle',    info: 'G → 1 → P',         gen: tabAufg },
+    { id: 'senk',  name: 'Preissenkung %', info: 'Rabatt berechnen',  gen: senkAufg },
+    { id: 'beruf', name: 'Im Beruf',       info: 'Textaufgaben',      gen: berufAufg }
+  ]
+});
+})();
+</script>
+</body>
+</html>

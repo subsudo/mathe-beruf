@@ -1,0 +1,157 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Würfel &amp; Quader · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Geometrie», Seite 16–17: Volumen V = l · b · h, Oberfläche O und Liter-Brücke (1 dm³ = 1 l).">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d8, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+
+function randQuader(stufe){
+  if (stufe === 1) return [r(2, 5), r(2, 4), r(2, 3)];
+  if (stufe === 2) return [r(3, 8), r(2, 6), r(2, 5)];
+  return [clean(wahl([2.5, 3.5, 4, 5, 6])), r(2, 5), r(2, 4)];
+}
+
+function genVol(stufe){
+  var einh = stufe === 1 ? 'dm' : wahl(['dm', 'cm', 'm']);
+  var q = randQuader(stufe), l = q[0], b = q[1], h = q[2];
+  var v = clean(l * b * h);
+  return {
+    satz: '<div class="fig-box">' + D.quaderSvg(Math.min(5, Math.round(l)), Math.min(4, b), Math.min(3, h), {
+      mode: l <= 5 && b <= 4 && h <= 3 && Number.isInteger(l) ? 'aufg' : 'einfach',
+      einh: einh, lLbl: fmt(l) + ' ' + einh, bLbl: b + ' ' + einh, hLbl: h + ' ' + einh
+    }) + '</div>Quader (' + fmt(l) + ' × ' + b + ' × ' + h + ' ' + einh + '): Volumen V?',
+    frage: ['V =', '?', wort(einh + '³')],
+    antwort: v, komma: stufe === 3, art: 'Volumen V',
+    weg: ['Schicht um Schicht: V = l · b · h', fmt(l) + ' · ' + b + ' · ' + h + ' = <b>' + fmt(v) + ' ' + einh + '³</b>'],
+    bild: function(){ return D.quaderSvg(Math.min(5, Math.round(l)), Math.min(4, b), Math.min(3, h), { mode: 'schichten', einh: einh, lLbl: fmt(l) + ' ' + einh, bLbl: b + ' ' + einh, hLbl: h + ' ' + einh }); },
+    tipp: 'Alle drei Masse (Länge · Breite · Höhe) malnehmen.',
+    diagnose: function(val){
+      if (Math.abs(val - clean(2 * (l*b + l*h + b*h))) < 1e-9) return 'Das ist die Oberfläche (dm²)! Für das Volumen l · b · h rechnen.';
+      return '';
+    }
+  };
+}
+
+function genLiter(stufe){
+  var q = stufe === 1 ? [r(2, 5), r(2, 4), r(2, 3)] : [r(4, 10), r(3, 6), r(2, 5)];
+  var l = q[0], b = q[1], h = q[2], dm3 = l * b * h;
+  if (stufe === 3 && Math.random() < 0.5){
+    // cm³ oder m³ in Liter
+    if (Math.random() < 0.5){
+      var cm3 = wahl([2000, 3500, 5000, 12000, 4500]);
+      var ans = clean(cm3 / 1000);
+      return {
+        satz: 'Liter-Brücke (1000 cm³ = 1 dm³ = 1 l): Wie viele Liter sind ' + fmt(cm3) + ' cm³?',
+        frage: [tok(cm3), wort('cm³ ='), '?', wort('l')],
+        antwort: ans, komma: true, art: 'Liter-Brücke',
+        weg: ['1000 cm³ = 1 Liter → durch 1000 teilen', fmt(cm3) + ' : 1000 = <b>' + fmt(ans) + ' l</b>'],
+        tipp: 'Von cm³ zu Liter durch 1000 teilen.'
+      };
+    }
+    var m3 = clean(wahl([0.5, 1.5, 2, 2.5, 3])), lit = clean(m3 * 1000);
+    return {
+      satz: 'Liter-Brücke (1 m³ = 1000 dm³ = 1000 l): Wie viele Liter passen in ' + fmt(m3) + ' m³?',
+      frage: [tok(m3), wort('m³ ='), '?', wort('l')],
+      antwort: lit, komma: true, art: 'Liter-Brücke',
+      weg: ['1 m³ = 1000 Liter → mal 1000', fmt(m3) + ' · 1000 = <b>' + fmt(lit) + ' l</b>'],
+      tipp: '1 m³ ist ein grosser Würfel mit 1000 Litern.'
+    };
+  }
+  return {
+    satz: '<div class="fig-box">' + D.quaderSvg(Math.min(5, l), Math.min(4, b), Math.min(3, h), {
+      mode: l <= 5 && b <= 4 && h <= 3 ? 'aufg' : 'einfach',
+      einh: 'dm', lLbl: l + ' dm', bLbl: b + ' dm', hLbl: h + ' dm'
+    }) + '</div>Wie viele <b>Liter</b> passen in diese Kiste?',
+    frage: ['Inhalt:', '?', wort('l')],
+    antwort: dm3, art: 'Liter (dm³ = l)',
+    weg: ['V = ' + l + ' · ' + b + ' · ' + h + ' = ' + dm3 + ' dm³', '1 dm³ = 1 Liter → <b>' + fmt(dm3) + ' l</b>'],
+    tipp: '1 dm³ ist genau 1 Liter! Einfach l · b · h in dm rechnen.'
+  };
+}
+
+function genOberflaeche(stufe){
+  var einh = stufe === 1 ? 'dm' : wahl(['dm', 'cm']);
+  var istWuerfel = stufe === 1 && Math.random() < 0.4;
+  if (istWuerfel){
+    var a = r(2, 6), obW = 6 * a * a;
+    return {
+      satz: '<div class="fig-box">' + D.quaderSvg(a, a, a, { mode: a <= 4 ? 'aufg' : 'einfach', einh: einh }) + '</div>Würfel mit Kante a = ' + a + ' ' + einh + ': Oberfläche O (alle 6 Flächen)?',
+      frage: ['O =', '?', wort(einh + '²')],
+      antwort: obW, art: 'Oberfläche O',
+      weg: ['Ein Würfel hat 6 gleiche Quadrate: O = 6 · a · a', '6 · ' + a + ' · ' + a + ' = <b>' + obW + ' ' + einh + '²</b>'],
+      tipp: '1 Fläche = ' + (a * a) + ' ' + einh + '², ein Würfel hat 6 davon.',
+      diagnose: function(v){ return v === a * a * a ? 'Das ist das Volumen (a·a·a)! Oberfläche = 6 · (a · a).' : ''; }
+    };
+  }
+  var l = stufe === 1 ? r(3, 5) : r(4, 8), b = r(2, 4), h = r(2, 3);
+  var f1 = l * b, f2 = l * h, f3 = b * h, ob = 2 * (f1 + f2 + f3);
+  return {
+    satz: '<div class="fig-box">' + D.quaderSvg(Math.min(5, l), b, h, {
+      mode: l <= 5 ? 'aufg' : 'einfach', einh: einh, lLbl: l + ' ' + einh, bLbl: b + ' ' + einh, hLbl: h + ' ' + einh
+    }) + '</div>Quader (' + l + ' × ' + b + ' × ' + h + ' ' + einh + '): Oberfläche O?',
+    frage: ['O =', '?', wort(einh + '²')],
+    antwort: ob, art: 'Oberfläche O',
+    weg: [
+      '6 Flächen (je 2 gleich gross): 2·(' + l + '·' + b + ') + 2·(' + l + '·' + h + ') + 2·(' + b + '·' + h + ')',
+      (2 * f1) + ' + ' + (2 * f2) + ' + ' + (2 * f3) + ' = <b>' + ob + ' ' + einh + '²</b>'
+    ],
+    bild: function(){ return D.quaderNetzSvg(l, b, h, einh); },
+    tipp: 'O = 2·(l·b + l·h + b·h).',
+    diagnose: function(v){ return v === l * b * h ? 'Das ist das Volumen (' + l * b * h + ' ' + einh + '³), gesucht ist die Oberfläche!' : ''; }
+  };
+}
+
+function genBeruf(stufe){
+  var l = stufe === 1 ? r(3, 6) : r(5, 10), b = r(2, 5), h = r(2, 4);
+  if (Math.random() < 0.6){
+    var lit = l * b * h;
+    return {
+      satz: '<b>Logistik · Aquaristik:</b> Eine Transportkiste misst innen ' + l + ' dm × ' + b + ' dm × ' + h + ' dm. Wie viele Liter fasst sie?',
+      frage: ['Fassungsvermögen:', '?', wort('l')],
+      antwort: lit, art: 'Im Beruf',
+      weg: [l + ' · ' + b + ' · ' + h + ' = ' + lit + ' dm³ = <b>' + lit + ' l</b>'],
+      bild: function(){ return D.quaderSvg(Math.min(5, l), Math.min(4, b), Math.min(3, h), { mode: 'schichten', einh: 'dm', lLbl: l + ' dm', bLbl: b + ' dm', hLbl: h + ' dm' }); },
+      tipp: 'Masse sind schon in dm → V in dm³ = Liter!'
+    };
+  }
+  var ob = 2 * (l * b + l * h + b * h);
+  return {
+    satz: '<b>Verpackung · Karton:</b> Eine geschlossene Schachtel ist ' + l + ' dm × ' + b + ' dm × ' + h + ' dm gross. Wie viele dm² Karton braucht sie mindestens?',
+    frage: ['Karton:', '?', wort('dm²')],
+    antwort: ob, art: 'Im Beruf',
+    weg: ['Oberfläche = 2·(' + (l*b) + ' + ' + (l*h) + ' + ' + (b*h) + ') = <b>' + ob + ' dm²</b>'],
+    bild: function(){ return D.quaderNetzSvg(l, b, h, 'dm'); },
+    tipp: 'Karton rundherum = Oberfläche O.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd8-quader',
+  titel: 'Trainer Würfel & Quader',
+  kopf: '<span>Dossier 8 · Weiter üben · S. 16–17</span><span>Würfel &amp; Quader</span>',
+  lead: 'Volumen schichten (l · b · h), Liter umrechnen und Oberfläche im Netz.',
+  bereiche: [
+    { id: 'v', name: 'Volumen V', info: 'l · b · h', gen: genVol },
+    { id: 'l', name: 'Liter (dm³ = l)', info: 'Raum in Liter', gen: genLiter },
+    { id: 'o', name: 'Oberfläche O', info: 'alle 6 Flächen', gen: genOberflaeche },
+    { id: 'beruf', name: 'Im Beruf', info: 'Kiste & Verpackung', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

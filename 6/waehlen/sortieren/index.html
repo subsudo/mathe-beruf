@@ -1,0 +1,139 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Proportional oder umgekehrt? · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 6 «Zuordnungen und Dreisatz», Seite 16: Alltagssituationen nach proportional, umgekehrt proportional oder keines von beiden sortieren.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+<style>
+.sort-karte{margin:8px 0;padding:14px 12px;border:2px solid var(--a);border-radius:var(--r);background:#fff;text-align:center}
+.sort-frage{font:700 18px/1.35 var(--ti);color:var(--k);margin:0}
+.sort-btns{display:grid;gap:8px;margin-top:8px}
+.sort-btn{min-height:54px;padding:10px 12px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;color:var(--k);font:700 15.5px/1.2 var(--ti);cursor:pointer;text-align:center}
+.sort-btn:hover{border-color:var(--a);background:var(--t)}
+.sort-btn.gut{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.sort-btn.falsch{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+.sort-btn small{display:block;margin-top:2px;font:500 12.5px/1.2 var(--tx);color:var(--k60)}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Ausprobieren · S. 16</span><span>Situationen einordnen</span></div>
+ <h1 style="margin-top:10px">Welche Zuordnung passt?</h1>
+ <p class="lead" style="margin-bottom:8px">Lies die Situation genau und entscheide zuerst: Je mehr, desto mehr — oder desto weniger?</p>
+
+ <div class="stat-leiste" aria-live="polite">
+  <span>Karte: <b id="stand">1 / 12</b></span>
+  <span>Richtig: <b id="treffer">0</b></span>
+ </div>
+
+ <div class="sort-karte">
+  <p class="sort-frage" id="text"></p>
+ </div>
+
+ <div class="sort-btns" id="btns">
+  <button type="button" class="sort-btn" data-art="prop">Proportional<small>Je mehr, desto mehr (· k / · k)</small></button>
+  <button type="button" class="sort-btn" data-art="umg">Umgekehrt proportional<small>Je mehr, desto weniger (· k / : k)</small></button>
+  <button type="button" class="sort-btn" data-art="keins">Keines von beiden<small>Weder gleicher Faktor noch gleiches Produkt</small></button>
+ </div>
+
+ <p class="meldung" id="meldung" aria-live="polite" style="min-height:22px;margin-top:8px;text-align:center"></p>
+ <p class="erkl" id="erkl" style="min-height:36px"></p>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim hidden" id="b-weiter" style="flex:1">Nächste Karte</button>
+   <button type="button" class="btn" id="b-neu">Neu mischen</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Erst entscheiden, dann rechnen (S. 17)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+var KARTEN = [
+  { t: 'Anzahl Brötchen → Preis in CHF', art: 'prop', w: 'Doppelt so viele Brötchen kosten doppelt so viel.' },
+  { t: 'Anzahl Arbeiter → Tage für dieselbe Mauer', art: 'umg', w: 'Doppelt so viele Arbeiter brauchen halb so lange.' },
+  { t: 'Alter eines Kindes → Schuhgrösse', art: 'keins', w: 'Wächst nicht im festen Faktor: mit doppeltem Alter hat niemand doppelt so grosse Füsse.' },
+  { t: 'Gefahrene Strecke (bei konstantem Tempo) → Fahrzeit', art: 'prop', w: 'Doppelte Strecke braucht bei gleichem Tempo doppelte Zeit.' },
+  { t: 'Geschwindigkeit auf dem Arbeitsweg → Fahrzeit', art: 'umg', w: 'Doppelt so schnell fahren bedeutet halb so lange unterwegs sein.' },
+  { t: 'Anzahl Pumpen → Zeit zum Leerpumpen eines Kellers', art: 'umg', w: 'Mehr gleiche Pumpen erledigen die Arbeit entsprechend schneller.' },
+  { t: 'Arbeitsstunden → Lohn (bei festem Stundenlohn)', art: 'prop', w: 'Dreimal so viele Stunden geben dreimal so viel Lohn.' },
+  { t: 'Handy-Abo (CHF 25 Grundgebühr + CHF 0.10/Min.) → Monatsrechnung', art: 'keins', w: 'Wegen der fixen Grundgebühr verdoppelt sich die ganze Rechnung bei doppelten Minuten nicht.' },
+  { t: 'Anzahl gleich grosser Schritte → Länge des zurückgelegten Wegs', art: 'prop', w: 'Jeder Schritt bringt genau dieselbe Strecke dazu.' },
+  { t: 'Anzahl Gäste beim gleichen Geburtstagskuchen → Stückgrösse pro Gast', art: 'umg', w: 'Teilt man einen Kuchen durch doppelt so viele Personen, bekommt jede ein halb so grosses Stück.' },
+  { t: 'Temperatur draussen → Tageszeit', art: 'keins', w: 'Es gibt keinen festen Umrechnungsfaktor zwischen Uhrzeit und Temperatur.' },
+  { t: 'Menge Beton in m³ → Benötigte Säcke Zement', art: 'prop', w: 'Für die doppelte Menge Beton braucht es doppelt so viele Säcke Zement.' }
+];
+
+var deck = [], idx = 0, treffer = 0, beantwortet = false;
+
+function starten(){
+  deck = D.shuffle(KARTEN);
+  idx = 0;
+  treffer = 0;
+  zeigen();
+}
+
+function zeigen(){
+  beantwortet = false;
+  var k = deck[idx];
+  document.getElementById('stand').textContent = (idx + 1) + ' / ' + deck.length;
+  document.getElementById('treffer').textContent = String(treffer);
+  document.getElementById('text').textContent = k.t;
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  document.getElementById('erkl').textContent = '';
+  document.getElementById('b-weiter').classList.add('hidden');
+  document.querySelectorAll('#btns .sort-btn').forEach(function(b){
+    b.classList.remove('gut', 'falsch');
+    b.disabled = false;
+  });
+}
+
+function waehlen(art, btn){
+  if (beantwortet) return;
+  beantwortet = true;
+  var k = deck[idx];
+  var meld = document.getElementById('meldung');
+  var erkl = document.getElementById('erkl');
+  if (art === k.art){
+    treffer++;
+    btn.classList.add('gut');
+    meld.className = 'meldung gut';
+    meld.textContent = 'Richtig eingeordnet!';
+  } else {
+    btn.classList.add('falsch');
+    document.querySelector('#btns .sort-btn[data-art="' + k.art + '"]').classList.add('gut');
+    meld.className = 'meldung falsch';
+    meld.textContent = 'Nicht ganz.';
+  }
+  document.getElementById('treffer').textContent = String(treffer);
+  erkl.textContent = k.w;
+  var bw = document.getElementById('b-weiter');
+  bw.textContent = idx < deck.length - 1 ? 'Nächste Karte' : 'Neue Runde starten';
+  bw.classList.remove('hidden');
+}
+
+document.querySelectorAll('#btns .sort-btn').forEach(function(b){
+  b.addEventListener('click', function(){ waehlen(b.dataset.art, b); });
+});
+document.getElementById('b-weiter').addEventListener('click', function(){
+  if (idx < deck.length - 1){ idx++; zeigen(); }
+  else starten();
+});
+document.getElementById('b-neu').addEventListener('click', starten);
+starten();
+})();
+</script>
+</body>
+</html>

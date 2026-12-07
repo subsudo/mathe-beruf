@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Mass-Labyrinth · Mini-Spiel · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 4 «Grössen», Seite 21: Gleich grosse Masse durch das 5×5-Labyrinth finden.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 4 · Mini-Spiel · S. 21</span><span>Mass-Labyrinth</span></div>
+ <div class="karte-kopf" style="padding:4px 0">
+  <div class="pills" id="p-stufen" role="group" aria-label="Zielwert wählen">
+   <button type="button" class="pill" data-s="0" aria-pressed="true">★ genau 1 m</button>
+   <button type="button" class="pill" data-s="1" aria-pressed="false">★★ genau 1 kg</button>
+   <button type="button" class="pill" data-s="2" aria-pressed="false">★★★ genau 1 m²</button>
+  </div>
+  <p class="regel" id="regel" style="margin:4px 0">Tippen Sie auf ein <b>Nachbarfeld</b> mit Wert <b id="ziel-lbl">1 m</b> bis zum Ziel.</p>
+ </div>
+
+ <div class="lab-grid" id="grid" role="grid" aria-label="5 mal 5 Labyrinth"></div>
+
+ <div class="meldung" id="msg" aria-live="polite" style="font-size:16px"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-neu" style="flex:2">Neues Labyrinth</button>
+   <button type="button" class="btn" id="b-reset">Neu starten</button>
+  </div>
+ </div>
+
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var MODI = [
+  { ziel: '1 m',
+    ok: ['100 cm', '10 dm', '1000 mm', '0,001 km', '50 cm + 50 cm', '2 · 50 cm', '1 m', '0,5 m + 50 cm', '1000 mm', '4 · 25 cm', '120 cm − 20 cm'],
+    bad: [
+      ['10 cm', '10 cm sind nur 0,1 m (1 m = 100 cm).'],
+      ['100 mm', '100 mm = 10 cm = 0,1 m (1 m = 1000 mm).'],
+      ['0,1 km', '0,1 km sind 100 m, nicht 1 m!'],
+      ['10 m', '10 m ist zehnmal so lang wie 1 m.'],
+      ['100 dm', '100 dm sind 10 m (1 m = 10 dm).'],
+      ['50 mm', '50 mm sind nur 5 cm.']
+    ] },
+  { ziel: '1 kg',
+    ok: ['1000 g', '0,001 t', '500 g + 500 g', '4 · 250 g', '2 · 500 g', '1 kg', '750 g + 250 g', '1200 g − 200 g', '0,5 kg + 500 g', '10 · 100 g'],
+    bad: [
+      ['100 g', '100 g sind nur 0,1 kg (1 kg = 1000 g).'],
+      ['0,01 t', '0,01 t sind 10 kg (1 t = 1000 kg).'],
+      ['10 kg', '10 kg sind zehnmal so schwer.'],
+      ['1000 mg', '1000 mg sind nur 1 Gramm!'],
+      ['250 g', '250 g ist nur ein Viertelkilogramm.'],
+      ['10 g', '10 g ist viel zu leicht für 1 kg.']
+    ] },
+  { ziel: '1 m²',
+    ok: ['100 dm²', '10 000 cm²', '0,01 a', '50 dm² + 50 dm²', '2 · 50 dm²', '1 m²', '100 cm × 100 cm', '4 · 25 dm²', '120 dm² − 20 dm²'],
+    bad: [
+      ['10 dm²', 'Achtung Flächen-Falle: 1 m² hat 100 dm², nicht 10!'],
+      ['100 cm²', '100 cm² sind nur 1 dm² (1 m² = 10 000 cm²).'],
+      ['1000 cm²', '1000 cm² sind nur 10 dm², zu wenig für 1 m².'],
+      ['0,1 a', '0,1 a sind schon 10 m²!'],
+      ['10 m²', '10 m² ist zehnmal zu gross.'],
+      ['10 a', '10 a sind 1000 m².']
+    ] }
+];
+
+var S = { modus: 0, path: [], cells: [], cur: 0, visited: [], fehler: 0, fertig: false };
+
+function buildBoard(){
+  /* Erzeugt garantiert lösbaren Pfad (0 → 24) im 5×5-Gitter */
+  var r = 0, c = 0, p = [0], vis = { 0: true };
+  while (r < 4 || c < 4){
+    var opts = [];
+    if (c < 4 && !vis[r * 5 + c + 1]) opts.push([r, c + 1]);
+    if (r < 4 && !vis[(r + 1) * 5 + c]) opts.push([r + 1, c]);
+    if (c > 0 && r < 4 && !vis[r * 5 + c - 1] && Math.random() < .25) opts.push([r, c - 1]);
+    if (!opts.length){ return buildBoard(); }
+    var n = MB.wahl(opts);
+    r = n[0]; c = n[1];
+    var idx = r * 5 + c;
+    vis[idx] = true;
+    p.push(idx);
+  }
+  var M = MODI[S.modus];
+  var cells = [];
+  for (var i = 0; i < 25; i++){
+    if (i === 0) cells.push({ txt: M.ziel, ok: true });
+    else if (i === 24) cells.push({ txt: MB.wahl(M.ok), ok: true });
+    else if (vis[i]) cells.push({ txt: MB.wahl(M.ok), ok: true });
+    else {
+      var b = MB.wahl(M.bad);
+      cells.push({ txt: b[0], ok: false, hint: b[1] });
+    }
+  }
+  S.path = p; S.cells = cells; S.cur = 0; S.visited = [0]; S.fehler = 0; S.fertig = false;
+}
+
+function isNeighbor(a, b){
+  var ra = Math.floor(a / 5), ca = a % 5, rb = Math.floor(b / 5), cb = b % 5;
+  return Math.abs(ra - rb) + Math.abs(ca - cb) === 1;
+}
+
+function render(hint, cls){
+  document.querySelectorAll('#p-stufen button').forEach(function(b){ b.setAttribute('aria-pressed', String(Number(b.dataset.s) === S.modus)); });
+  document.getElementById('ziel-lbl').textContent = MODI[S.modus].ziel;
+  var grid = document.getElementById('grid');
+  grid.innerHTML = '';
+  S.cells.forEach(function(cell, i){
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    var cl = 'lab-cell';
+    if (i === 0) cl += ' start';
+    if (i === 24) cl += ' ziel';
+    if (S.visited.indexOf(i) >= 0) cl += ' besucht';
+    if (i === S.cur) cl += ' jetzt';
+    btn.className = cl;
+    var tag = i === 0 ? '<small>START</small>' : i === 24 ? '<small>ZIEL</small>' : '';
+    btn.innerHTML = tag + '<span>' + cell.txt + '</span>';
+    btn.addEventListener('click', function(){ step(i, btn); });
+    grid.appendChild(btn);
+  });
+  var m = document.getElementById('msg');
+  m.className = 'meldung ' + (cls || '');
+  m.textContent = hint || 'Start bei Feld 1: tippen Sie ein passendes Nachbarfeld an.';
+}
+
+function step(i, btn){
+  if (S.fertig || i === S.cur) return;
+  if (!isNeighbor(S.cur, i) && S.visited.indexOf(i) < 0){
+    render('Nur direkt angrenzende Nachbarfelder (oben, unten, links, rechts) sind erreichbar.', 'nein');
+    return;
+  }
+  if (S.visited.indexOf(i) >= 0 && isNeighbor(S.cur, i)){
+    S.cur = i;
+    render('Zurück auf ' + S.cells[i].txt + '.');
+    return;
+  }
+  var c = S.cells[i];
+  if (c.ok){
+    S.cur = i; S.visited.push(i);
+    if (i === 24){
+      S.fertig = true;
+      render('Geschafft! Ziel erreicht mit ' + S.fehler + (S.fehler === 1 ? ' Fehler.' : ' Fehlern.'), 'gut');
+    } else {
+      render('Stimmt: ' + c.txt + ' = ' + MODI[S.modus].ziel + '. Weiter!', 'gut');
+    }
+  } else {
+    S.fehler++;
+    btn.classList.add('falsch');
+    render('Falle: ' + c.hint, 'nein');
+  }
+}
+
+document.querySelectorAll('#p-stufen button').forEach(function(b){
+  b.addEventListener('click', function(){ S.modus = Number(b.dataset.s); buildBoard(); render(); });
+});
+document.getElementById('b-neu').addEventListener('click', function(){ buildBoard(); render(); });
+document.getElementById('b-reset').addEventListener('click', function(){ S.cur = 0; S.visited = [0]; S.fehler = 0; S.fertig = false; render(); });
+
+buildBoard();
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Zuordnung &amp; Faktor · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 6 «Zuordnungen und Dreisatz», Seite 5: Proportionale Paare und Wertetabellen mit gleichem Faktor berechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d6.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6, r = MB.zufall, wahl = MB.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+var DINGE = [
+  ['Brötchen', 'Stück', 'CHF', [1, 2, 3]],
+  ['Hefte', 'Stück', 'CHF', [2, 3, 4]],
+  ['Äpfel', 'kg', 'CHF', [3, 4, 5]],
+  ['Kabel', 'm', 'CHF', [2, 4, 6]],
+  ['Schrauben', 'Pack', 'CHF', [5, 6, 8]]
+];
+
+function genFaktor(stufe){
+  var d = wahl(DINGE);
+  var basis = stufe === 1 ? r(1, 3) : r(2, 5);
+  var preis1 = wahl(d[3]);
+  var fak = stufe === 1 ? wahl([2, 3]) : stufe === 2 ? wahl([2, 3, 4, 5]) : wahl([3, 4, 5, 6]);
+  var menge2 = basis * fak;
+  var wa = basis * preis1;
+  var erg = wa * fak;
+  return {
+    art: 'Faktor',
+    satz: basis + ' ' + d[1] + ' ' + d[0] + ' kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + menge2 + ' ' + d[1] + '?',
+    frage: [z(menge2), w(d[1]), w('='), w('CHF'), '?'],
+    antwort: erg,
+    oben: D.dsSvg(d[1], 'CHF', [[String(basis), D.chf(wa)], [String(menge2), '?']], ['· ' + fak], ['· ' + fak]),
+    weg: [
+      'Von ' + fmt(basis) + ' auf ' + fmt(menge2) + ' ist es das ' + fak + '-Fache (· ' + fak + ').',
+      'Also rechts ebenfalls · ' + fak + ': ' + fmt(wa) + ' · ' + fak + ' = CHF ' + fmt(erg) + '.'
+    ],
+    tipp: 'Mit welcher Zahl wird ' + fmt(basis) + ' multipliziert, um ' + fmt(menge2) + ' zu erhalten?',
+    diagnose: function(v){
+      if (Math.abs(v - fak) < 1e-6) return fmt(fak) + ' ist erst der Faktor. Multipliziere jetzt CHF ' + fmt(wa) + ' mit ' + fak + '.';
+    }
+  };
+}
+
+function genTabelle(stufe){
+  var d = wahl(DINGE);
+  var grund = stufe === 1 ? wahl([2, 3, 4, 5]) : wahl([1.5, 2.5, 3, 4, 6]);
+  var ks = stufe === 1 ? [1, 2, 4] : [1, 3, 5, 8];
+  var targetIdx = r(1, ks.length - 1);
+  var spalten = ks.map(function(k, i){
+    return [String(k), i === targetIdx ? '?' : fmt(k * grund)];
+  });
+  var kTarget = ks[targetIdx];
+  var erg = D.clean(kTarget * grund);
+  return {
+    art: 'Wertetabelle',
+    satz: 'Ergänze die proportionale Wertetabelle für ' + d[0] + ':',
+    frage: [z(kTarget), w(d[1]), w('→'), w('CHF'), '?'],
+    antwort: erg,
+    komma: grund % 1 !== 0,
+    oben: D.wtabSvg(d[1], 'CHF', spalten),
+    weg: [
+      '1 ' + d[1] + ' kostet CHF ' + fmt(grund) + '.',
+      'Für ' + kTarget + ' ' + d[1] + ': ' + kTarget + ' · ' + fmt(grund) + ' = CHF ' + fmt(erg) + '.'
+    ],
+    tipp: 'Vergleiche mit der Spalte für 1 ' + d[1] + ' und multipliziere mit ' + kTarget + '.'
+  };
+}
+
+function genTeilen(stufe){
+  var d = wahl(DINGE);
+  var teiler = stufe === 1 ? 2 : stufe === 2 ? wahl([2, 3]) : wahl([2, 3, 4, 5]);
+  var ziel = stufe === 1 ? r(2, 4) : r(2, 6);
+  var basis = ziel * teiler;
+  var ein = stufe === 3 ? wahl([1.5, 2, 2.5, 3]) : r(2, 5);
+  var wa = D.clean(basis * ein);
+  var erg = D.clean(ziel * ein);
+  return {
+    art: 'Teilen',
+    satz: basis + ' ' + d[1] + ' kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + ziel + ' ' + d[1] + '?',
+    frage: [z(ziel), w(d[1]), w('='), w('CHF'), '?'],
+    antwort: erg,
+    komma: erg % 1 !== 0,
+    oben: D.dsSvg(d[1], 'CHF', [[String(basis), D.chf(wa)], [String(ziel), '?']], [': ' + teiler], [': ' + teiler]),
+    weg: [
+      'Von ' + basis + ' auf ' + ziel + ' wird durch ' + teiler + ' geteilt (: ' + teiler + ').',
+      'Rechts gleich: ' + fmt(wa) + ' : ' + teiler + ' = CHF ' + fmt(erg) + '.'
+    ],
+    tipp: 'Durch welche Zahl teilst du ' + basis + ', damit ' + ziel + ' herauskommt?'
+  };
+}
+
+function genAlltag(stufe){
+  var roll = r(0, 2);
+  if (roll === 0){
+    var stunden = r(2, 4);
+    var lohn1 = stufe === 1 ? 24 : wahl([25, 26, 28, 30]);
+    var fak = stufe === 1 ? 2 : r(2, 4);
+    var h2 = stunden * fak;
+    var lohnA = stunden * lohn1;
+    var erg = lohnA * fak;
+    return {
+      art: 'Im Alltag',
+      satz: 'Für ' + stunden + ' Stunden Aushilfe gibt es CHF ' + fmt(lohnA) + '. Wie viel gibt es für ' + h2 + ' Stunden?',
+      frage: [z(h2), w('h'), w('→'), w('CHF'), '?'],
+      antwort: erg,
+      oben: D.dsSvg('Stunden', 'CHF', [[String(stunden), D.chf(lohnA)], [String(h2), '?']], ['· ' + fak], ['· ' + fak]),
+      weg: [
+        h2 + ' h sind ' + fak + '-mal so viel wie ' + stunden + ' h.',
+        fmt(lohnA) + ' · ' + fak + ' = CHF ' + fmt(erg) + '.'
+      ]
+    };
+  }
+  if (roll === 1){
+    var m1 = r(2, 5), f = r(2, 4), m2 = m1 * f;
+    var k1 = m1 * r(3, 6), erg2 = k1 * f;
+    return {
+      art: 'Im Alltag',
+      satz: 'Ein Drucker druckt in ' + m1 + ' Minuten ' + k1 + ' Seiten. Wie viele Seiten schafft er in ' + m2 + ' Minuten?',
+      frage: [z(m2), w('Min'), w('→'), '?', w('Seiten')],
+      antwort: erg2,
+      weg: [
+        'In der ' + f + '-fachen Zeit schafft er ' + f + '-mal so viele Seiten.',
+        k1 + ' · ' + f + ' = ' + erg2 + ' Seiten.'
+      ]
+    };
+  }
+  return genTabelle(stufe);
+}
+
+MB.Trainer({
+  schluessel: 'd6-zuordnung',
+  titel: 'Trainer Zuordnung & Faktor',
+  kopf: 'Dossier 6 · Seite 5',
+  lead: 'Gleicher Faktor auf beiden Seiten: mal oder geteilt durch dieselbe Zahl.',
+  komma: true,
+  weiter: { url: 'tabelle/', titel: 'Ausprobieren: Wertetabelle füllen (S. 4)' },
+  bereiche: [
+    { id: 'faktor', name: 'Faktor erkennen', info: 'Mit derselben Zahl malnehmen (· 2, · 3, · 4).', gen: genFaktor },
+    { id: 'tabelle', name: 'Wertetabelle', info: 'Fehlende Zahl in der Tabelle berechnen.', gen: genTabelle },
+    { id: 'teilen', name: 'Verkleinern', info: 'Auf beiden Seiten durch dieselbe Zahl teilen.', gen: genTeilen },
+    { id: 'alltag', name: 'Im Alltag', info: 'Lohn, Drucken und Einkaufen.', gen: genAlltag }
+  ]
+});
+})();
+</script>
+</body>
+</html>

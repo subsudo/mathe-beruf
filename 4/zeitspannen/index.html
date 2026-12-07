@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Zeitspannen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 4 «Grössen», Seite 20–21: Zeitspannen über die volle Stunde hinweg berechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d4, wort = D.wort, uz = D.uz, dauer = D.dauer;
+var REGEL = 'Über den Zeitstrahl rechnen: erst bis zur <b>nächsten vollen Stunde</b> (60 min!), dann weiter.';
+
+function punkte(a, b){
+  var p = [a], c = a, nh = Math.ceil(c / 60) * 60;
+  if (nh > c && nh < b){ p.push(nh); c = nh; }
+  var fh = Math.floor(b / 60) * 60;
+  if (fh > c){ p.push(fh); c = fh; }
+  if (b > c) p.push(b);
+  return p;
+}
+
+function aufgabeSpanne(a, b, art, satz){
+  var p = punkte(a, b), diff = b - a, weg = [];
+  for (var i = 0; i < p.length - 1; i++){
+    weg.push(uz(p[i]) + ' → ' + uz(p[i + 1]) + ' Uhr: +' + dauer(p[i + 1] - p[i]));
+  }
+  if (p.length > 2 || diff >= 60) weg.push('Total: <b>' + diff + ' min</b> (' + dauer(diff) + ')');
+  else weg.push('Dauer: <b>' + diff + ' min</b>');
+  var falle100 = diff + 40;
+  return {
+    satz: satz || ('Von <b>' + uz(a) + ' Uhr</b> bis <b>' + uz(b) + ' Uhr</b>.'),
+    frage: ['Dauer:', '?', wort('min')],
+    antwort: diff, art: art,
+    weg: weg,
+    bild: function(){ return D.zeitstrahlSvg(p); },
+    regel: REGEL, tipp: 'Erst bis zur nächsten vollen Stunde zählen (1 h = 60 min!).',
+    diagnose: function(v){
+      if (Math.floor(a / 60) < Math.floor(b / 60) && v === falle100) return 'Achtung Falle: 1 Stunde hat 60 Minuten, nicht 100!';
+      return '';
+    }
+  };
+}
+
+function genVolle(stufe){
+  var h = r(7, 18), m1 = wahl(stufe === 1 ? [30,40,45,50] : [25,35,38,42,48]);
+  var m2 = wahl(stufe === 1 ? [0,10,15,20] : [5,12,18,25]);
+  var a = h * 60 + m1, b = (h + 1) * 60 + m2;
+  return aufgabeSpanne(a, b, 'Über die volle Stunde');
+}
+
+function genUeber(stufe){
+  var h = r(7, 16), m1 = wahl([15,20,30,35,40,45]), dh = stufe === 1 ? 1 : r(1, 3), m2 = wahl([5,10,15,20,25,30,40]);
+  var a = h * 60 + m1, b = (h + dh) * 60 + m2;
+  if (b <= a) b += 60;
+  return aufgabeSpanne(a, b, 'Längere Zeitspannen');
+}
+
+function genFahrplan(stufe){
+  var ziele = [
+    ['Bern', 'Brugg', 43, 52], ['Zürich', 'Aarau', 36, 48], ['Basel', 'Olten', 27, 38], ['Luzern', 'Zug', 22, 34]
+  ];
+  var z = wahl(ziele), h = r(7, 17), m = wahl([12,18,24,35,42,48]);
+  var d = stufe === 1 ? z[3] - 10 : stufe === 2 ? z[2] : z[3] + 25;
+  var a = h * 60 + m, b = a + d;
+  return aufgabeSpanne(a, b, 'Fahrplan', 'SBB ' + z[0] + '–' + z[1] + ': Abfahrt <b>' + uz(a) + ' Uhr</b>, Ankunft <b>' + uz(b) + ' Uhr</b>.');
+}
+
+function genArbeit(stufe){
+  var h1 = r(7, 13), m1 = wahl([15,30,45]), d = stufe === 1 ? wahl([75,90,105]) : stufe === 2 ? wahl([135,150,195]) : wahl([165,215,250]);
+  var a = h1 * 60 + m1, b = a + d;
+  return aufgabeSpanne(a, b, 'Arbeitszeit', 'Schicht im Betrieb: von <b>' + uz(a) + ' Uhr</b> bis <b>' + uz(b) + ' Uhr</b> (ohne Pause).');
+}
+
+MB.Trainer({
+  schluessel: 'd4-zeitspannen',
+  titel: 'Trainer Zeitspannen',
+  kopf: '<span>Dossier 4 · Weiter üben · S. 20–21</span><span>Zeitspannen</span>',
+  lead: 'Dauer in Minuten über den Zeitstrahl bestimmen.',
+  bereiche: [
+    { id: 'volle', name: 'Über volle Stunde', info: 'z. B. 8.40 → 9.15', gen: genVolle },
+    { id: 'ueber', name: 'Mehrere Stunden', info: 'längere Dauern in min', gen: genUeber },
+    { id: 'fahrplan', name: 'Fahrplan', info: 'Zug und Bus (wie S. 21)', gen: genFahrplan },
+    { id: 'arbeit', name: 'Arbeitszeit', info: 'Schicht im Betrieb', gen: genArbeit }
+  ]
+});
+})();
+</script>
+</body>
+</html>

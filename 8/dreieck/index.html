@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Dreieck · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Geometrie», Seite 8–9: Dreiecksfläche (g · h : 2), Umfang (a + b + c) und senkrechte Höhe.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d8, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+
+function genFlaeche(stufe){
+  var einh = stufe === 1 ? 'm' : wahl(['m', 'cm']);
+  var g = stufe === 1 ? r(2, 5) * 2 : r(4, 14);
+  var h = stufe === 1 ? r(2, 6) : r(3, 11);
+  if (stufe === 3){ g = clean(wahl([4.5, 5.5, 6.5, 8.5])); h = r(2, 6) * 2; }
+  var prod = clean(g * h), ans = clean(prod / 2);
+  return {
+    satz: '<div class="fig-box">' + D.dreieckSvg(Math.min(10, Math.round(g)), Math.min(6, Math.round(h)), {
+      mode: 'aufg', einh: einh, aLbl: '', bLbl: '', gLbl: 'g = ' + fmt(g) + ' ' + einh, hLbl: 'h = ' + fmt(h) + ' ' + einh
+    }) + '</div>Dreieck mit g = ' + fmt(g) + ' ' + einh + ' und h = ' + fmt(h) + ' ' + einh + ': Fläche?',
+    frage: ['A =', '?', wort(einh + '²')],
+    antwort: ans, komma: stufe > 1, art: 'Fläche A',
+    weg: [
+      'Dreieck = halbes Rechteck: g · h : 2',
+      fmt(g) + ' · ' + fmt(h) + ' : 2 = ' + fmt(prod) + ' : 2 = <b>' + fmt(ans) + ' ' + einh + '²</b>'
+    ],
+    bild: function(){ return D.dreieckSvg(6, 4, { mode: 'haelfte', einh: einh }); },
+    regel: 'Jedes Dreieck ist halb so gross wie das Rechteck g · h.',
+    tipp: 'Grundlinie mal Höhe, dann durch 2 teilen!',
+    diagnose: function(v){
+      if (Math.abs(v - prod) < 1e-9) return 'Achtung Falle: Du hast g · h gerechnet, das ist das ganze Rechteck. Noch durch 2 teilen!';
+      return '';
+    }
+  };
+}
+
+function genUmfang(stufe){
+  var einh = stufe === 1 ? 'cm' : wahl(['cm', 'm']);
+  var a, b, c;
+  if (stufe === 1){ var s = r(4, 12); a = s; b = s; c = s; }
+  else if (stufe === 2){ var sc = r(4, 10); a = sc; b = sc; c = r(3, sc + 3); }
+  else { a = r(5, 12); b = r(6, 13); c = r(4, a + b - 2); }
+  var ans = a + b + c;
+  return {
+    satz: '<div class="fig-box">' + D.dreieckSvg(7, 4, {
+      mode: 'umfang', einh: einh, aLbl: a + ' ' + einh, bLbl: b + ' ' + einh, cLbl: c + ' ' + einh
+    }) + '</div>Umfang des Dreiecks (' + a + ', ' + b + ', ' + c + ' ' + einh + '):',
+    frage: ['u =', '?', wort(einh)],
+    antwort: ans, art: 'Umfang u',
+    weg: ['Alle 3 Seiten rundherum addieren: u = a + b + c', a + ' + ' + b + ' + ' + c + ' = <b>' + ans + ' ' + einh + '</b>'],
+    tipp: 'Für den Umfang einfach alle drei Seiten zusammenzählen.'
+  };
+}
+
+function genFalle(stufe){
+  // Höhe im rechten Winkel vs schräge Seite (5 m)
+  var k = stufe === 1 ? 1 : r(1, 3);
+  var g = 6 * k, h = 4 * k, schraeg = 5 * k;
+  var ans = (g * h) / 2, falsch = (g * schraeg) / 2;
+  return {
+    satz: '<div class="fig-box">' + D.dreieckSvg(6, 4, {
+      mode: 'hoehe', einh: 'm', aLbl: schraeg + ' m', gLbl: 'g = ' + g + ' m', hLbl: 'h = ' + h + ' m'
+    }) + '</div>Fläche berechnen (Achtung: richtige Höhe wählen!).',
+    frage: ['A =', '?', wort('m²')],
+    antwort: ans, art: 'Höhe vs. Schräge',
+    weg: [
+      'Nur die senkrechte Höhe (' + h + ' m, mit rechtem Winkel) gilt — nicht ' + schraeg + ' m!',
+      g + ' · ' + h + ' : 2 = <b>' + ans + ' m²</b>'
+    ],
+    tipp: 'Suche die gestrichelte Linie mit dem rechten Winkel (90°).',
+    diagnose: function(v){
+      if (v === falsch) return 'Falle: ' + schraeg + ' m ist die schräge Seite, nicht die senkrechte Höhe ' + h + ' m!';
+      if (v === g * h) return 'Durch 2 teilen nicht vergessen (Dreieck = halbes Rechteck)!';
+      return '';
+    }
+  };
+}
+
+function genBeruf(stufe){
+  var g = stufe === 1 ? r(3, 6) * 2 : r(4, 10) * 2, h = r(3, 8);
+  var ans = (g * h) / 2;
+  var thema = wahl([
+    ['<b>Dachdecker:</b> Ein dreieckiger Hausgiebel ist ' + g + ' m breit und ' + h + ' m hoch. Fläche?', 'Giebelfläche:'],
+    ['<b>Gartenbau:</b> Ein dreieckiges Blumenbeet hat Grundlinie ' + g + ' m und Höhe ' + h + ' m. Fläche?', 'Beetfläche:'],
+    ['<b>Metallbau:</b> Ein dreieckiges Blech misst g = ' + g + ' dm, h = ' + h + ' dm. Fläche?', 'Blechfläche:']
+  ]);
+  var einh = thema[0].indexOf('dm') >= 0 ? 'dm²' : 'm²';
+  return {
+    satz: thema[0],
+    frage: [thema[1], '?', wort(einh)],
+    antwort: ans, art: 'Im Beruf',
+    weg: ['A = g · h : 2', g + ' · ' + h + ' : 2 = <b>' + ans + ' ' + einh + '</b>'],
+    bild: function(){ return D.dreieckSvg(6, 4, { mode: 'haelfte', einh: einh.replace('²', '') }); },
+    tipp: 'Breite mal Höhe geteilt durch 2.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd8-dreieck',
+  titel: 'Trainer Dreieck',
+  kopf: '<span>Dossier 8 · Weiter üben · S. 8–9</span><span>Dreieck</span>',
+  lead: 'Fläche als halbes Rechteck (g · h : 2) und Umfang sicher berechnen.',
+  bereiche: [
+    { id: 'a', name: 'Fläche A', info: 'g · h : 2', gen: genFlaeche },
+    { id: 'u', name: 'Umfang u', info: 'a + b + c', gen: genUmfang },
+    { id: 'h', name: 'Höhe erkennen', info: 'senkrecht vs. schräg', gen: genFalle },
+    { id: 'beruf', name: 'Im Beruf', info: 'Giebel, Beet, Blech', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

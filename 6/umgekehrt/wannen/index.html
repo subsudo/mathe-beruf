@@ -1,0 +1,91 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Wannen füllen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 6 «Zuordnungen und Dreisatz», Seite 14: Umgekehrte Proportionalität erleben — doppelte Anzahl Rohre bedeutet halbe Füllzeit.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Ausprobieren · S. 14</span><span>Wannen füllen</span></div>
+ <h1 style="margin-top:10px">Wannen füllen</h1>
+ <p class="lead" style="margin-bottom:8px">Je mehr Leitungen gleichzeitig füllen, desto kürzer dauert es. Das Produkt bleibt immer gleich.</p>
+
+ <div class="pills" id="sz" role="group" aria-label="Gesamtmenge wählen">
+  <button type="button" class="pill" data-p="24" aria-pressed="true">Becken 24 Rohrstunden</button>
+  <button type="button" class="pill" data-p="36" aria-pressed="false">Maler 36 Arbeitsstunden</button>
+  <button type="button" class="pill" data-p="12" aria-pressed="false">Tank 12 Rohrstunden</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Produkt (konstant): <b id="prod-lab">24 h</b></span>
+   <span>Dauer: <b id="dauer-lab">8 h</b></span>
+  </div>
+  <div class="regler-zeile">
+   <div class="regler-kopf"><span>Anzahl Leitungen / Personen:</span><b id="anz-lab">3</b></div>
+   <input class="d6-range" id="anz" type="range" min="1" max="8" step="1" value="3" aria-label="Anzahl Leitungen wählen">
+  </div>
+  <div class="fig-box" id="svg-box"></div>
+ </div>
+
+ <p class="erkl" id="komm" style="min-height:24px"></p>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Umgekehrt proportional (S. 15)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+var prod = 24;
+var anz = 3;
+
+function wanneSvg(p, n){
+  var dauer = D.clean(p / n);
+  var W = 280, H = 98, bx = 20, bw = 240;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + n + ' Leitungen brauchen ' + D.fmt(dauer) + ' Stunden">'];
+  var u = bw / n;
+  for (var i = 0; i < n; i++){
+    var cx = bx + u * (i + 0.5);
+    o.push('<rect x="' + (cx - 5).toFixed(1) + '" y="4" width="10" height="22" rx="2" fill="#1b65a6"/>');
+    o.push('<line x1="' + cx.toFixed(1) + '" y1="26" x2="' + cx.toFixed(1) + '" y2="42" stroke="#1b65a6" stroke-width="2" stroke-dasharray="3 2"/>');
+  }
+  o.push('<rect x="' + bx + '" y="42" width="' + bw + '" height="48" rx="6" fill="#f7e4ea" stroke="#333" stroke-width="1.6"/>');
+  var rel = Math.min(1, dauer / p);
+  var mw = Math.max(24, (bw - 8) * rel);
+  o.push('<rect x="' + (bx + 4) + '" y="48" width="' + mw.toFixed(1) + '" height="36" rx="4" fill="#eac1cf" stroke="#ad3a5b" stroke-width="1.4"/>');
+  o.push('<text x="' + (W / 2) + '" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="#822540">' + n + ' × ' + D.fmt(dauer) + ' h = ' + p + '</text>');
+  o.push('</svg>');
+  return o.join('');
+}
+
+function render(){
+  var dauer = D.clean(prod / anz);
+  document.querySelectorAll('#sz .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.p) === prod));
+  });
+  document.getElementById('prod-lab').textContent = prod + ' h';
+  document.getElementById('anz-lab').textContent = String(anz);
+  document.getElementById('dauer-lab').textContent = D.fmt(dauer) + ' h';
+  document.getElementById('svg-box').innerHTML = wanneSvg(prod, anz);
+  document.getElementById('komm').textContent =
+    anz + ' · ' + D.fmt(dauer) + ' h = ' + prod + ' — vervielfachst du die Leitungen, teilt sich die Dauer durch dieselbe Zahl.';
+}
+
+document.querySelectorAll('#sz .pill').forEach(function(p){
+  p.addEventListener('click', function(){ prod = Number(p.dataset.p); render(); });
+});
+document.getElementById('anz').addEventListener('input', function(){ anz = Number(this.value); render(); });
+render();
+})();
+</script>
+</body>
+</html>

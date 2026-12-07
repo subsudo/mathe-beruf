@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Einkaufszettel Grillabend · Vorlage zum Ausdrucken · Mathematik für die Berufsschule</title>
+<meta name="description" content="Vorlage zu Dossier 1 «Ganze Zahlen», Seite 23: Einkaufszettel für 12 Personen planen, Mengen berechnen und Budget (CHF 150.–) kontrollieren.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<style>
+.zettel-sheet{border:1.5px solid #222;border-radius:10px;padding:14px;background:#fff;margin-top:10px}
+.zettel-kopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding-bottom:8px;margin-bottom:10px;border-bottom:1.5px solid var(--k20);font:700 14px/1.3 var(--ti)}
+.zettel-meta{display:flex;flex-wrap:wrap;gap:8px 16px;margin-bottom:10px;font-size:14px}
+.zettel-pill{padding:4px 10px;border-radius:99px;background:var(--t);color:var(--a-dunkel);font:700 13.5px var(--ti)}
+.zettel-tbl{width:100%;border-collapse:collapse;font-size:14.5px;font-variant-numeric:tabular-nums}
+.zettel-tbl th,.zettel-tbl td{border:1px solid #888;padding:7px 8px;text-align:left}
+.zettel-tbl th{background:var(--t);font:700 13.5px var(--ti);color:var(--a-dunkel)}
+.zettel-tbl td.num,.zettel-tbl th.num{text-align:right;white-space:nowrap}
+.zettel-inp{width:70px;min-height:36px;padding:4px 6px;border:1.5px solid var(--k20);border-radius:6px;text-align:right;font:700 15px var(--ti);font-variant-numeric:tabular-nums;background:#fff;color:var(--k)}
+.zettel-inp:focus{outline:none;border-color:var(--a)}
+.zettel-inp.ok{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.zettel-inp.err{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+.zettel-sum{margin-top:10px;padding:9px 11px;border-radius:var(--r);background:var(--t);display:grid;gap:6px;font:600 14.5px/1.35 var(--tx);font-variant-numeric:tabular-nums}
+.zettel-sum-row{display:flex;justify-content:space-between;align-items:center;gap:10px}
+.zettel-feedback{min-height:22px;margin:8px 0 0;font:700 14.5px/1.3 var(--tx)}
+.zettel-feedback.ok{color:var(--gut)}
+.zettel-feedback.err{color:var(--falsch)}
+.print-val{display:none}
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:8px 0}
+.pill{min-height:46px;padding:6px 12px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 15px var(--ti);color:var(--k);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:10px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{display:flex;gap:8px;flex-wrap:wrap}
+.leiste .btn{padding:0 12px;font-size:15.5px;min-height:48px}
+.weiter{margin-top:14px;padding:12px 14px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k);background:#fff}
+.weiter b{font:700 16.5px var(--ti);display:block}
+.weiter span>span{color:var(--k60);font-size:14px;display:block}
+@media (max-width:440px){
+ .zettel-tbl{font-size:13.5px}
+ .zettel-tbl th,.zettel-tbl td{padding:6px 5px}
+ .zettel-inp{width:58px;font-size:14px}
+}
+@media print{
+ .zettel-sheet{border-color:#000}
+ .zettel-inp{display:none}
+ .print-val{display:inline}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run no-print"><span>Dossier 1 · Vorlage · S. 23</span><span>Einkaufszettel</span></div>
+ <h1 class="no-print" style="margin-top:10px">Einkaufszettel planen</h1>
+ <p class="lead no-print" style="margin-bottom:8px">Kosten für den Grillabend am Bildschirm rechnen oder als Vorlage ausdrucken.</p>
+
+ <div class="pills no-print" id="modi" role="group" aria-label="Vorlage wählen">
+  <button type="button" class="pill" data-m="grill" aria-pressed="true">Grillabend (12 Pers., S. 23)</button>
+  <button type="button" class="pill" data-m="leer" aria-pressed="false">Leerer Einkaufszettel</button>
+ </div>
+
+ <section class="zettel-sheet" id="blatt"></section>
+
+ <div class="leiste no-print">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-pruef">Prüfen</button>
+   <button type="button" class="btn prim" id="b-druck" style="flex:1">Vorlage drucken / PDF</button>
+  </div>
+ </div>
+
+ <a class="weiter no-print" href="../satzaufgaben/">
+  <span><b>Weiter üben</b><span>Satzaufgaben &amp; Budget (S. 21)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss no-print">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script>
+(function(){
+'use strict';
+var modus = 'grill';
+
+var POSTEN = [
+  { name: 'Würste', hinweis: '12 Pers. (Pack à 2 Stück)', menge: 6, einheit: 'Pack', preis: 7, total: 42 },
+  { name: 'Brot', hinweis: '3 Brote', menge: 3, einheit: 'Stück', preis: 2, total: 6 },
+  { name: 'Getränke', hinweis: '4 Sixpacks', menge: 4, einheit: 'Pack', preis: 6, total: 24 },
+  { name: 'Salat', hinweis: '3 Schüsseln', menge: 3, einheit: 'Stück', preis: 7, total: 21 },
+  { name: 'Grillkohle', hinweis: '1 grosser Sack', menge: 1, einheit: 'Sack', preis: 15, total: 15 }
+];
+
+function render(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === modus));
+  });
+  var bPruef = document.getElementById('b-pruef');
+  bPruef.classList.toggle('hidden', modus !== 'grill');
+
+  if (modus === 'grill'){
+    var rows = POSTEN.map(function(p, idx){
+      return '<tr>'
+        + '<td><b>' + p.name + '</b><br><span style="font-size:12px;color:var(--k60)">' + p.hinweis + '</span></td>'
+        + '<td class="num">' + p.menge + ' ' + p.einheit + '</td>'
+        + '<td class="num">CHF ' + p.preis + '.–</td>'
+        + '<td class="num">'
+          + '<input class="zettel-inp" id="p-' + idx + '" type="number" inputmode="numeric" min="0" aria-label="Total ' + p.name + ' in Franken">'
+          + '<span class="print-val">________ CHF</span>'
+        + '</td>'
+        + '</tr>';
+    }).join('');
+    document.getElementById('blatt').innerHTML =
+      '<div class="zettel-kopf"><span>Einkaufszettel: Grillabend (D1 S. 23)</span><span>Name: ________________</span></div>'
+      + '<div class="zettel-meta">'
+        + '<span class="zettel-pill">12 Personen</span>'
+        + '<span class="zettel-pill">Budget: CHF 150.–</span>'
+      + '</div>'
+      + '<table class="zettel-tbl"><thead><tr><th>Posten</th><th class="num">Menge</th><th class="num">Preis / Einh.</th><th class="num">Total (CHF)</th></tr></thead><tbody>'
+      + rows
+      + '</tbody></table>'
+      + '<div class="zettel-sum">'
+        + '<div class="zettel-sum-row"><span>Gesamtkosten (CHF)</span><span><input class="zettel-inp" id="p-sum" type="number" inputmode="numeric" min="0" aria-label="Gesamtkosten in Franken"><span class="print-val">________ CHF</span></span></div>'
+        + '<div class="zettel-sum-row"><span>Restgeld von CHF 150.–</span><span><input class="zettel-inp" id="p-rest" type="number" inputmode="numeric" min="0" aria-label="Restgeld in Franken"><span class="print-val">________ CHF</span></span></div>'
+      + '</div>'
+      + '<p class="zettel-feedback no-print" id="z-fb" aria-live="polite"></p>';
+  } else {
+    var leerRows = '';
+    for (var i = 0; i < 7; i++){
+      leerRows += '<tr><td style="height:28px"></td><td></td><td></td><td></td></tr>';
+    }
+    document.getElementById('blatt').innerHTML =
+      '<div class="zettel-kopf"><span>Eigener Einkaufszettel · Anlass: ______________________</span><span>Name: ________________</span></div>'
+      + '<div class="zettel-meta">'
+        + '<span class="zettel-pill">Personen: _____</span>'
+        + '<span class="zettel-pill">Budget: CHF ________</span>'
+      + '</div>'
+      + '<table class="zettel-tbl"><thead><tr><th>Artikel / Posten</th><th class="num" style="width:18%">Menge</th><th class="num" style="width:20%">Einzelpreis</th><th class="num" style="width:22%">Total (CHF)</th></tr></thead><tbody>'
+      + leerRows
+      + '</tbody></table>'
+      + '<div class="zettel-sum">'
+        + '<div class="zettel-sum-row"><span>Gesamtkosten</span><span>CHF ______________</span></div>'
+        + '<div class="zettel-sum-row"><span>Restgeld / Differenz zum Budget</span><span>CHF ______________</span></div>'
+      + '</div>';
+  }
+}
+
+function pruefen(){
+  if (modus !== 'grill') return;
+  var okCount = 0;
+  var totalCount = POSTEN.length + 2;
+  POSTEN.forEach(function(p, idx){
+    var inp = document.getElementById('p-' + idx);
+    var v = Number(inp.value);
+    var gut = inp.value.trim() !== '' && v === p.total;
+    inp.classList.toggle('ok', gut);
+    inp.classList.toggle('err', !gut);
+    if (gut) okCount++;
+  });
+  var sumInp = document.getElementById('p-sum');
+  var sumOk = sumInp.value.trim() !== '' && Number(sumInp.value) === 108;
+  sumInp.classList.toggle('ok', sumOk);
+  sumInp.classList.toggle('err', !sumOk);
+  if (sumOk) okCount++;
+
+  var restInp = document.getElementById('p-rest');
+  var restOk = restInp.value.trim() !== '' && Number(restInp.value) === 42;
+  restInp.classList.toggle('ok', restOk);
+  restInp.classList.toggle('err', !restOk);
+  if (restOk) okCount++;
+
+  var fb = document.getElementById('z-fb');
+  if (okCount === totalCount){
+    fb.className = 'zettel-feedback no-print ok';
+    fb.textContent = 'Alles richtig: CHF 108.– Gesamtkosten und CHF 42.– Restgeld!';
+  } else {
+    fb.className = 'zettel-feedback no-print err';
+    fb.textContent = okCount + ' von ' + totalCount + ' Feldern stimmen. Tipp: Menge mal Einzelpreis rechnen.';
+  }
+}
+
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    modus = p.dataset.m;
+    render();
+  });
+});
+document.getElementById('b-pruef').addEventListener('click', pruefen);
+document.getElementById('b-druck').addEventListener('click', function(){ window.print(); });
+render();
+})();
+</script>
+</body>
+</html>

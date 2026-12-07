@@ -1,0 +1,109 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Flächen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 4 «Grössen», Seite 14–15: Flächeneinheiten mit Faktor 100 sicher umrechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d4, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+var EINH = ['ha', 'a', 'm²', 'dm²', 'cm²', 'mm²'], FAK = [100, 100, 100, 100, 100];
+var REGEL = 'Bei Flächen ist jeder Schritt <b>100</b> (2 Nullen / 2 Stellen): ha ·100 a ·100 m² ·100 dm² ·100 cm² ·100 mm².';
+
+function umr(von, bis, x, art){
+  var diff = Math.abs(bis - von), mul = Math.pow(100, diff), mal = bis > von;
+  var ans = clean(mal ? x * mul : x / mul);
+  return {
+    frage: [tok(x), wort(EINH[von]), '=', '?', wort(EINH[bis])],
+    antwort: ans, komma: true, art: art,
+    weg: [
+      'Von <b>' + EINH[von] + '</b> nach <b>' + EINH[bis] + '</b>: ' + (mal ? '· ' : ': ') + fmt(mul) + ' (' + diff + (diff === 1 ? ' Schritt à 100' : ' Schritte à 100') + ')',
+      '<span class="zahl">' + fmt(x) + ' ' + (mal ? '· ' : ': ') + fmt(mul) + ' = <b>' + fmt(ans) + ' ' + EINH[bis] + '</b></span>'
+    ],
+    bild: function(){ return D.leisteSvg(EINH, FAK, { von: von, bis: bis }); },
+    regel: REGEL, tipp: 'Fläche = Faktor 100 pro Schritt (nicht 10!).',
+    diagnose: function(v){
+      if (Math.abs(v - clean(mal ? x * Math.pow(10, diff) : x / Math.pow(10, diff))) < 1e-9) return 'Achtung Falle: Bei Flächen gilt Faktor 100 pro Schritt, nicht 10!';
+      if (Math.abs(v - clean(mal ? x / mul : x * mul)) < 1e-9) return 'Falsche Richtung: ' + (mal ? 'zur kleineren Einheit malnehmen!' : 'zur grösseren Einheit teilen!');
+      return '';
+    }
+  };
+}
+
+function genMDmCm(stufe){
+  var paare = stufe === 1 ? [[2,3,[2,3,5,8],1], [3,4,[2,4,6],1], [3,2,[300,500,800],0], [4,3,[200,700,900],0]]
+    : stufe === 2 ? [[2,3,[1.5,2.4,0.6],1], [2,4,[1,2,3],1], [3,2,[150,240,60],0], [4,2,[20000,35000],0]]
+    : [[2,3,[0.25,1.08,3.45],1], [3,4,[0.35,1.25],1], [4,3,[45,125,8],0], [4,2,[5000,1500],0]];
+  var p = wahl(paare);
+  return umr(p[0], p[1], wahl(p[2]), 'm² ↔ dm² ↔ cm²');
+}
+
+function genCmMm(stufe){
+  var paare = stufe === 1 ? [[4,5,[2,4,5,9]], [5,4,[300,500,800]]]
+    : stufe === 2 ? [[4,5,[1.5,2.5,0.8]], [5,4,[150,250,45]]]
+    : [[4,5,[0.25,0.08,1.35]], [5,4,[25,80,140]]];
+  var p = wahl(paare);
+  return umr(p[0], p[1], wahl(p[2]), 'cm² ↔ mm²');
+}
+
+function genAHa(stufe){
+  var paare = stufe === 1 ? [[1,2,[2,4,6,10]], [2,1,[300,500,900]], [0,1,[2,3,5]], [1,0,[200,400]]]
+    : stufe === 2 ? [[1,2,[1.5,2.8,0.5]], [2,1,[150,250,80]], [0,1,[1.5,0.6,2.4]], [1,0,[150,250]]]
+    : [[0,2,[1,2,0.5]], [2,0,[10000,25000,5000]], [1,2,[0.35,1.25]]];
+  var p = wahl(paare);
+  return umr(p[0], p[1], wahl(p[2]), 'a, ha & m²');
+}
+
+function genBeruf(stufe){
+  var f = stufe === 1 ? function(){
+    var n = r(3, 6), dm = wahl([20, 30, 50]);
+    return { satz: 'Plattenleger: Eine Küche hat ' + (n * dm) + ' dm² Wandfläche? Nein — auf ' + n + ' m² Boden stehen ' + (n * 100) + ' Platten à 1 dm². Wie viele dm² sind ' + n + ' m²?',
+      a: n * 100, q: [n, wort('m²'), '=', '?', wort('dm²')], v: 2, z: 3, w: [n + ' m² · 100 = <b>' + (n * 100) + ' dm²</b>'] };
+  }() : stufe === 2 ? function(){
+    var ha = wahl([1.5, 2.4, 3.2]);
+    return { satz: 'Landwirtschaft · Garten: Ein Grundstück misst ' + fmt(ha) + ' ha.',
+      a: clean(ha * 100), q: ['Fläche:', '?', wort('a')], v: 0, z: 1, w: ['1 ha = 100 a', fmt(ha) + ' · 100 = <b>' + fmt(ha * 100) + ' a</b>'] };
+  }() : function(){
+    var m2 = wahl([1.2, 2.5, 0.8]);
+    return { satz: 'Malerei: Eine Schablone deckt 50 dm² ab, die Wand hat ' + fmt(m2) + ' m² (= ? dm²).',
+      a: clean(m2 * 100), q: ['Wand:', '?', wort('dm²')], v: 2, z: 3, w: ['1 m² = 100 dm²', fmt(m2) + ' · 100 = <b>' + fmt(m2 * 100) + ' dm²</b>'] };
+  }();
+  if (f.satz.indexOf('Nein') >= 0){
+    var m = r(3, 7);
+    f = { satz: 'Plattenleger: Ein Bad hat ' + m + ' m² Bodenfläche.',
+      a: m * 100, q: ['In dm²:', '?', wort('dm²')], v: 2, z: 3, w: ['1 m² = 100 dm²', m + ' · 100 = <b>' + (m * 100) + ' dm²</b>'] };
+  }
+  return {
+    satz: f.satz, frage: f.q, antwort: f.a, komma: true, art: 'Im Beruf',
+    weg: f.w, bild: function(){ return D.leisteSvg(EINH, FAK, { von: f.v, bis: f.z }); },
+    regel: REGEL, tipp: 'Faktor 100 pro Einheitenschritt.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd4-flaechen',
+  titel: 'Trainer Flächen',
+  kopf: '<span>Dossier 4 · Weiter üben · S. 14–15</span><span>Flächen</span>',
+  lead: 'ha · a · m² · dm² · cm² · mm² mit Faktor 100.',
+  bereiche: [
+    { id: 'm', name: 'm² ↔ dm² ↔ cm²', info: 'Faktor 100 pro Schritt', gen: genMDmCm },
+    { id: 'mm', name: 'cm² ↔ mm²', info: 'kleine Flächen', gen: genCmMm },
+    { id: 'aha', name: 'a, ha & m²', info: 'Landmasse', gen: genAHa },
+    { id: 'beruf', name: 'Im Beruf', info: 'Platten, Garten, Malerei', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

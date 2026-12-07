@@ -1,0 +1,379 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Wie oft passt der Bruch? · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 2 «Brüche», Seite 18: Dividieren mit Brüchen. Abmessen, verteilen und mal den Kehrwert.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.modus{margin-top:8px}
+.modus button{min-height:46px;font-size:17px}
+.task{text-align:center;font:800 30px/1.1 var(--ti);margin:8px 0 0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:4px 10px}
+.task .fr{font-size:.9em}
+.task .op{color:var(--k60);font-weight:700}
+.task .kl{display:inline-grid;place-items:center;min-width:1.2em;height:1.2em;border:2px dashed var(--a);border-radius:8px;color:var(--a-dunkel);font-size:.85em}
+.task .ziel{color:var(--gut)}
+.mx{display:inline-flex;align-items:center;gap:3px}
+.sub{text-align:center;margin:0 0 6px;font:700 15px var(--ti);color:var(--k60);min-height:20px}
+.sub .fr{font-size:13px}
+.sub.gut{color:var(--a-dunkel)}
+.pa .stage{padding:6px}
+.pa .stage svg{max-height:min(225px,33vh)}
+.fein{animation:ein .3s ease-out both}
+@keyframes ein{from{opacity:0}}
+.zieh{transition:transform .3s cubic-bezier(.3,.75,.3,1)}
+
+.rz{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.rz li{display:flex;align-items:center;gap:8px;font-size:17px;line-height:1.3;color:var(--k40);min-height:30px}
+.rz .nr{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--k20);display:inline-grid;place-items:center;font:800 14px var(--ti)}
+.rz li.jetzt{color:var(--k)}
+.rz li.jetzt .nr{border-color:var(--a);background:var(--a);color:#fff}
+.rz li.fertig{color:var(--k)}
+.rz li.fertig .nr{border-color:var(--a);color:var(--a-dunkel)}
+.rz b{font-family:var(--ti);white-space:nowrap}
+.rz .fr{font-size:15px}
+.rz .erg{color:var(--a-dunkel)}
+
+.pa .leiste{padding-top:8px}
+.frage{margin:0 0 8px;text-align:center;font:700 17px/1.3 var(--ti);min-height:24px}
+.frage.nein{color:var(--falsch)}
+.frage.gut{color:var(--gut)}
+.frage .fr{font-size:17px}
+.wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wahl button{min-height:60px;border:2px solid var(--a);border-radius:var(--r);background:#fff;font:800 26px var(--ti);cursor:pointer;color:var(--k)}
+.wahl button .fr{font-size:22px}
+.wahl button.nein{background:var(--falsch-hell);border-color:var(--falsch);color:var(--falsch)}
+.wahl button.gut{background:var(--gut);border-color:var(--gut);color:#fff}
+.wahl button:disabled{cursor:default}
+.unten{display:flex;justify-content:center;gap:18px;margin-top:2px}
+.unten .link{min-height:40px;padding:8px 4px 4px}
+@media (max-height:700px){
+ .task{font-size:27px;min-height:52px}
+ .pa .stage svg{max-height:min(210px,31vh)}
+ .rz li{font-size:16px;min-height:28px}
+ .wahl button{min-height:56px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz pa">
+ <div class="run"><span>Wie oft passt?</span><span>Ausprobieren · S. 18</span></div>
+
+ <div class="seg modus" role="group" aria-label="Art" id="modus">
+  <button type="button" data-m="passt" aria-pressed="true">Wie oft passt?</button>
+  <button type="button" data-m="vert" aria-pressed="false">Verteilen</button>
+ </div>
+
+ <p class="task" id="task" aria-live="polite"></p>
+ <p class="sub" id="sub"></p>
+ <div class="stage" id="stage"></div>
+
+ <ol class="rz">
+  <li id="z1"><span class="nr">1</span><span id="t1"></span></li>
+  <li id="z2"><span class="nr">2</span><span id="t2"></span></li>
+ </ol>
+
+ <div class="leiste">
+  <p class="frage" id="frage" aria-live="polite"></p>
+  <button type="button" class="btn prim voll hidden" id="los"></button>
+  <div class="wahl" id="wahl" role="group" aria-label="Antwort"></div>
+  <button type="button" class="btn prim voll hidden" id="neu">Neue Aufgabe</button>
+  <div class="unten"><button type="button" class="link" id="zeigen">Lösung zeigen</button></div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiterüben</b><br>Trainer mal und geteilt</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var W = 340, HELL = '#a9d0d3', HELL2 = '#cfe4e6', DUNKEL = '#1f7882', STRICH = '#333';
+var kgv = function(a, b){ return a / MB.ggt(a, b) * b; };
+
+/* passt: T = { z, zn, a, b }  →  z/zn : a/b, Ergebnis ganz.   schritt 1 Frage 1, 'mess' Abmessen, 2 Frage 2, 3 fertig
+   vert:  T = { a, b, n }      →  a/b : n.                       schritt 0 Knopf, 1 Frage, 3 fertig */
+var ST = { modus: 'passt', T: null, schritt: 1, gezeigt: false, busy: false, gemessen: 0, anim: false, opt: null };
+var ERST = { passt: { z: 3, zn: 1, a: 1, b: 2 }, vert: { a: 3, b: 4, n: 2 } };
+var gesehen = { passt: true, vert: false };
+
+function zahlHtml(z, n){
+  var g = MB.ggt(z, n); z /= g; n /= g;
+  if (n === 1) return MB.fmt(z);
+  if (z > n) return '<span class="mx">' + Math.floor(z / n) + MB.fr(z % n, n) + '</span>';
+  return MB.fr(z, n);
+}
+function nachher(z, n){
+  var g = MB.ggt(z, n), zz = z / g, nn = n / g, t = '';
+  if (g > 1 && nn !== 1) t += ' = ' + MB.fr(zz, nn);
+  if (nn === 1) t += ' = ' + MB.fmt(zz);
+  else if (zz > nn) t += ' = ' + zahlHtml(z, n);
+  return t;
+}
+function R(){ var T = ST.T; return T.z * T.b / (T.zn * T.a); }
+function verteilWort(n){ return n === 2 ? 'die Hälfte' : 'ein ' + MB.nennerWort(n, 1); }
+
+/* ---------- Bild: Wie oft passt? ---------- */
+var LX = 46, SBW = 288, MY = 6, MH = 18, SY = 50, SH = 34;
+function geo(){
+  var T = ST.T, L = kgv(T.zn, T.b), G = Math.ceil(T.z / T.zn), u = SBW / (G * L);
+  return { L: L, G: G, u: u, U: T.z * L / T.zn, P: T.a * L / T.b };
+}
+function zahlSvg(svg, x, y, z, n, fs, farbe){
+  var g = MB.ggt(z, n); z /= g; n /= g;
+  if (n === 1) svg.appendChild(MB.svg('text', { x: x, y: y + fs * .38, 'text-anchor': 'middle', 'font-size': fs * 1.3, 'font-weight': 800, fill: farbe }, String(z)));
+  else if (z > n){
+    svg.appendChild(MB.svg('text', { x: x - 9, y: y + fs * .45, 'text-anchor': 'middle', 'font-size': fs * 1.3, 'font-weight': 800, fill: farbe }, String(Math.floor(z / n))));
+    svg.appendChild(MB.svgFr(x + 6, y, z % n, n, fs * .9, farbe, 800));
+  } else svg.appendChild(MB.svgFr(x, y, z, n, fs, farbe, 800));
+}
+function bogen(svg, k, M, neu){
+  var x0 = LX + k * M.P * M.u, x1 = x0 + M.P * M.u, w = x1 - x0;
+  var p = MB.svg('path', { d: 'M' + (x0 + 1.5) + ' ' + (SY - 2) + 'Q' + ((x0 + x1) / 2) + ' ' + (SY - 16) + ' ' + (x1 - 1.5) + ' ' + (SY - 2), fill: 'none', stroke: DUNKEL, 'stroke-width': 1.8 });
+  var fs = Math.min(13, w * .55);
+  var t = MB.svg('text', { x: (x0 + x1) / 2, y: SY + SH / 2 + fs * .36, 'text-anchor': 'middle', 'font-size': fs.toFixed(1), 'font-weight': 800, fill: '#111', stroke: '#fff', 'stroke-width': 3, 'paint-order': 'stroke' }, String(k + 1));
+  if (neu && !MB.reduziert){ p.setAttribute('class', 'fein'); t.setAttribute('class', 'fein'); }
+  svg.appendChild(p); if (fs >= 7) svg.appendChild(t);
+}
+function bildP(){
+  var T = ST.T, M = geo(), g = M.L * M.u, i, end = LX + M.U * M.u;
+  var svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' 118', role: 'img', 'aria-label': 'Strecke ' + T.z + '/' + T.zn + ' Ganze, Messstück ' + T.a + '/' + T.b });
+  /* Strecke: Ganze abwechselnd hell, Rest des letzten Ganzen gestrichelt */
+  for (i = 0; i < M.G; i++){
+    var x0 = LX + i * g, x1 = Math.min(x0 + g, end);
+    svg.appendChild(MB.svg('rect', { x: x0, y: SY, width: x1 - x0, height: SH, fill: i % 2 ? HELL2 : HELL }));
+  }
+  if (end < LX + SBW - .5) svg.appendChild(MB.svg('rect', { x: end, y: SY, width: LX + SBW - end, height: SH, fill: '#fff', stroke: '#999', 'stroke-width': 1.2, 'stroke-dasharray': '4 3' }));
+  for (i = 1; i < M.G * M.L; i++) if (i % M.L) svg.appendChild(MB.svg('line', { x1: LX + i * M.u, y1: SY, x2: LX + i * M.u, y2: SY + SH, stroke: '#777', 'stroke-width': .8 }));
+  for (i = 1; i < M.G; i++) if (LX + i * g < end - .5) svg.appendChild(MB.svg('line', { x1: LX + i * g, y1: SY, x2: LX + i * g, y2: SY + SH, stroke: '#111', 'stroke-width': 2.4 }));
+  svg.appendChild(MB.svg('rect', { x: LX, y: SY, width: end - LX, height: SH, fill: 'none', stroke: '#111', 'stroke-width': 2.2 }));
+  /* Klammern «1 Ganzes» */
+  for (i = 0; i < M.G; i++){
+    var a = LX + i * g + 2, b = LX + (i + 1) * g - 2, m = (a + b) / 2, by = SY + SH + 4;
+    svg.appendChild(MB.svg('path', { d: 'M' + a + ' ' + by + 'V' + (by + 5) + 'H' + b + 'V' + by, fill: 'none', stroke: '#555', 'stroke-width': 1.2 }));
+    svg.appendChild(MB.svg('text', { x: m, y: by + 19, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#555' }, g >= 66 ? '1 Ganzes' : '1'));
+  }
+  zahlSvg(svg, 22, SY + SH / 2 + 1, T.z, T.zn, 12, '#111');
+  /* Bögen */
+  for (i = 0; i < ST.gemessen; i++) bogen(svg, i, M, false);
+  /* Messstück */
+  var st = MB.svg('g', { class: 'zieh' }), pw = M.P * M.u;
+  st.appendChild(MB.svg('rect', { x: LX, y: MY, width: pw, height: MH, fill: DUNKEL, rx: 2 }));
+  for (i = 1; i < M.P; i++) st.appendChild(MB.svg('line', { x1: LX + i * M.u, y1: MY, x2: LX + i * M.u, y2: MY + MH, stroke: '#fff', 'stroke-width': .9 }));
+  st.style.transform = 'translate(' + (Math.max(0, ST.gemessen - 1) * pw) + 'px,0px)';
+  svg.appendChild(st);
+  svg.appendChild(MB.svgFr(22, MY + MH / 2, T.a, T.b, 11, DUNKEL, 800));
+  ST.svg = svg; ST.stueck = st; ST.M = M;
+  return svg;
+}
+
+/* ---------- Bild: Verteilen ---------- */
+var VX = 100, VY = 34, VW = 180, VH = 140;
+function bildV(){
+  var T = ST.T, geteilt = ST.schritt >= 1, rows = geteilt ? T.n : 1, u = VW / T.b, v = VH / rows, i, j;
+  var svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' ' + (VY + VH + 4), role: 'img', 'aria-label': 'Ganzes in ' + T.b + ' Teile, ' + T.a + ' hell' + (geteilt ? ', in ' + T.n + ' Zeilen geteilt, ' + T.a + ' Felder dunkel' : '') });
+  for (i = 0; i < T.b; i++) for (j = 0; j < rows; j++){
+    var dk = geteilt && i < T.a && j === 0;
+    svg.appendChild(MB.svg('rect', { x: VX + i * u, y: VY + j * v, width: u + .3, height: v + .3, fill: dk ? DUNKEL : i < T.a ? HELL : '#fff', class: dk && ST.anim ? 'fein' : '' }));
+  }
+  for (i = 1; i < T.b; i++) svg.appendChild(MB.svg('line', { x1: VX + i * u, y1: VY, x2: VX + i * u, y2: VY + VH, stroke: STRICH, 'stroke-width': 1.6 }));
+  for (j = 1; j < rows; j++){
+    var l = MB.svg('line', { x1: VX, y1: VY + j * v, x2: VX + VW, y2: VY + j * v, stroke: STRICH, 'stroke-width': 1.6 });
+    if (ST.anim && !MB.reduziert){ l.setAttribute('class', 'fein'); l.style.animationDelay = (j * 120) + 'ms'; }
+    svg.appendChild(l);
+  }
+  svg.appendChild(MB.svg('rect', { x: VX, y: VY, width: VW, height: VH, fill: 'none', stroke: STRICH, 'stroke-width': 2.2 }));
+  var xa = VX + T.a * u;
+  svg.appendChild(MB.svg('path', { d: 'M' + (VX + 1) + ' ' + (VY - 4) + 'V' + (VY - 10) + 'H' + (xa - 1) + 'V' + (VY - 4), fill: 'none', stroke: '#17606a', 'stroke-width': 2 }));
+  svg.appendChild(MB.svgFr((VX + xa) / 2, VY - 24, T.a, T.b, 12, '#17606a', 800));
+  if (geteilt){
+    svg.appendChild(MB.svg('path', { d: 'M' + (VX - 4) + ' ' + (VY + 1) + 'H' + (VX - 10) + 'V' + (VY + v - 1) + 'H' + (VX - 4), fill: 'none', stroke: DUNKEL, 'stroke-width': 2.4 }));
+    svg.appendChild(MB.svg('text', { x: VX - 16, y: VY + v / 2 + 5, 'text-anchor': 'end', 'font-size': 13, 'font-weight': 800, fill: DUNKEL }, '1 Teil'));
+  }
+  svg.appendChild(MB.svg('text', { x: VX + VW + 6, y: VY + VH - 4, 'font-size': 12, 'font-weight': 700, fill: '#666' }, '1 Ganzes'));
+  return svg;
+}
+function bild(){ var svg = ST.modus === 'passt' ? bildP() : bildV(); $('stage').innerHTML = ''; $('stage').appendChild(svg); ST.anim = false; }
+
+/* ---------- Text ---------- */
+function aufgabe(){
+  var T = ST.T, fertig = ST.schritt === 3, s = $('sub');
+  s.className = 'sub';
+  if (ST.modus === 'passt'){
+    $('task').innerHTML = zahlHtml(T.z, T.zn) + '<span class="op">:</span>' + MB.fr(T.a, T.b) + '<span class="op">=</span>' + (fertig ? '<span class="ziel">' + R() + '</span>' : '<span class="kl">?</span>');
+    s.innerHTML = zahlHtml(T.z, T.zn) + ' geteilt durch ' + MB.fr(T.a, T.b);
+  } else {
+    $('task').innerHTML = MB.fr(T.a, T.b) + '<span class="op">:</span><span>' + T.n + '</span><span class="op">=</span>' + (fertig ? '<span class="ziel">' + zahlHtml(T.a, T.b * T.n) + '</span>' : '<span class="kl">?</span>');
+    if (fertig){ s.className = 'sub gut'; s.innerHTML = 'Durch ' + T.n + ' teilen heisst: ' + verteilWort(T.n) + ' davon nehmen.'; }
+    else s.innerHTML = MB.fr(T.a, T.b) + ' auf ' + T.n + ' gleiche Teile verteilen';
+  }
+}
+function zeilen(){
+  var T = ST.T, s = ST.schritt, z1 = $('z1'), z2 = $('z2');
+  if (ST.modus === 'passt'){
+    var r = R();
+    z1.className = s === 1 || s === 'mess' ? 'jetzt' : 'fertig';
+    z2.className = s === 2 ? 'jetzt' : s === 3 ? 'fertig' : '';
+    $('t1').innerHTML = s === 2 || s === 3 ? 'Abmessen: <b>' + r + '-mal</b>' : 'Abmessen: Wie oft passt das Stück?';
+    $('t2').innerHTML = s === 3 ? 'Mal den Kehrwert: <b class="erg">' + MB.fr(T.z, T.zn) + ' · ' + MB.fr(T.b, T.a) + ' = ' + MB.fr(T.z * T.b, T.zn * T.a) + ' = ' + r + '</b>' : 'Mal den Kehrwert';
+  } else {
+    z1.className = s === 3 ? 'fertig' : s === 1 ? 'jetzt' : '';
+    z2.className = s === 3 ? 'fertig' : '';
+    $('t1').innerHTML = s === 3 ? 'Zahl als Bruch: <b>' + T.n + ' = ' + MB.fr(T.n, 1) + '</b>, Kehrwert <b>' + MB.fr(1, T.n) + '</b>' : 'Zahl als Bruch, Kehrwert';
+    $('t2').innerHTML = s === 3 ? 'Mal den Kehrwert: <b class="erg">' + MB.fr(T.a, T.b) + ' · ' + MB.fr(1, T.n) + ' = ' + MB.fr(T.a, T.b * T.n) + nachher(T.a, T.b * T.n) + '</b>' : 'Mal den Kehrwert';
+  }
+}
+
+/* ---------- Knöpfe: Liste von { k: Schlüssel, h: HTML, w: Wert }, die erste ist richtig ---------- */
+function knoepfe(liste){
+  var opt = [];
+  liste.forEach(function(o){
+    if (opt.length >= 3 || !(o.w > 0) || !isFinite(o.w)) return;
+    if (opt.some(function(q){ return Math.abs(q.w - o.w) < 1e-9 || q.k === o.k; })) return;
+    opt.push(o);
+  });
+  ST.ans = liste[0].k;
+  opt.sort(function(p, q){ return p.w - q.w; });
+  $('wahl').innerHTML = opt.map(function(o){ return '<button type="button" data-v="' + o.k + '">' + o.h + '</button>'; }).join('');
+}
+function zahlO(n){ return { k: String(n), h: String(n), w: n }; }
+function bruchO(z, n){ return { k: z + '/' + n, h: MB.fr(z, n), w: z / n }; }
+function bruchZahlO(z, n){ var g = MB.ggt(z, n); return { k: z / g + '/' + n / g, h: zahlHtml(z, n), w: z / n }; }
+
+function leiste(){
+  var T = ST.T, s = ST.schritt, f = $('frage'), p = ST.modus === 'passt';
+  $('los').classList.toggle('hidden', s !== 0);
+  $('wahl').classList.toggle('hidden', !(s === 1 || s === 2));
+  $('neu').classList.toggle('hidden', s !== 3);
+  $('zeigen').classList.toggle('hidden', s === 3);
+  f.className = 'frage';
+  if (s === 0){
+    f.innerHTML = MB.fr(T.a, T.b) + ' vom Ganzen ist hell.';
+    $('los').textContent = 'Auf ' + T.n + ' verteilen';
+  } else if (p && s === 1){
+    var r = R();
+    f.innerHTML = 'Wie oft passt ' + MB.fr(T.a, T.b) + ' in ' + zahlHtml(T.z, T.zn) + '?';
+    knoepfe([zahlO(r), bruchZahlO(T.z * T.a, T.zn * T.b), T.a > 1 ? zahlO(T.z * T.b / T.zn) : null, zahlO(r - 1), zahlO(r + 1), zahlO(r + 2)].filter(Boolean));
+  } else if (p && s === 'mess'){
+    f.innerHTML = 'Abmessen: ' + ST.gemessen + '-mal';
+  } else if (p && s === 2){
+    f.innerHTML = 'Rechnen: ' + zahlHtml(T.z, T.zn) + ' : ' + MB.fr(T.a, T.b) + ' = ' + MB.fr(T.z, T.zn) + ' · ?';
+    knoepfe([bruchO(T.b, T.a), bruchO(T.a, T.b), bruchO(T.zn, T.z), bruchO(T.b, T.a + 1), bruchO(T.a, 2 * T.b)]);
+  } else if (!p && s === 1){
+    f.innerHTML = 'Welcher Bruchteil vom Ganzen ist 1 Teil?';
+    var bn = T.b * T.n;
+    knoepfe([bruchO(T.a, bn), bruchO(T.a * T.n, T.b), T.a > 1 ? bruchO(1, bn) : null, bruchO(T.a, T.b + T.n), bruchO(T.a + 1, bn), bruchO(T.a, 2 * bn)].filter(Boolean));
+  } else if (s === 3){
+    f.className = ST.gezeigt ? 'frage' : 'frage gut';
+    f.innerHTML = (ST.gezeigt ? 'So geht es: ' : 'Richtig: ') + (p
+      ? R() + '-mal, wie abgemessen.'
+      : MB.fr(T.a, T.b) + ' : ' + T.n + ' = ' + zahlHtml(T.a, T.b * T.n));
+  }
+}
+function alles(){ bild(); aufgabe(); zeilen(); leiste(); }
+
+/* ---------- Abmessen (Animation) ---------- */
+function abmessen(cb){
+  var r = R(), M = ST.M, pw = M.P * M.u, dt = MB.reduziert ? 0 : Math.min(380, 3600 / r), k = 0;
+  ST.schritt = 'mess'; ST.busy = true; ST.gemessen = 0;
+  zeilen(); leiste();
+  (function schritt(){
+    ST.stueck.style.transform = 'translate(' + (k * pw) + 'px,0px)';
+    setTimeout(function(){
+      bogen(ST.svg, k, M, true);
+      k++; ST.gemessen = k; $('frage').innerHTML = 'Abmessen: ' + k + '-mal';
+      if (k < r) setTimeout(schritt, dt * .4);
+      else setTimeout(function(){ ST.busy = false; ST.schritt = 2; alles(); if (cb) cb(); }, MB.reduziert ? 0 : 500);
+    }, dt * .6);
+  })();
+}
+
+/* ---------- Bedienung ---------- */
+function weiter(cb){
+  var s = ST.schritt;
+  if (ST.modus === 'passt'){
+    if (s === 1){ abmessen(cb); return; }
+    ST.schritt = 3; ST.gemessen = R(); alles();
+  } else {
+    if (s === 0){ ST.schritt = 1; ST.anim = true; } else ST.schritt = 3;
+    alles();
+  }
+  if (cb){ ST.busy = true; setTimeout(function(){ ST.busy = false; cb(); }, MB.reduziert ? 0 : 600); }
+}
+$('los').addEventListener('click', function(){ if (!ST.busy) weiter(); });
+$('wahl').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b || b.disabled || ST.busy) return;
+  var v = b.getAttribute('data-v'), T = ST.T, f = $('frage'), s = ST.schritt;
+  if (v === ST.ans){ weiter(); return; }
+  b.className = 'nein'; b.disabled = true;
+  if (!MB.reduziert) b.classList.add('wackeln');
+  f.className = 'frage nein';
+  var bs = MB.fr(T.a, T.b);
+  if (ST.modus === 'passt' && s === 1){
+    var g = MB.ggt(T.z * T.a, T.zn * T.b);
+    if (v === (T.z * T.a / g) + '/' + (T.zn * T.b / g)) f.innerHTML = 'Das wäre ' + zahlHtml(T.z, T.zn) + ' · ' + bs + '. Geteilt fragt: Wie oft passt ' + bs + ' hinein?';
+    else if (T.a > 1 && v === String(T.z * T.b / T.zn)) f.innerHTML = 'Das wären Stücke von ' + MB.fr(1, T.b) + '. Das Stück ist ' + bs + ' lang.';
+    else f.innerHTML = 'Zählen Sie: Wie viele Stücke ' + bs + ' haben Platz?';
+  } else if (ST.modus === 'passt'){
+    if (v === T.a + '/' + T.b) f.innerHTML = 'Den zweiten Bruch umdrehen: ' + bs + ' → ' + MB.fr(T.b, T.a) + '.';
+    else if (v === T.zn + '/' + T.z) f.innerHTML = 'Nur den zweiten Bruch umdrehen. Der erste bleibt.';
+    else f.innerHTML = 'Kehrwert: Zähler und Nenner tauschen.';
+  } else {
+    var bn = T.b * T.n;
+    if (v === T.a * T.n + '/' + T.b) f.innerHTML = 'Das wäre ' + bs + ' · ' + T.n + '. Beim Verteilen wird jeder Teil kleiner.';
+    else if (v === '1/' + bn) f.innerHTML = 'Zählen Sie alle dunklen Felder.';
+    else if (v === T.a + '/' + (T.b + T.n)) f.innerHTML = 'Nicht plus: ' + T.b + ' Spalten, jede in ' + T.n + ' Felder geteilt.';
+    else f.innerHTML = 'Zählen Sie: Wie viele Felder hat das Ganze? Wie viele sind dunkel?';
+  }
+});
+$('zeigen').addEventListener('click', function(){
+  if (ST.busy || ST.schritt === 3) return;
+  ST.gezeigt = true;
+  (function lauf(){ if (ST.schritt !== 3) weiter(lauf); })();
+});
+
+function laden(T){
+  ST.T = T; ST.schritt = ST.modus === 'passt' ? 1 : 0; ST.gezeigt = false; ST.busy = false; ST.gemessen = 0; ST.anim = false;
+  alles();
+}
+var TEILER = [[1, 2], [1, 3], [1, 4], [1, 5], [1, 6], [1, 8], [2, 3], [3, 4], [2, 5], [3, 8]];
+function zufall(){
+  var alt = ST.T && JSON.stringify(ST.T), T, ganz = Math.random() < .55;
+  do {
+    T = null;
+    if (ST.modus === 'passt'){
+      var d = MB.wahl(TEILER), r = MB.zufall(2, 16), z = r * d[0], zn = d[1], g = MB.ggt(z, zn);
+      z /= g; zn /= g;
+      var G = Math.ceil(z / zn), L = kgv(zn, d[1]);
+      if ((zn === 1) === ganz && G <= 6 && G * L <= 48) T = { z: z, zn: zn, a: d[0], b: d[1] };
+    } else {
+      var b = MB.wahl([2, 3, 4, 5, 6, 8]), a = MB.zufall(1, b - 1), n;
+      if (MB.ggt(a, b) !== 1) continue;
+      if (a > 1 && Math.random() < .25){ var tl = []; for (var k = 2; k <= a; k++) if (a % k === 0) tl.push(k); n = MB.wahl(tl); }
+      else n = MB.zufall(2, 5);
+      if (b * n <= 48) T = { a: a, b: b, n: n };
+    }
+  } while (!T || JSON.stringify(T) === alt);
+  return T;
+}
+$('neu').addEventListener('click', function(){ if (!ST.busy) laden(zufall()); });
+$('modus').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b || ST.busy) return;
+  ST.modus = b.getAttribute('data-m');
+  [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  var T = gesehen[ST.modus] ? zufall() : JSON.parse(JSON.stringify(ERST[ST.modus]));
+  gesehen[ST.modus] = true;
+  laden(T);
+});
+
+laden(JSON.parse(JSON.stringify(ERST.passt)));
+})();
+</script>
+</body>
+</html>

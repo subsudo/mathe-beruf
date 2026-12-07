@@ -1,0 +1,78 @@
+/* Rechenstrich (Ausprobieren S. 4 und 6). Ergänzt gemeinsam/stil.css.
+   Handy zuerst: oben die Aufgabe (Zahlen antippbar), dann Weg, Rechenstrich, Knopfleiste immer sichtbar unten. */
+.rs{padding-bottom:0}
+.rs .run{font-size:14px}
+
+/* Aufgabe */
+.karte{text-align:center;padding:12px 0 6px}
+.gl{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 8px;font:800 34px/1.1 var(--ti);font-variant-numeric:tabular-nums}
+.gl .op{color:var(--k60);font-weight:700}
+.chip{font:inherit;min-width:2.1em;min-height:54px;padding:0 .22em;border:2px solid var(--a);border-radius:10px;background:var(--t);color:var(--k);cursor:pointer;position:relative}
+.chip::after{content:"";position:absolute;right:4px;bottom:4px;width:9px;height:9px;border-right:2.5px solid var(--a);border-bottom:2.5px solid var(--a);transform:rotate(45deg) translate(-2px,-2px);opacity:.75}
+.chip:active{transform:translateY(1px)}
+.erg{min-width:1.6em}
+.erg.offen{color:var(--a)}
+.kopf{min-height:28px;margin-top:6px;font:700 20px var(--ti);color:var(--k60);font-variant-numeric:tabular-nums}
+.aendern{display:flex;justify-content:center;align-items:center;gap:6px 14px;flex-wrap:wrap;margin:4px 0 0;font-size:15px;color:var(--k60)}
+.link{border:0;background:none;padding:10px 4px;min-height:44px;font:700 15px var(--ti);color:var(--a-dunkel);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Weg und Regel */
+.wege{margin-top:6px}
+.wege button{font-size:15px;min-height:48px;padding:4px 2px}
+.regel{margin:8px 2px 6px;font-size:16px;line-height:1.35;color:var(--k80);min-height:44px}
+
+/* Bild */
+.stage{background:var(--t);border-radius:var(--r);padding:4px 0 2px;margin-bottom:4px;touch-action:manipulation}
+.stage svg{display:block;width:100%;height:auto;overflow:visible}
+.stage text{font-family:var(--ti);font-variant-numeric:tabular-nums}
+.fade{transition:opacity .35s ease}
+
+/* Knopfleiste: bleibt beim Scrollen unten sichtbar */
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:0 -16px;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{flex-wrap:nowrap}
+.leiste .btn{padding:0 12px;font-size:17px;white-space:nowrap}
+.leiste .btn.gross{flex:1 1 auto}
+.leiste .btn:not(.gross){flex:0 1 auto}
+.leiste .btn.prim:only-of-type,.leiste #nochmals.prim{flex:1 1 auto}
+.leiste .btn.hidden{display:none}
+.nochzeile{display:flex;justify-content:space-between;align-items:center;gap:8px}
+.noch{font:700 18px var(--ti);margin:0}
+.noch span{color:var(--a-dunkel)}
+.noch.gut{color:var(--gut)}
+.spr{display:flex;gap:10px;margin-top:6px}
+.spr #eingabe{flex:1 1 auto;color:#fff;font-size:18px}
+.spr .btn.zur{flex:0 0 64px}
+.spr .btn{min-height:48px;padding:0 2px;font-size:17px;color:var(--a-dunkel);border-color:var(--a)}
+.spr .btn.zur{border-color:var(--k40)}
+.spr .btn svg{width:26px;height:26px}
+
+/* Schritte und Resultat */
+ol.schritte{list-style:none;margin:10px 0 0;padding:0;display:grid;gap:4px;font-variant-numeric:tabular-nums}
+ol.schritte li{font-size:19px}
+ol.schritte li::before{content:attr(data-n);display:inline-block;width:26px;color:var(--a-dunkel);font:800 17px var(--ti)}
+.resultat{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--k20);font-size:19px}
+.resultat b{font-family:var(--ti)}
+.weiter{margin-top:22px;padding:14px 16px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
+.weiter b{font:700 17px var(--ti)}
+.weiter span{color:var(--k60);font-size:15px}
+.rs .fuss{padding-bottom:20px}
+
+/* Blatt zum Zahl-Ändern */
+.blatt-hg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.blatt{width:100%;max-width:480px;background:#fff;border-radius:16px 16px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.bkopf{display:flex;justify-content:space-between;align-items:center;font:800 19px var(--ti)}
+.bkopf .x{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;cursor:pointer;margin-right:-10px}
+.bkopf .x svg{width:22px;height:22px}
+.bwert{margin:4px auto 2px;min-height:64px;max-width:220px;border:2.5px solid var(--a);border-radius:12px;display:grid;place-items:center;font:800 40px var(--ti);font-variant-numeric:tabular-nums}
+.bwert.frisch{color:var(--k60)}
+.bhin{text-align:center;margin:4px 0 10px;font-size:15px;color:var(--k60)}
+.bhin.fehler{color:var(--falsch);font-weight:700}
+.blatt .tasten button{min-height:56px}
+
+@media (max-width:360px){
+ .gl{font-size:30px}
+ .wege button{font-size:14px}
+}
+@media (min-width:600px){
+ .rs{max-width:640px}
+}

@@ -1,0 +1,177 @@
+/* Dossier 8 «Geometrie»: Akzent Kobalt (#2f5f9e), Hilfsfarbe Orange (#c9561a), mobile-first (375×667).
+   Ergänzt ../gemeinsam/stil.css (nach ihr einbinden). Richtig/falsch bleiben grün/rot aus stil.css. */
+:root{
+ --a:#2f5f9e;          /* Kobalt (Heft D8: --a) */
+ --a-dunkel:#1e4273;   /* für kleine Schrift auf Weiss/Tönung */
+ --t:#e4ebf5;          /* Erklärfläche (Heft D8: --t) */
+ --af:#b8cce6;         /* helle Füllung für Figuren/Modelle (Heft D8: --af) */
+ --am:#a1b7d3;         /* deckender Mittelton für 3D-Seitenflächen */
+ --mk:#c9561a;         /* Hilfsfarbe Orange für markierte Kanten, Höhen, Bögen, Pfeile */
+}
+
+/* ---------- Kompakte Trainer-Ergänzungen (375×667 ohne Scrollen) ---------- */
+.kachel{min-height:64px;padding:8px 12px}
+.kachel b{font-size:18px}
+.kachel span{font-size:14px}
+h1{margin-top:10px;font-size:24px}
+.tkopf{padding:2px 0 4px}
+.aufgabe{min-height:0;padding:2px 0 4px}
+.art{margin-bottom:4px}
+.frage{font-size:26px;gap:4px 8px}
+.satz+.frage{font-size:24px}
+.satz{margin:0 0 4px;font-size:16.5px;line-height:1.32;color:var(--k80);width:100%}
+.rm{min-height:22px;margin-top:4px;font-size:17px}
+.tippzeile{margin-top:3px;font-size:15px}
+.tasten{gap:6px}
+.tasten button{min-height:48px;font-size:23px}
+.unter{margin-top:6px}
+.fig-box{width:100%;background:var(--t);border-radius:var(--r);padding:6px 8px;margin:0 auto 4px}
+.fig-box svg{display:block;width:100%;height:94px;max-height:94px;overflow:visible}
+.weg svg{max-height:106px;width:100%;display:block;margin:6px auto 2px;overflow:visible}
+.weg li{font-size:17px;line-height:1.32}
+
+/* ---------- Ausprobieren-Seiten & Werkzeuge ---------- */
+.wz{padding-bottom:0}
+.wz .run{font-size:14px}
+.karte-kopf{text-align:center;padding:6px 0 2px}
+.gl{display:flex;justify-content:center;align-items:center;flex-wrap:wrap;gap:6px 8px;font:800 24px/1.15 var(--ti);font-variant-numeric:tabular-nums}
+.gl .op{color:var(--k60);font-weight:700}
+.chip{font:inherit;min-width:2em;min-height:48px;padding:0 12px;border:2px solid var(--a);border-radius:10px;background:var(--t);color:var(--k);cursor:pointer;position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px}
+.chip:active{transform:translateY(1px)}
+.link{border:0;background:none;padding:8px 4px;min-height:44px;font:700 15px var(--ti);color:var(--a-dunkel);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
+
+/* Modus-Pills */
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.pill{min-height:48px;min-width:48px;padding:0 12px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 15.5px var(--ti);color:var(--k);cursor:pointer}
+.pill[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+
+.regel{margin:6px 2px;font-size:15px;line-height:1.35;color:var(--k80);text-align:center}
+.regel b{color:var(--a-dunkel)}
+.formel-tag{display:inline-block;padding:2px 9px;border-radius:6px;background:#fff;border:1.5px solid var(--a);font:800 15px var(--ti);color:var(--a-dunkel);margin-bottom:4px}
+
+/* Erklärfläche / Bühne */
+.stage{background:var(--t);border-radius:var(--r);padding:10px;margin:6px 0;touch-action:manipulation;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stage svg{display:block;width:100%;max-height:215px;height:auto;overflow:visible;-webkit-tap-highlight-color:transparent}
+.stage svg text,.fig-box svg text,.weg svg text{font-family:var(--tx);font-variant-numeric:tabular-nums}
+
+/* Schritt-Anzeige / Ergebnis */
+.meldung{min-height:26px;margin:6px 0 0;font:700 17.5px/1.3 var(--ti);text-align:center}
+.meldung.gut{color:var(--gut)}
+.meldung.nein{color:var(--falsch)}
+ol.schritte{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:3px;font-variant-numeric:tabular-nums}
+ol.schritte li{font-size:17px;line-height:1.3}
+ol.schritte li::before{content:attr(data-n);display:inline-block;width:24px;color:var(--a-dunkel);font:800 16px var(--ti)}
+.resultat{margin:6px 0 0;padding-top:6px;border-top:1px solid var(--k20);font-size:17.5px;text-align:center;font-variant-numeric:tabular-nums}
+
+/* Sticky Aktionsleiste unten */
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:8px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{flex-wrap:nowrap}
+.leiste .btn{padding:0 12px;font-size:16px;white-space:nowrap}
+
+.weiter{margin-top:14px;padding:12px 14px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
+.weiter b{font:700 17px var(--ti);display:block}
+.weiter span{color:var(--k60);font-size:14px;display:block}
+.wz .fuss{padding-bottom:16px}
+
+/* Stepper (− Wert +) */
+.stell{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px;margin:6px 0}
+.stell.drei{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.st{border:1.5px solid var(--k20);border-radius:var(--r);padding:5px;text-align:center;background:#fff;min-width:0}
+.stell.drei .st{padding:4px 3px}
+.st .lab{font:700 12.5px var(--ti);color:var(--k60);margin-bottom:3px;white-space:nowrap}
+.st .reihe{display:flex;align-items:center;justify-content:space-between;gap:2px}
+.st button{width:46px;height:48px;flex:none;border:1.5px solid var(--a);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 24px/1 var(--ti);cursor:pointer;display:grid;place-items:center;padding:0}
+.stell.drei .st button{width:35px;height:48px;font-size:21px}
+.st button:disabled{opacity:.3;cursor:default}
+.st output{font:800 18px var(--ti);font-variant-numeric:tabular-nums;min-width:1.1em}
+
+/* Blatt von unten (Ziffern-Tastatur) */
+.blatt-hg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.blatt{width:100%;max-width:480px;background:#fff;border-radius:16px 16px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.bkopf{display:flex;justify-content:space-between;align-items:center;font:800 18px var(--ti)}
+.bkopf .x{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;cursor:pointer;margin-right:-10px}
+.bkopf .x svg{width:22px;height:22px}
+.bwert{margin:4px auto 2px;min-height:56px;max-width:240px;border:2.5px solid var(--a);border-radius:12px;display:grid;place-items:center;font:800 34px var(--ti);font-variant-numeric:tabular-nums}
+.bwert.frisch{color:var(--k60)}
+.bhin{text-align:center;margin:4px 0 8px;font-size:14px;color:var(--k60)}
+.bhin.fehler{color:var(--falsch);font-weight:700}
+.blatt .tasten button{min-height:52px}
+
+/* Würfelnetz interaktiv */
+.net-wrap{display:flex;gap:12px;align-items:center;justify-content:center;width:100%;flex-wrap:wrap}
+.net-grid{display:grid;grid-template-columns:repeat(5,44px);gap:4px}
+.net-cell{width:44px;height:44px;border:1.5px solid var(--k20);border-radius:7px;background:#fff;cursor:pointer;font:800 16px var(--ti);display:grid;place-items:center;color:var(--k)}
+.net-cell.on{border-color:var(--a);background:var(--af);color:#111}
+.net-cell.p1{background:#b8cce6;border-color:#2f5f9e}
+.net-cell.p2{background:#fff;border-color:#2f5f9e;box-shadow:inset 0 0 0 2px var(--a)}
+.net-cell.p3{background:#d6dce6;border-color:#445}
+.net-cell.bad{background:var(--falsch-hell);border-color:var(--falsch);color:var(--falsch)}
+
+/* Memory (Formen-Memory S. 3) */
+.skopf{display:flex;align-items:center;gap:8px;padding:4px 0 8px;font:700 16px var(--ti);color:var(--k80)}
+.skopf .x{flex:none;width:48px;height:48px;border:0;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;margin-left:-10px}
+.skopf .x svg{width:22px;height:22px}
+.skopf .paare{flex:1}
+.skopf .zuege{font-variant-numeric:tabular-nums}
+.feldm{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.feldm.r3{grid-template-columns:repeat(3,1fr);gap:10px}
+.karte{position:relative;aspect-ratio:1/1.08;border:0;padding:0;background:none;cursor:pointer;perspective:600px;-webkit-tap-highlight-color:transparent}
+.feldm.r3 .karte{aspect-ratio:1/.92}
+.karte .in{position:absolute;inset:0;transition:transform .32s ease;transform-style:preserve-3d}
+.karte.offen .in{transform:rotateY(180deg)}
+.karte .s{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;overflow:hidden}
+.karte .hinten{background:var(--t) repeating-linear-gradient(45deg,transparent 0 7px,rgba(47,95,158,.14) 7px 9px);border:1.5px solid #adc2de}
+.karte .hinten::after{content:"";width:34%;height:34%;border-radius:6px;border:2px solid rgba(47,95,158,.36);transform:rotate(45deg)}
+.karte .vorne{transform:rotateY(180deg);background:#fff;border:2px solid var(--k40);padding:4px;text-align:center}
+.karte .vorne svg{width:90%;height:90%;overflow:visible}
+.karte .wort{font:700 14px/1.15 var(--ti)}
+.karte .formel{font:800 13.5px/1.2 var(--ti);color:var(--a-dunkel)}
+.feldm.r3 .karte .wort{font-size:16px}
+.karte.gefunden .vorne{border-color:var(--gut);box-shadow:inset 0 0 0 1.5px var(--gut)}
+.karte.gefunden .vorne>*{opacity:.55}
+.karte.daneben .vorne{border-color:var(--falsch);box-shadow:inset 0 0 0 1.5px var(--falsch)}
+.mmeld{min-height:46px;margin:8px 0 0;font:700 17px/1.3 var(--ti);text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.mmeld.gut{color:var(--gut)}
+.mmeld.nein{color:var(--falsch)}
+.mmeld.info{color:var(--k80)}
+
+/* Domino (Geo-Domino S. 13) */
+.dom-board{background:var(--t);border-radius:var(--r);padding:8px;margin:4px 0;display:flex;flex-wrap:wrap;gap:6px;align-items:center;justify-content:flex-start;min-height:84px}
+.dom-placed{display:flex;align-items:stretch;border:1.5px solid var(--a);border-radius:8px;background:#fff;overflow:hidden;font:700 13px/1.15 var(--ti)}
+.dom-placed .dl,.dom-placed .dr{padding:5px 7px;display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;min-height:44px;text-align:center}
+.dom-placed .dl{background:var(--af);color:#111;border-right:1.5px solid var(--a)}
+.dom-placed .dr.open{background:#fff7f2;color:var(--mk);border-left:1.5px dashed var(--mk)}
+.dom-hand{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:8px}
+.dom-tile{display:grid;grid-template-columns:minmax(56px,.75fr) 1.25fr;border:2px solid var(--k20);border-radius:10px;background:#fff;padding:0;min-height:58px;cursor:pointer;overflow:hidden;text-align:center}
+.dom-tile:hover,.dom-tile:focus-visible{border-color:var(--a)}
+.dom-tile .dl,.dom-tile .dr{display:flex;flex-direction:column;gap:2px;align-items:center;justify-content:center;padding:5px 6px;font:700 13.5px/1.15 var(--ti)}
+.dom-tile .dl{border-right:1.5px solid var(--k20);background:var(--k05)}
+.dom-tile .dr svg,.dom-tile .dl svg,.dom-placed svg{height:34px;width:auto;max-width:56px;overflow:visible}
+.dom-tile.falsch{border-color:var(--falsch);background:var(--falsch-hell)}
+
+@media (max-width:360px){
+ .gl{font-size:21px}
+ .dom-hand{grid-template-columns:1fr}
+ .net-grid{grid-template-columns:repeat(5,40px)}
+ .net-cell{width:40px;height:40px}
+}
+@media (min-width:600px){
+ .wz{max-width:640px}
+}
+@media (min-height:720px){
+ .fig-box{padding:12px 16px;margin:4px auto 10px}
+ .fig-box svg{height:152px;max-height:152px}
+ .satz{font-size:19px;line-height:1.4;margin:4px 0 10px}
+ .frage{font-size:32px}
+ .satz+.frage{font-size:28px}
+ .stage svg{max-height:250px}
+ .tasten button{min-height:54px;font-size:25px}
+}
+@media (prefers-reduced-motion:reduce){
+ .karte .in{transition:none}
+}
+@media print{
+ .no-print,.run,.fuss,.weiter{display:none!important}
+ body{background:#fff}
+ .wrap{max-width:none;padding:0;min-height:0}
+}

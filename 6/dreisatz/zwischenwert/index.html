@@ -1,0 +1,95 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Schlauer Zwischenwert · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 6 «Zuordnungen und Dreisatz», Seite 10: Warum ein cleverer Zwischenwert Kommazahlen vermeidet.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d6.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 6 · Ausprobieren · S. 10</span><span>Schlauer Zwischenwert</span></div>
+ <h1 style="margin-top:10px">Schlauer Zwischenwert</h1>
+ <p class="lead" style="margin-bottom:8px">Manchmal sparst du Kommazahlen, wenn du über einen gemeinsamen Teiler statt über 1 rechnest.</p>
+
+ <div class="pills" id="sz" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-i="0" aria-pressed="true">6 → 9 (CHF 10.–)</button>
+  <button type="button" class="pill" data-i="1" aria-pressed="false">8 → 12 (CHF 14.–)</button>
+  <button type="button" class="pill" data-i="2" aria-pressed="false">15 → 20 (CHF 21.–)</button>
+ </div>
+
+ <div class="seg" id="weg-seg" role="group" aria-label="Rechenweg vergleichen" style="margin-top:6px">
+  <button type="button" data-w="zw" aria-pressed="true">Schlauer Zwischenwert</button>
+  <button type="button" data-w="eins" aria-pressed="false">Weg über 1</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="fig-box" id="svg-box"></div>
+  <p class="erkl" id="komm" style="margin:6px 0 0;min-height:24px"></p>
+ </div>
+
+ <a class="weiter" href="../sicher/"><span><b>Weiter üben</b><span>Trainer Sicher im Dreisatz (S. 11)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d6;
+var PAARE = [
+  { sp1: 'Hefte', sp2: 'Preis (CHF)', a: 6, wa: 10, b: 9, zw: 3 },
+  { sp1: 'Meter', sp2: 'Preis (CHF)', a: 8, wa: 14, b: 12, zw: 4 },
+  { sp1: 'Büchsen', sp2: 'Preis (CHF)', a: 15, wa: 21, b: 20, zw: 5 }
+];
+var idx = 0;
+var weg = 'zw';
+
+function render(){
+  var q = PAARE[idx];
+  document.querySelectorAll('#sz .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.i) === idx));
+  });
+  document.querySelectorAll('#weg-seg button').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.w === weg));
+  });
+
+  var ziel = D.clean(q.wa / q.a * q.b);
+  if (weg === 'zw'){
+    var teiler = q.a / q.zw;
+    var mal = q.b / q.zw;
+    var zwPreis = D.clean(q.wa / teiler);
+    document.getElementById('svg-box').innerHTML = D.dsSvg(
+      q.sp1, q.sp2,
+      [[String(q.a), D.chf(q.wa)], [String(q.zw), D.chf(zwPreis)], [String(q.b), D.chf(ziel)]],
+      [': ' + teiler, '· ' + mal], [': ' + teiler, '· ' + mal]
+    );
+    document.getElementById('komm').textContent =
+      'Über ' + q.zw + ' (grösster gemeinsamer Teiler von ' + q.a + ' und ' + q.b + ') bleiben alle Zwischenzahlen glatt: CHF ' + D.chf(zwPreis) + ' → CHF ' + D.chf(ziel) + '.';
+  } else {
+    var einsPreis = D.clean(q.wa / q.a);
+    document.getElementById('svg-box').innerHTML = D.dsSvg(
+      q.sp1, q.sp2,
+      [[String(q.a), D.chf(q.wa)], ['1', D.fmt(einsPreis)], [String(q.b), D.chf(ziel)]],
+      [': ' + q.a, '· ' + q.b], [': ' + q.a, '· ' + q.b]
+    );
+    document.getElementById('komm').textContent =
+      'Über 1 entsteht zuerst die unhandliche Kommazahl ' + D.fmt(einsPreis) + '... — genau deshalb hilft der Zwischenwert ' + q.zw + '!';
+  }
+}
+
+document.querySelectorAll('#sz .pill').forEach(function(p){
+  p.addEventListener('click', function(){ idx = Number(p.dataset.i); render(); });
+});
+document.querySelectorAll('#weg-seg button').forEach(function(b){
+  b.addEventListener('click', function(){ weg = b.dataset.w; render(); });
+});
+render();
+})();
+</script>
+</body>
+</html>

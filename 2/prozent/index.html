@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Bruch, Dezimalzahl, Prozent · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 2 «Brüche», Seite 20: Brüche in Dezimalzahlen und Prozent umwandeln und umgekehrt, mit Lösungsweg wie im Heft.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d2.css">
+<style>
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px;font-size:24px}
+.frage{font-size:34px;gap:4px 8px}
+.frage .fr{font-size:.8em}
+.satz .fr,.weg .fr{font-size:.85em}
+.satz+.frage{font-size:26px}
+.weg li{line-height:1.3}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, ggt = MB.ggt, fmt = MB.fmt, M = MB.M;
+var REGEL = 'Prozent heisst «von hundert». Auf den Nenner 100 erweitern, dann ablesen: ' + MB.fr(3, 5) + ' = ' + MB.fr(60, 100) + ' = 0,6 = 60 %.';
+
+function fr(z, n){ return MB.fr(z, n); }
+function frT(z, n){ return '<span class="fr"><span class="fz">' + z + '</span><span class="fn">' + n + '</span></span>'; }
+function mx(g, z, n){ return '<span class="mx">' + g + fr(z, n) + '</span>'; }
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+function Z(g, z, n){ return { g: g, z: z, n: n }; }
+function zeig(o){ return o.z === 0 ? String(o.g) : o.g ? mx(o.g, o.z, o.n) : fr(o.z, o.n); }
+function unecht(o){ return o.g * o.n + o.z; }
+function kanon(z, n){ var t = ggt(z, n) || 1; z /= t; n /= t; return Z(Math.floor(z / n), z % n, z % n ? n : 1); }
+function eqW(a, b){ return Math.abs(a - b) < 1e-9; }
+function chf(x){ return 'CHF ' + fmt(x) + '.–'; }
+function proz(p){ return '<span class="nw">' + fmt(p) + ' %</span>'; }
+/* zufälliger gekürzter Bruch mit Nenner aus der Liste */
+function grund(nl, min){ var n, z; do { n = wahl(nl); z = r(min || 1, n - 1); } while (ggt(z, n) !== 1); return Z(0, z, n); }
+var WICHTIG = [[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 10], [3, 10], [7, 10], [9, 10], [1, 100]];
+
+/* Weg: Bruch (auch gemischt) auf den Nenner 100 (oder 1000) erweitern. Gibt { zeilen, h } (h = Hundertstel bzw. Tausendstel) */
+function erweitern(o, ziel){
+  var z = unecht(o), n = o.n, zeilen = [];
+  if (o.g && o.z) zeilen.push('Zuerst in einen Bruch: ' + mx(o.g, o.z, o.n) + ' = ' + fr(z, n));
+  var k = ziel / n, h = z * k;
+  if (k === 1) zeilen.push(fr(z, n) + ' hat schon den Nenner ' + ziel + '.');
+  else zeilen.push('Auf den Nenner ' + ziel + ' erweitern: ' + fr(z, n) + ' = ' + frT(z + ' · ' + k, n + ' · ' + k) + ' = ' + fr(h, ziel));
+  return { zeilen: zeilen, h: h };
+}
+function ziel100(n){ return 100 % n === 0 ? 100 : 1000; }
+
+/* ---------------- Bruch → Prozent ---------------- */
+function inProzent(stufe){
+  var o;
+  if (stufe === 1){ var w = wahl(WICHTIG); o = Z(0, w[0], w[1]); }
+  else if (stufe === 2) o = grund([2, 4, 5, 10, 20, 25, 50], 1);
+  else if (Math.random() < .6){ o = grund([2, 4, 5, 10, 20, 25]); o.g = r(1, 2); }
+  else do { o = Z(0, r(3, 11), wahl([2, 4, 5])); } while (ggt(o.z, o.n) !== 1 || o.z <= o.n);   /* unechter Bruch: 7/4 = 175 % */
+  var e = erweitern(o, 100), p = e.h;
+  var weg = e.zeilen.concat([fr(p, 100) + ' = <b>' + proz(p) + '</b>']);
+  return { frage: [H(zeig(o)), '=', '?', wort('%')], antwort: p, art: 'Bruch in Prozent', weg: weg, regel: REGEL,
+    tipp: 'Auf den Nenner 100 erweitern. Der Zähler ist dann die Prozentzahl.',
+    diagnose: function(v){
+      if (v === o.z || v === unecht(o)) return 'Prozent heisst «von hundert». Zuerst auf den Nenner 100 erweitern.';
+      if (eqW(v, p / 100)) return 'Das ist die Dezimalzahl. Gesucht sind Prozent: mal 100.';
+      if (o.g && v === p - o.g * 100) return 'Die Ganzen nicht vergessen: 1 Ganzes = 100 %.';
+      return '';
+    } };
+}
+
+/* ---------------- Bruch → Dezimalzahl ---------------- */
+function inDezimal(stufe){
+  var o;
+  if (stufe === 1){ var w = wahl(WICHTIG); o = Z(0, w[0], w[1]); }
+  else if (stufe === 2) o = grund([2, 4, 5, 20, 25, 50], 1);
+  else o = Math.random() < .55 ? grund([8], 1) : (function(){ var x = grund([2, 4, 5, 8]); x.g = r(1, 4); return x; })();
+  var ziel = ziel100(o.n), e = erweitern(o, ziel), d = e.h / ziel;
+  var stellen = ziel === 100 ? 'Hundertstel: zwei Stellen nach dem Komma.' : 'Tausendstel: drei Stellen nach dem Komma.';
+  var weg = e.zeilen.concat([fr(e.h, ziel) + ' = <b>' + fmt(d) + '</b>']);
+  return { frage: [H(zeig(o)), '=', '?'], antwort: d, komma: true, art: 'Bruch in Dezimalzahl', weg: weg,
+    regel: 'Auf den Nenner ' + ziel + ' erweitern. ' + stellen + ' Der Taschenrechner zeigt einen Punkt statt des Kommas.',
+    tipp: 'Erweitern Sie auf den Nenner ' + ziel + '. ' + stellen,
+    diagnose: function(v){
+      if (eqW(v, d * 100)) return 'Das ist die Prozentzahl. Als Dezimalzahl: durch 100.';
+      if (eqW(v, Number(o.z + '.' + o.n)) || eqW(v, Number('0.' + o.z + o.n))) return 'Nicht Zähler und Nenner hintereinander schreiben. Zuerst auf den Nenner ' + ziel + ' erweitern.';
+      if (eqW(v, e.h / ziel / 10) || eqW(v, e.h / ziel * 10)) return 'Fast. Das Komma steht an der falschen Stelle.';
+      if (o.g && eqW(v, d - o.g)) return 'Die Ganzen nicht vergessen: Sie stehen vor dem Komma.';
+      return '';
+    } };
+}
+
+/* ---------------- Prozent → Bruch (gekürzt) ---------------- */
+function inBruch(stufe){
+  var p;
+  if (stufe === 1) p = wahl([50, 25, 75, 10, 20, 30, 40, 60, 70, 80, 90]);
+  else if (stufe === 2){ do { p = r(1, 99); } while (p % 10 === 0 || p % 25 === 0 || ggt(p, 100) === 1 && Math.random() < .6); }
+  else p = wahl([110, 120, 125, 130, 140, 150, 160, 175, 180, 200, 225, 250, 300]);
+  var k = kanon(p, 100), t = ggt(p, 100), weg = [proz(p) + ' = ' + fr(p, 100)], teile = [];
+  if (t > 1 && 100 / t > 1) teile.push(fr(p / t, 100 / t));
+  if (k.g) teile.push(k.z ? mx(k.g, k.z, k.n) : String(k.g));
+  if (!teile.length) weg[0] = proz(p) + ' = <b>' + fr(p, 100) + '</b>';
+  else {
+    if (t > 1) weg.push('Kürzen durch ' + t + ':');
+    teile[teile.length - 1] = '<b>' + teile[teile.length - 1] + '</b>';
+    weg.push('= ' + teile.join(' = '));
+  }
+  return { frage: [H(proz(p)), '=', '?'], antwort: k, gemischt: true, art: 'Prozent in Bruch', weg: weg,
+    regel: 'Prozent heisst «von hundert»: ' + proz(p) + ' = ' + fr(p, 100) + '. Dann so weit wie möglich kürzen, über 1 als gemischte Zahl.',
+    tipp: 'Schreiben Sie ' + proz(p) + ' als Bruch mit dem Nenner 100. Dann kürzen.',
+    diagnose: function(w){
+      if (eqW(w.wert, 100 / p)) return 'Umgekehrt: Die Prozentzahl kommt in den Zähler, 100 in den Nenner.';
+      if (eqW(w.wert, p / 10)) return 'Prozent heisst «von hundert», nicht von zehn.';
+      return '';
+    } };
+}
+
+/* ---------------- Im Alltag ---------------- */
+function preis(p, lo, hi){ var schritt = 100 / ggt(p, 100), x; do { x = r(lo, hi); } while (x % schritt); return x; }
+function alltag(stufe){
+  var f = wahl(ALLTAG[stufe]);
+  return f();
+}
+var ALLTAG = {
+  1: [
+    function(){ var p = wahl([10, 20, 25, 50]), x = preis(p, 20, 200), R = x * p / 100, b = kanon(p, 100);
+      return { satz: 'Eine Jacke kostet ' + chf(x) + '. Rabatt: ' + proz(p) + '. <b>Wie viele Franken Rabatt sind das?</b>', frage: [wort('CHF'), '?', wort('.–')], antwort: R, art: 'Im Alltag',
+        weg: [proz(p) + ' = ' + fr(p, 100) + (b.n !== 100 ? ' = ' + fr(b.z, b.n) : ''), (b.z === 1 ? fr(1, b.n) + ' von ' + chf(x) + ' = ' + fmt(x) + ' : ' + b.n : fr(b.z, b.n) + ' von ' + chf(x) + ' = ' + fmt(x) + ' : ' + b.n + ' · ' + b.z) + ' = <b>' + chf(R) + '</b>'],
+        regel: '«Von» heisst mal: durch den Nenner, mal den Zähler.', tipp: proz(p) + ' = ' + fr(b.z, b.n) + '. Rechnen Sie ' + fr(b.z, b.n) + ' von ' + chf(x) + '.',
+        diagnose: function(v){ return v === x - R ? 'Das ist der neue Preis. Gefragt ist der Rabatt.' : ''; } }; },
+    function(){ var w = wahl([[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 10], [3, 10], [9, 10]]), p = w[0] * 100 / w[1];
+      return { satz: fr(w[0], w[1]) + ' der Lernenden kommen mit dem Velo zur Schule. <b>Wie viele Prozent sind das?</b>', frage: ['?', wort('%')], antwort: p, art: 'Im Alltag',
+        weg: [fr(w[0], w[1]) + ' = ' + fr(p, 100) + ' = <b>' + proz(p) + '</b>'], regel: REGEL, tipp: 'Auf den Nenner 100 erweitern.',
+        diagnose: function(v){ return v === w[0] ? 'Prozent heisst «von hundert». Zuerst auf den Nenner 100 erweitern.' : ''; } }; }
+  ],
+  2: [
+    function(){ var p = wahl([75, 80, 60, 40, 90, 25, 70, 35, 45, 65, 85]), leer = 100 - p, b = kanon(leer, 100), t = ggt(leer, 100);
+      return { satz: 'Der Akku Ihres Handys zeigt ' + proz(p) + '. <b>Welcher Bruchteil des Akkus ist leer?</b>', frage: ['?'], antwort: b, gemischt: false, art: 'Im Alltag',
+        weg: ['Leer: 100 % ' + M + ' ' + proz(p) + ' = ' + proz(leer), proz(leer) + ' = ' + fr(leer, 100) + (t > 1 ? ' = <b>' + fr(b.z, b.n) + '</b>' : '')],
+        regel: 'Ganz voll ist 100 %. Prozent heisst «von hundert», dann kürzen.', tipp: 'Wie viele Prozent fehlen bis 100 %?',
+        diagnose: function(w){ return eqW(w.wert, p / 100) ? 'Das ist der volle Teil. Gefragt ist der leere Teil.' : ''; } }; },
+    function(){ var n = wahl([20, 25, 50]), k = r(1, n - 1), p = k * 100 / n;
+      return { satz: 'Von ' + n + ' Paketen sind ' + k + ' beschädigt. <b>Wie viele Prozent sind das?</b>', frage: ['?', wort('%')], antwort: p, art: 'Im Alltag',
+        weg: ['Bruchteil: ' + fr(k, n), 'Auf den Nenner 100 erweitern: ' + fr(k, n) + ' = ' + frT(k + ' · ' + 100 / n, n + ' · ' + 100 / n) + ' = ' + fr(p, 100) + ' = <b>' + proz(p) + '</b>'],
+        regel: 'Der Teil kommt oben, das Ganze unten. Dann auf 100 erweitern.', tipp: 'Schreiben Sie zuerst den Bruch ' + k + ' von ' + n + '.',
+        diagnose: function(v){ return v === k ? 'Das ist die Anzahl. Gesucht ist der Anteil in Prozent.' : ''; } }; },
+    function(){ var w = wahl([[1, 4], [3, 4], [1, 2], [2, 5], [3, 5], [1, 5]]), d = w[0] / w[1];
+      return { satz: 'Ein Tank ist zu ' + fr(w[0], w[1]) + ' voll. Die Anzeige zeigt eine Dezimalzahl. <b>Welche Zahl steht dort?</b>', frage: ['?'], antwort: d, komma: true, art: 'Im Alltag',
+        weg: [fr(w[0], w[1]) + ' = ' + fr(d * 100, 100) + ' = <b>' + fmt(d) + '</b>'], regel: 'Auf den Nenner 100 erweitern. Hundertstel: zwei Stellen nach dem Komma.', tipp: 'Auf den Nenner 100 erweitern.',
+        diagnose: function(v){ return eqW(v, d * 100) ? 'Das ist die Prozentzahl. Als Dezimalzahl: durch 100.' : ''; } }; }
+  ],
+  3: [
+    function(){ var p = wahl([10, 20, 25, 50, 30, 40, 75]), x = preis(p, 40, 400), R = x * p / 100, b = kanon(p, 100);
+      return { satz: 'Ein Pulli kostet ' + chf(x) + '. Rabatt: ' + proz(p) + '. <b>Wie viel kostet der Pulli jetzt?</b>', frage: [wort('CHF'), '?', wort('.–')], antwort: x - R, art: 'Im Alltag',
+        weg: [proz(p) + ' = ' + fr(b.z, b.n) + '. Rabatt: ' + fmt(x) + ' : ' + b.n + (b.z > 1 ? ' · ' + b.z : '') + ' = ' + chf(R), 'Neuer Preis: ' + chf(x) + ' ' + M + ' ' + chf(R) + ' = <b>' + chf(x - R) + '</b>'],
+        regel: 'Zwei Schritte: zuerst den Rabatt in Franken, dann vom Preis abziehen.', tipp: 'Zuerst den Rabatt in Franken: ' + fr(b.z, b.n) + ' von ' + chf(x) + '.',
+        diagnose: function(v){ return v === R ? 'Das ist der Rabatt. Ziehen Sie ihn noch vom Preis ab.' : ''; } }; },
+    function(){ var n = wahl([20, 25, 50]), k = r(1, Math.floor(n / 3)), da = n - k, p = da * 100 / n;
+      return { satz: 'In der Klasse sind ' + n + ' Lernende. Heute fehlen ' + k + '. <b>Wie viele Prozent sind da?</b>', frage: ['?', wort('%')], antwort: p, art: 'Im Alltag',
+        weg: ['Da: ' + n + ' ' + M + ' ' + k + ' = ' + da, fr(da, n) + ' = ' + fr(p, 100) + ' = <b>' + proz(p) + '</b>'],
+        regel: 'Zwei Schritte: zuerst die Anzahl, dann der Bruchteil in Prozent.', tipp: 'Wie viele sind da? Dann den Bruch auf 100 erweitern.',
+        diagnose: function(v){ return v === 100 - p ? 'Das sind die Fehlenden. Gefragt ist, wie viele da sind.' : ''; } }; },
+    function(){ var p = wahl([20, 25, 50, 75, 40]), voll = wahl([200, 400, 500, 800, 1000]), menge = voll * p / 100;
+      return { satz: 'Eine Flasche Shampoo hat ' + fmt(voll) + ' ml. Sie ist noch zu ' + proz(p) + ' voll. <b>Wie viele Milliliter fehlen?</b>', frage: ['?', wort('ml')], antwort: voll - menge, art: 'Im Alltag',
+        weg: ['Es fehlen 100 % ' + M + ' ' + proz(p) + ' = ' + proz(100 - p), proz(100 - p) + ' von ' + fmt(voll) + ' ml = ' + fmt(voll) + ' : 100 · ' + (100 - p) + ' = <b>' + fmt(voll - menge) + ' ml</b>'],
+        regel: 'Zwei Schritte: zuerst den fehlenden Teil in Prozent, dann in Millilitern.', tipp: 'Wie viele Prozent fehlen bis 100 %?',
+        diagnose: function(v){ return v === menge ? 'Das ist der Inhalt. Gefragt ist, wie viel fehlt.' : ''; } }; }
+  ]
+};
+
+MB.Trainer({
+  schluessel: 'd2-prozent',
+  kopf: '<span>Dossier 2 · Brüche</span><span>Üben · S. 20</span>',
+  titel: 'Bruch, Dezimal, Prozent',
+  lead: 'Immer 10 Aufgaben, jede mit Lösungsweg.',
+  bereiche: [
+    { id: 'prozent', name: 'Bruch in Prozent', info: fr(3, 4) + ' = 75 %', gen: inProzent },
+    { id: 'dezimal', name: 'Bruch in Dezimalzahl', info: fr(3, 4) + ' = 0,75', gen: inDezimal },
+    { id: 'bruch', name: 'Prozent in Bruch', info: '75 % = ' + fr(3, 4), gen: inBruch },
+    { id: 'alltag', name: 'Im Alltag', info: 'Rabatt, Akku', gen: alltag }
+  ]
+});
+})();
+</script>
+</body>
+</html>

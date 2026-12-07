@@ -1,0 +1,282 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Bruch-Memory · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 2 «Brüche», Seite 3: Bild, Bruch und Wort finden, die zusammengehören.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.mm h1{margin-top:12px}
+.stufen{display:grid;gap:10px;margin-top:6px}
+.stufen button{display:flex;align-items:center;gap:14px;min-height:64px;padding:8px 14px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;text-align:left;cursor:pointer}
+.stufen button b{font:800 20px var(--ti);min-width:3.2em;letter-spacing:.06em}
+.stufen button span{font-size:15px;color:var(--k60);line-height:1.25}
+.stufen button[aria-pressed="true"]{border-color:var(--a);background:var(--t);box-shadow:inset 0 0 0 1.5px var(--a)}
+.startbtn{margin-top:16px}
+
+/* Spiel */
+.skopf{display:flex;align-items:center;gap:8px;padding:4px 0 8px;font:700 16px var(--ti);color:var(--k80)}
+.skopf .x{flex:none;width:48px;height:48px;border:0;background:none;border-radius:50%;cursor:pointer;display:grid;place-items:center;margin-left:-10px}
+.skopf .x svg{width:22px;height:22px}
+.skopf .paare{flex:1}
+.skopf .zuege{font-variant-numeric:tabular-nums}
+.feldm{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.karte{position:relative;aspect-ratio:1;border:0;padding:0;background:none;cursor:pointer;perspective:600px;-webkit-tap-highlight-color:transparent}
+.karte{aspect-ratio:1/1.08}
+.feldm.r3{grid-template-columns:repeat(3,1fr);gap:10px}
+.feldm.r3 .karte{aspect-ratio:1/.9}
+.karte .in{position:absolute;inset:0;transition:transform .32s ease;transform-style:preserve-3d}
+.karte.offen .in{transform:rotateY(180deg)}
+.karte .s{position:absolute;inset:0;border-radius:10px;backface-visibility:hidden;-webkit-backface-visibility:hidden;display:grid;place-items:center;overflow:hidden}
+.karte .hinten{background:var(--t) repeating-linear-gradient(45deg,transparent 0 7px,rgba(31,120,130,.13) 7px 9px);border:1.5px solid #bcd8db}
+.karte .hinten::after{content:"";width:34%;height:34%;border-radius:50%;border:2px solid rgba(31,120,130,.35)}
+.karte .vorne{transform:rotateY(180deg);background:#fff;border:2px solid var(--k40);padding:4px;text-align:center}
+.karte .vorne svg{width:90%;height:90%}
+.karte .vorne .fr{font:800 30px/1.02 var(--ti);margin:0}
+.karte .vorne .fr>.fz{border-bottom-width:2.5px}
+.karte .wort{font:700 15px/1.15 var(--ti)}
+.karte .proz{font:800 24px var(--ti);white-space:nowrap}
+.karte.gefunden .vorne{border-color:var(--gut);box-shadow:inset 0 0 0 1.5px var(--gut)}
+.karte.gefunden .vorne>*{opacity:.55}
+.karte.daneben .vorne{border-color:var(--falsch);box-shadow:inset 0 0 0 1.5px var(--falsch)}
+.karte:focus-visible{outline:3px solid var(--a);outline-offset:2px;border-radius:10px}
+.feldm.r3 .karte .vorne .fr{font-size:36px}
+.feldm.r3 .karte .wort{font-size:18px}
+.mmeld{min-height:52px;margin:10px 0 0;font:700 18px/1.3 var(--ti);text-align:center;display:flex;align-items:center;justify-content:center;gap:6px;flex-wrap:wrap}
+.mmeld.gut{color:var(--gut)}
+.mmeld.nein{color:var(--falsch)}
+.mmeld.info{color:var(--k80)}
+.mmeld .fr{font-size:20px}
+
+/* Ende */
+.mende{text-align:center;padding-top:20px}
+.mende .gross{font-size:56px}
+.mende .knoepfe{display:grid;gap:10px;margin-top:18px}
+@media (orientation:landscape) and (min-width:600px){
+ .feldm,.feldm.r3{grid-template-columns:repeat(6,1fr)}
+ .karte,.feldm.r3 .karte{aspect-ratio:1}
+ .mm{max-width:720px}
+}
+</style>
+</head>
+<body>
+<main class="wrap mm" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, ggt = MB.ggt, fr = MB.fr;
+var app = document.getElementById('app');
+var STUFEN = { 1: { paare: 6, text: '12 Karten: Bild und Bruch. Halbe, Drittel, Viertel …' },
+               2: { paare: 8, text: '16 Karten: Bild, Bruch und Wort. Achtung, ähnliche Brüche!' },
+               3: { paare: 10, text: '20 Karten: gleich grosse Brüche und Prozent' } };
+var N2 = [2, 3, 4, 5, 6, 8, 10, 12];   /* Nenner auf Stufe 2: gut zählbar auf einer Karte */
+var RASTER = { 6: [2, 3], 8: [2, 4], 9: [3, 3], 10: [2, 5], 12: [3, 4] };
+
+function mischen(a){ for (var i = a.length - 1; i > 0; i--){ var j = Math.floor(Math.random() * (i + 1)), t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+function wertKey(z, n){ var t = ggt(z, n); return (z / t) + '/' + (n / t); }
+
+/* ---------- Karten ---------- */
+/* Karte = { typ: 'bild'|'bruch'|'wort'|'proz', z, n, form, paar } */
+function bildSvg(z, n, form){
+  var o = [], i;
+  /* gut zählbar auf einer kleinen Karte: Streifen nur bis 6 Teile, Rechteck nur mit Raster oder bis 5, sonst Kreis */
+  if (form === 'streifen' && n > 6) form = RASTER[n] ? 'rechteck' : 'kreis';
+  if (form === 'rechteck' && !RASTER[n] && n > 5) form = 'kreis';
+  if (form === 'kreis'){
+    for (i = 0; i < n; i++) o.push('<path d="' + MB.sektor(50, 50, 46, i, n) + '" fill="' + (i < z ? 'var(--af)' : '#fff') + '" stroke="#333" stroke-width="2" stroke-linejoin="round"/>');
+    return '<svg viewBox="0 0 100 100" aria-hidden="true">' + o.join('') + '</svg>';
+  }
+  if (form === 'rechteck'){
+    var rc = RASTER[n] || [1, n], R = rc[0], C = rc[1], u = Math.min(96 / C, 96 / R, 32), W = C * u, H = R * u;
+    for (i = 0; i < n; i++) o.push('<rect x="' + (2 + (i % C) * u) + '" y="' + (2 + Math.floor(i / C) * u) + '" width="' + u + '" height="' + u + '" fill="' + (i < z ? 'var(--af)' : '#fff') + '" stroke="#333" stroke-width="2"/>');
+    return '<svg viewBox="0 0 ' + (W + 4) + ' ' + (H + 4) + '" aria-hidden="true">' + o.join('') + '</svg>';
+  }
+  var w = 96 / n;
+  for (i = 0; i < n; i++) o.push('<rect x="' + (2 + i * w) + '" y="2" width="' + w + '" height="30" fill="' + (i < z ? 'var(--af)' : '#fff') + '" stroke="#333" stroke-width="2"/>');
+  return '<svg viewBox="0 0 100 34" aria-hidden="true" style="height:auto">' + o.join('') + '</svg>';
+}
+function inhalt(k){
+  if (k.typ === 'bild') return bildSvg(k.z, k.n, k.form);
+  if (k.typ === 'bruch') return fr(k.z, k.n);
+  if (k.typ === 'wort') return '<span class="wort">' + MB.name(k.z, k.n) + '</span>';
+  return '<span class="proz">' + MB.fmt(k.z * 100 / k.n) + ' %</span>';
+}
+/* kurze Bezeichnung für die Meldung und zum Vorlesen */
+function kurz(k){
+  if (k.typ === 'bild') return '<span class="nw">Bild ' + k.z + ' von ' + k.n + '</span>';
+  if (k.typ === 'bruch') return fr(k.z, k.n);
+  if (k.typ === 'wort') return '«' + MB.name(k.z, k.n) + '»';
+  return '<span class="nw">' + MB.fmt(k.z * 100 / k.n) + ' %</span>';
+}
+function vorlesen(k){
+  if (k.typ === 'bild') return 'Bild: ' + k.n + ' Teile, ' + k.z + ' gefärbt';
+  if (k.typ === 'bruch') return 'Bruch ' + k.z + ' durch ' + k.n;
+  if (k.typ === 'wort') return MB.name(k.z, k.n);
+  return MB.fmt(k.z * 100 / k.n) + ' Prozent';
+}
+function form(){ return wahl(['kreis', 'kreis', 'rechteck', 'streifen']); }
+
+/* ---------- Felder pro Stufe (jeder Wert nur einmal) ---------- */
+function feld(stufe){
+  var paare = [], werte = {}, N = STUFEN[stufe].paare, guard = 0;
+  function frei(z, n){ return !werte[wertKey(z, n)]; }
+  function nimm(a, b){ werte[wertKey(a.z, a.n)] = true; paare.push([a, b]); }
+  function nimmP(p){ nimm(p[0], p[1]); }
+  if (stufe === 1){
+    var L1 = [[1, 2], [1, 3], [2, 3], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 8], [3, 8], [5, 8], [7, 8]];
+    mischen(L1).slice(0, N).forEach(function(w){ nimm({ typ: 'bild', z: w[0], n: w[1], form: form() }, { typ: 'bruch', z: w[0], n: w[1] }); });
+  } else if (stufe === 2){
+    /* zuerst 2 bis 3 Fallen: gleicher Zähler, anderer Nenner (3/8 und 3/5) */
+    var fallen = r(2, 3);
+    while (paare.length < fallen * 2 && guard++ < 200){
+      var z = r(1, 4), n1 = wahl(N2), n2 = wahl(N2);
+      if (n1 <= z || n2 <= z || n1 === n2 || ggt(z, n1) !== 1 || ggt(z, n2) !== 1 || !frei(z, n1) || !frei(z, n2) || wertKey(z, n1) === wertKey(z, n2)) continue;
+      [n1, n2].forEach(function(n){ nimmP(typ2(z, n)); });
+    }
+    while (paare.length < N && guard++ < 500){
+      var nn = wahl(N2), zz = r(1, nn - 1);
+      if (ggt(zz, nn) !== 1 || !frei(zz, nn)) continue;
+      nimmP(typ2(zz, nn));
+    }
+  } else {
+    var art = mischen(['erw', 'erw', 'erw', 'erw', 'proz', 'proz', 'proz', 'bb', 'bb', 'bb']);
+    art.forEach(function(a){
+      for (var g = 0; g < 200; g++){
+        var z, n, k;
+        if (a === 'proz'){ var w = wahl([[1, 2], [1, 4], [3, 4], [1, 5], [2, 5], [3, 5], [4, 5], [1, 10], [3, 10], [7, 10], [9, 10], [1, 20], [3, 20], [1, 25]]); z = w[0]; n = w[1]; }
+        else { n = r(2, 6); z = r(1, n - 1); }
+        if (ggt(z, n) !== 1 || !frei(z, n)) continue;
+        if (a === 'proz'){ nimm({ typ: 'bruch', z: z, n: n }, { typ: 'proz', z: z, n: n }); return; }
+        k = r(2, 4);
+        if (n * k > 12) continue;
+        if (a === 'erw'){ nimm({ typ: 'bild', z: z * k, n: n * k, form: wahl(['kreis', 'rechteck', 'streifen']) }, { typ: 'bruch', z: z, n: n }); return; }
+        nimm({ typ: 'bruch', z: z, n: n }, { typ: 'bruch', z: z * k, n: n * k }); return;
+      }
+    });
+  }
+  var karten = [];
+  paare.forEach(function(p, i){ p[0].paar = i; p[1].paar = i; karten.push(p[0], p[1]); });
+  return mischen(karten);
+}
+/* Stufe 2: Bild ↔ Bruch (60 %) oder Bruch ↔ Wort (30 %) oder Bild ↔ Wort (10 %); Wort nur mit Nennerwort */
+function typ2(z, n){
+  var x = Math.random(), wort = MB.nennerWort(n, z) != null;
+  if (!wort || x < .6) return [{ typ: 'bild', z: z, n: n, form: form() }, { typ: 'bruch', z: z, n: n }];
+  if (x < .9) return [{ typ: 'bruch', z: z, n: n }, { typ: 'wort', z: z, n: n }];
+  return [{ typ: 'bild', z: z, n: n, form: form() }, { typ: 'wort', z: z, n: n }];
+}
+window.MEMORY = { feld: feld, wertKey: wertKey };   /* für Tests */
+
+/* ---------- Speicher ---------- */
+var stufe = (MB.lies('d2-memory:stufe') || 1);
+function rekordKey(){ return 'd2-memory:rekord:' + stufe; }
+
+/* ---------- Startseite ---------- */
+function startSeite(){
+  var rek = MB.lies(rekordKey());
+  app.innerHTML = '<div class="run"><span>Bruch-Memory</span><span>Mini-Spiel · S. 3</span></div>' +
+    '<h1>Bruch-Memory</h1><p class="lead">Finden Sie die Paare: Bild, Bruch und Wort, die gleich viel zeigen. Mit möglichst wenig Zügen.</p>' +
+    '<h2>Stufe</h2><div class="stufen" id="stufen">' + [1, 2, 3].map(function(s){
+      return '<button type="button" data-s="' + s + '" aria-pressed="' + (s === stufe) + '"><b class="stern">' + MB.STERNE[s] + '</b><span>' + STUFEN[s].text + '</span></button>';
+    }).join('') + '</div>' +
+    '<p class="hinweis" id="rek">' + (rek ? 'Ihr Rekord auf dieser Stufe: <b>' + rek + ' Züge</b>' : 'Noch kein Rekord auf dieser Stufe.') + '</p>' +
+    '<button type="button" class="btn prim voll startbtn" id="los">Spiel starten</button>' +
+    '<p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nur Ihren Rekord auf diesem Gerät und sendet nichts.</p>';
+  document.getElementById('stufen').addEventListener('click', function(e){
+    var b = e.target.closest('[data-s]'); if (!b) return;
+    stufe = Number(b.getAttribute('data-s')); MB.schreib('d2-memory:stufe', stufe); startSeite();
+  });
+  document.getElementById('los').addEventListener('click', spiel);
+}
+
+/* ---------- Spiel ---------- */
+var S;
+function spiel(){
+  var karten = feld(stufe), n = karten.length;
+  S = { karten: karten, offen: [], gefunden: 0, zuege: 0, zeit: 0, timer: null, sperre: false };
+  window.MEMORY.S = S;   /* für Tests */
+  app.innerHTML = '<div class="skopf"><button type="button" class="x" id="zu" aria-label="Spiel beenden">' + MB.ICON.x + '</button>' +
+    '<span class="paare" id="paare"></span><span class="zuege" id="zuege"></span></div>' +
+    '<div class="feldm' + (n === 12 ? ' r3' : '') + '" id="feldm" role="group" aria-label="Spielfeld">' + karten.map(function(k, i){
+      return '<button type="button" class="karte" data-i="' + i + '" aria-label="Karte ' + (i + 1) + ', verdeckt"><span class="in"><span class="s hinten"></span><span class="s vorne">' + inhalt(k) + '</span></span></button>';
+    }).join('') + '</div><div class="mmeld info" id="mmeld" aria-live="polite"></div>';
+  document.getElementById('zu').addEventListener('click', startSeite);
+  document.getElementById('feldm').addEventListener('click', function(e){ var b = e.target.closest('.karte'); if (b) tippe(Number(b.getAttribute('data-i'))); });
+  kopf();
+  if (stufe === 1){
+    /* Vorschau: alle Karten 3 Sekunden offen */
+    S.sperre = true;
+    alleKarten().forEach(function(b){ b.classList.add('offen'); });
+    meld('info', 'Merken Sie sich die Karten …');
+    setTimeout(function(){ alleKarten().forEach(function(b){ b.classList.remove('offen'); }); S.sperre = false; S.zeit = Date.now(); meld('info', 'Tippen Sie zwei Karten an.'); }, 3000);
+  } else { S.zeit = Date.now(); meld('info', 'Tippen Sie zwei Karten an.'); }
+}
+function alleKarten(){ return Array.prototype.slice.call(document.querySelectorAll('#feldm .karte')); }
+function karteEl(i){ return document.querySelector('#feldm .karte[data-i="' + i + '"]'); }
+function kopf(){
+  document.getElementById('paare').textContent = 'Paare ' + S.gefunden + ' von ' + S.karten.length / 2;
+  document.getElementById('zuege').textContent = 'Züge ' + S.zuege;
+}
+function meld(art, html){ var m = document.getElementById('mmeld'); m.className = 'mmeld ' + art; m.innerHTML = html; }
+function zudecken(){
+  clearTimeout(S.timer); S.timer = null;
+  S.offen.forEach(function(i){ var b = karteEl(i); b.classList.remove('offen', 'daneben'); b.setAttribute('aria-label', 'Karte ' + (i + 1) + ', verdeckt'); });
+  S.offen = [];
+}
+function tippe(i){
+  if (S.sperre) return;
+  var k = S.karten[i], b = karteEl(i);
+  if (k.weg || S.offen.indexOf(i) >= 0) return;
+  if (S.offen.length === 2) zudecken();                 /* falsches Paar noch offen: sofort zudecken */
+  b.classList.add('offen'); b.setAttribute('aria-label', vorlesen(k));
+  S.offen.push(i);
+  if (S.offen.length < 2) return;
+  S.zuege++;
+  var a = S.karten[S.offen[0]], c = S.karten[S.offen[1]];
+  if (a.paar === c.paar){
+    a.weg = c.weg = true; S.gefunden++;
+    S.offen.forEach(function(j){ var e = karteEl(j); e.classList.add('gefunden'); e.setAttribute('aria-disabled', 'true'); e.setAttribute('aria-label', vorlesen(S.karten[j]) + ', gefunden'); });
+    S.offen = [];
+    meld('gut', 'Passt: ' + kurz(a) + ' = ' + kurz(c));
+    kopf();
+    if (S.gefunden === S.karten.length / 2){ S.sperre = true; setTimeout(ende, 900); }
+  } else {
+    S.offen.forEach(function(j){ karteEl(j).classList.add('daneben'); });
+    meld('nein', 'Passt nicht: ' + kurz(a) + ' und ' + kurz(c));
+    kopf();
+    S.timer = setTimeout(zudecken, 1200);
+  }
+}
+
+/* ---------- Ende ---------- */
+function ende(){
+  var sek = Math.round((Date.now() - S.zeit) / 1000), alt = MB.lies(rekordKey()), neu = !alt || S.zuege < alt;
+  if (neu) MB.schreib(rekordKey(), S.zuege);
+  var paare = S.karten.length / 2;
+  app.innerHTML = '<div class="run"><span>Bruch-Memory</span><span>Mini-Spiel · S. 3</span></div><div class="mende">' +
+    '<p style="font:800 24px var(--ti);margin:6px 0">Geschafft!</p>' +
+    '<div class="gross">' + S.zuege + ' <small>Züge</small></div>' +
+    '<p>' + paare + ' Paare gefunden · Zeit ' + Math.floor(sek / 60) + ':' + ('0' + sek % 60).slice(-2) + '</p>' +
+    (neu ? '<span class="rekord">Neuer Rekord auf Stufe ' + MB.STERNE[stufe] + '</span>' : '<span class="rekord">Rekord: ' + alt + ' Züge</span>') +
+    '<p class="hinweis">Weniger geht nicht als ' + paare + ' Züge. Notieren Sie Ihre Züge im Heft auf S. 3.</p>' +
+    '<div class="knoepfe"><button type="button" class="btn prim" id="nochmal">Nochmals</button>' +
+    (stufe < 3 ? '<button type="button" class="btn" id="schwer">Schwieriger: Stufe ' + MB.STERNE[stufe + 1] + '</button>' : '') +
+    '<button type="button" class="btn" id="auswahl">Andere Stufe</button></div>' +
+    '<a class="weiter" href="../pizza/"><span><b>Weiter im Heft</b><br>S. 4: Pizza teilen</span><span aria-hidden="true">›</span></a></div>';
+  document.getElementById('nochmal').addEventListener('click', spiel);
+  document.getElementById('auswahl').addEventListener('click', startSeite);
+  var s = document.getElementById('schwer');
+  if (s) s.addEventListener('click', function(){ stufe++; MB.schreib('d2-memory:stufe', stufe); spiel(); });
+}
+
+startSeite();
+})();
+</script>
+</body>
+</html>

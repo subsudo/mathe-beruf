@@ -1,0 +1,184 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Pizza teilen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 2 «Brüche», Seite 4: Ein Ganzes in gleich grosse Teile teilen, Zähler und Nenner.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.formen{margin-top:8px}
+.formen button{font-size:15px;min-height:48px}
+.pz .stage{margin-top:8px;display:grid;place-items:center;min-height:150px}
+.pz .stage svg{max-height:min(230px,30vh);width:auto;max-width:100%}
+.hin{font-size:14px;color:var(--k60);text-align:center;margin:4px 0 0}
+
+/* Bruch mit Zähler/Nenner-Erklärung wie im Heft S. 4; Zahlen direkt mit − und + ändern */
+.anz{display:grid;grid-template-columns:auto 1fr;align-items:center;gap:0 12px;margin:8px 0 2px}
+.sz{display:flex;align-items:center;gap:6px;padding:4px 0}
+.sz:not(.sn){border-bottom:3px solid var(--k)}
+.sz output{font:800 44px/1 var(--ti);min-width:1.5em;text-align:center;font-variant-numeric:tabular-nums}
+.sz button{width:52px;height:52px;flex:none;border:1.5px solid var(--a);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 28px/1 var(--ti);cursor:pointer;display:grid;place-items:center;padding:0}
+.sz button:disabled{opacity:.3;cursor:default}
+.anz .lz,.anz .ln{font-size:15px;line-height:1.25;color:var(--k60)}
+.anz b{color:var(--k);font-family:var(--ti)}
+.wort{text-align:center;font:800 21px var(--ti);margin:2px 0 8px;min-height:28px}
+.wort span{color:var(--k60);font-weight:700}
+
+.auftrag{display:flex;align-items:center;justify-content:center;gap:10px;margin:10px 0 0;padding:8px 12px;border-radius:var(--r);border:1.5px dashed var(--a);font:700 18px var(--ti);min-height:56px}
+.auftrag .fr{font-size:22px}
+.auftrag.gut{border-style:solid;border-color:var(--gut);background:var(--gut-hell)}
+@media (max-height:700px){ .sz output{font-size:38px} .sz button{width:48px;height:48px} .wort{font-size:19px;margin-bottom:4px} }
+</style>
+</head>
+<body>
+<main class="wrap wz pz">
+ <div class="run"><span>Pizza teilen</span><span>Ausprobieren · S. 4</span></div>
+
+ <div class="seg formen" role="group" aria-label="Form" id="formen">
+  <button type="button" data-f="kreis" aria-pressed="true">Pizza</button>
+  <button type="button" data-f="rechteck" aria-pressed="false">Schokolade</button>
+  <button type="button" data-f="streifen" aria-pressed="false">Streifen</button>
+ </div>
+
+ <div class="stage" id="stage" aria-live="off"></div>
+ <p class="hin">Stücke antippen zum Nehmen oder Zurücklegen</p>
+
+ <div class="anz">
+  <div class="sz" id="stZ"><button type="button" data-d="-1" aria-label="Zähler kleiner: ein Stück weniger">−</button><output aria-label="Zähler"></output><button type="button" data-d="1" aria-label="Zähler grösser: ein Stück mehr">+</button></div>
+  <span class="lz"><b>Zähler</b> so viele Teile nimmt man</span>
+  <div class="sz sn" id="stN"><button type="button" data-d="-1" aria-label="Nenner kleiner: weniger Stücke">−</button><output aria-label="Nenner"></output><button type="button" data-d="1" aria-label="Nenner grösser: mehr Stücke">+</button></div>
+  <span class="ln"><b>Nenner</b> in so viele gleich grosse Teile ist das Ganze geteilt</span>
+ </div>
+ <p class="wort" id="wort" aria-live="polite"></p>
+
+ <div class="auftrag hidden" id="auftrag" aria-live="polite"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="aufgabe" style="flex:1 1 auto">Aufgabe stellen</button>
+   <button type="button" class="btn" id="leeren">Leeren</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../../bruchteile/"><span><b>Weiter im Heft</b><br>S. 6: Bruchteile berechnen</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var ST = { form: 'kreis', n: 4, an: [true, true, true, false], ziel: null };
+var RASTER = { 6: [2, 3], 8: [2, 4], 9: [3, 3], 10: [2, 5], 12: [3, 4] };   /* Schokolade: Zeilen × Spalten */
+var STRICH = '#333';
+
+function zaehler(){ return ST.an.filter(Boolean).length; }
+function setzeN(n){
+  var k = Math.min(zaehler(), n);
+  ST.n = n; ST.an = [];
+  for (var i = 0; i < n; i++) ST.an.push(i < k);
+}
+function setzeZ(k){ for (var i = 0; i < ST.n; i++) ST.an[i] = i < k; }
+
+function teil(el, i){
+  el.setAttribute('class', 'teil');
+  el.setAttribute('fill', ST.an[i] ? 'var(--af)' : '#fff');
+  el.setAttribute('stroke', STRICH); el.setAttribute('stroke-width', '2'); el.setAttribute('stroke-linejoin', 'round');
+  el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
+  el.setAttribute('aria-label', 'Stück ' + (i + 1) + (ST.an[i] ? ', genommen' : ', frei'));
+  el.setAttribute('data-i', i);
+  return el;
+}
+
+function bild(){
+  var n = ST.n, svg, i;
+  if (ST.form === 'kreis'){
+    svg = MB.svg('svg', { viewBox: '0 0 240 240', role: 'group', 'aria-label': 'Pizza in ' + n + ' Stücke geteilt' });
+    if (n === 1) svg.appendChild(teil(MB.svg('circle', { cx: 120, cy: 120, r: 114 }), 0));
+    else for (i = 0; i < n; i++) svg.appendChild(teil(MB.svg('path', { d: MB.sektor(120, 120, 114, i, n) }), i));
+  } else if (ST.form === 'rechteck'){
+    var rc = RASTER[n] || [1, n], R = rc[0], C = rc[1];
+    var u = Math.min(300 / C, 150 / R, 64), W = C * u + 4, H = R * u + 4;
+    svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Schokolade aus ' + n + ' Stücken' });
+    for (i = 0; i < n; i++){
+      var r = Math.floor(i / C), c = i % C;
+      svg.appendChild(teil(MB.svg('rect', { x: 2 + c * u, y: 2 + r * u, width: u, height: u }), i));
+    }
+  } else {
+    var w = 320 / n;
+    svg = MB.svg('svg', { viewBox: '0 0 324 70', role: 'group', 'aria-label': 'Streifen in ' + n + ' Teile geteilt' });
+    for (i = 0; i < n; i++) svg.appendChild(teil(MB.svg('rect', { x: 2 + i * w, y: 2, width: w, height: 66 }), i));
+  }
+  $('stage').innerHTML = ''; $('stage').appendChild(svg);
+}
+
+function text(){
+  var k = zaehler(), n = ST.n;
+  var w = MB.name(k, n);
+  w = w.charAt(0).toUpperCase() + w.slice(1);
+  if (k === n && n > 1) w += ' <span>= 1 Ganzes</span>';
+  else if (k === 0) w += ' <span>= nichts</span>';
+  $('wort').innerHTML = w;
+  stZ.setzen(k, 0, n); stN.setzen(n);
+  pruefe();
+}
+function alles(){ bild(); text(); }
+
+function pruefe(){
+  var a = $('auftrag');
+  if (!ST.ziel){ a.classList.add('hidden'); return; }
+  a.classList.remove('hidden');
+  var z = ST.ziel[0], n = ST.ziel[1], k = zaehler();
+  var auftrag = 'Zeigen Sie ' + MB.fr(z, n);
+  if (k === z && ST.n === n){
+    a.className = 'auftrag gut';
+    a.innerHTML = '<span>Richtig: ' + MB.fr(z, n) + ' = ' + MB.name(z, n) + '</span>';
+  } else {
+    a.className = 'auftrag';
+    var tipp = '';
+    if (k > 0 && k * n === z * ST.n && ST.n !== n) tipp = '<small style="display:block;font:600 14px var(--tx);color:var(--k80)">Gleich viel, aber in ' + n + ' Stücke teilen.</small>';
+    a.innerHTML = '<span>' + auftrag + tipp + '</span>';
+  }
+}
+
+/* Tippen auf ein Stück */
+function tippe(e){
+  var t = e.target.closest('[data-i]'); if (!t) return;
+  var i = Number(t.getAttribute('data-i'));
+  ST.an[i] = !ST.an[i];
+  t.setAttribute('fill', ST.an[i] ? 'var(--af)' : '#fff');
+  t.setAttribute('aria-label', 'Stück ' + (i + 1) + (ST.an[i] ? ', genommen' : ', frei'));
+  text();
+}
+$('stage').addEventListener('click', tippe);
+$('stage').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tippe(e); } });
+
+var stZ = MB.stell($('stZ'), 3, 0, 4, function(v){ setzeZ(v); alles(); });
+var stN = MB.stell($('stN'), 4, 1, 12, function(v){ setzeN(v); alles(); });
+
+$('formen').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  ST.form = b.getAttribute('data-f');
+  [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  /* Schokolade ab 2 Stücken, Pizza und Streifen ab 1 */
+  alles();
+});
+$('aufgabe').addEventListener('click', function(){
+  var alt = ST.ziel, n, z;
+  do { n = MB.wahl([2, 3, 4, 5, 6, 8, 10, 12]); z = MB.zufall(1, n - 1); } while (alt && alt[0] === z && alt[1] === n);
+  ST.ziel = [z, n];
+  this.textContent = 'Neue Aufgabe';
+  pruefe();
+});
+$('leeren').addEventListener('click', function(){ setzeZ(0); alles(); });
+
+alles();
+})();
+</script>
+</body>
+</html>

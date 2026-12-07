@@ -1,0 +1,171 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Quadrat &amp; Rechteck · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Geometrie», Seite 4–5: Umfang u, Fläche A, Quadrat und Umkehraufgaben.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d8, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+
+function genUmfang(stufe){
+  var einh = stufe === 1 ? 'm' : wahl(['m', 'cm']);
+  var a, b;
+  if (stufe === 1){ a = r(3, 9); b = r(2, a - 1); }
+  else if (stufe === 2){ a = r(5, 16); b = r(3, a - 1); }
+  else { a = clean(wahl([4.5, 6.5, 7.5, 8.5, 12.5])); b = clean(wahl([2.5, 3, 3.5, 4])); }
+  var ans = clean(2 * a + 2 * b), area = clean(a * b);
+  return {
+    satz: '<div class="fig-box">' + D.rechteckSvg(Math.min(8, Math.max(2, Math.round(a))), Math.min(6, Math.max(2, Math.round(b))), {
+      mode: 'aufg', aLbl: fmt(a) + ' ' + einh, bLbl: fmt(b) + ' ' + einh, grid: stufe === 1 && a <= 8 && b <= 6
+    }) + '</div>Rechteck: Umfang u berechnen.',
+    frage: ['u =', '?', wort(einh)],
+    antwort: ans, komma: stufe === 3, art: 'Umfang u',
+    weg: [
+      'Umfang = einmal rundherum (2 · a + 2 · b)',
+      '2 · ' + fmt(a) + ' + 2 · ' + fmt(b) + ' = <b>' + fmt(ans) + ' ' + einh + '</b>'
+    ],
+    bild: function(){ return D.rechteckSvg(Math.min(7, Math.max(2, Math.round(a))), Math.min(5, Math.max(2, Math.round(b))), { mode: 'rand', aLbl: fmt(a) + ' ' + einh, bLbl: fmt(b) + ' ' + einh }); },
+    regel: 'Umfang = Rand in ' + einh + ' (alle 4 Seiten addieren).',
+    tipp: 'u = a + b + a + b (oder 2 · a + 2 · b).',
+    diagnose: function(v){
+      if (Math.abs(v - area) < 1e-9) return 'Das ist die Fläche (a · b)! Hier ist der Umfang (rundherum) gesucht.';
+      if (Math.abs(v - clean(a + b)) < 1e-9) return 'Das ist nur der halbe Weg (einmal a + b). Ein Rechteck hat 4 Seiten!';
+      return '';
+    }
+  };
+}
+
+function genFlaeche(stufe){
+  var einh = stufe === 1 ? 'm' : wahl(['m', 'cm', 'dm']);
+  var a, b;
+  if (stufe === 1){ a = r(3, 9); b = r(2, 6); }
+  else if (stufe === 2){ a = r(6, 18); b = r(4, 12); }
+  else { a = clean(wahl([3.5, 4.5, 6.5, 8.5])); b = clean(wahl([2, 4, 2.5, 3])); }
+  var ans = clean(a * b), u = clean(2 * a + 2 * b);
+  return {
+    satz: '<div class="fig-box">' + D.rechteckSvg(Math.min(8, Math.max(2, Math.round(a))), Math.min(6, Math.max(2, Math.round(b))), {
+      mode: 'aufg', aLbl: fmt(a) + ' ' + einh, bLbl: fmt(b) + ' ' + einh, grid: stufe === 1 && a <= 8 && b <= 6
+    }) + '</div>Rechteck: Fläche A berechnen.',
+    frage: ['A =', '?', wort(einh + '²')],
+    antwort: ans, komma: stufe === 3, art: 'Fläche A',
+    weg: [
+      'Fläche = Länge · Breite (a · b)',
+      fmt(a) + ' · ' + fmt(b) + ' = <b>' + fmt(ans) + ' ' + einh + '²</b>'
+    ],
+    bild: function(){ return D.rechteckSvg(Math.min(7, Math.max(2, Math.round(a))), Math.min(5, Math.max(2, Math.round(b))), { mode: 'flaeche', realA: a, realB: b }); },
+    regel: 'Fläche = Kästchen innen in ' + einh + '² (a · b).',
+    tipp: 'Länge mal Breite rechnen: A = a · b.',
+    diagnose: function(v){
+      if (Math.abs(v - u) < 1e-9) return 'Das ist der Umfang (rundherum). Für die Fläche zwei Längen malnehmen!';
+      return '';
+    }
+  };
+}
+
+function genQuadrat(stufe){
+  var einh = wahl(['m', 'cm']);
+  var typ = stufe === 1 ? wahl(['u', 'A']) : stufe === 2 ? wahl(['u', 'A', 'rueck_u']) : wahl(['rueck_u', 'rueck_A', 'rueck_rect']);
+  if (typ === 'u'){
+    var a = stufe === 1 ? r(3, 12) : r(6, 25), ans = 4 * a;
+    return {
+      satz: '<div class="fig-box">' + D.rechteckSvg(4, 4, { mode: 'quadrat', aLbl: a + ' ' + einh, bLbl: a + ' ' + einh, grid: a <= 5 }) + '</div>Quadrat mit Seitenlänge ' + a + ' ' + einh + ': Umfang?',
+      frage: ['u =', '?', wort(einh)],
+      antwort: ans, art: 'Quadrat Umfang',
+      weg: ['Alle 4 Seiten sind gleich lang: u = 4 · a', '4 · ' + a + ' = <b>' + ans + ' ' + einh + '</b>'],
+      tipp: 'Ein Quadrat hat 4 gleiche Seiten: 4 · a.',
+      diagnose: function(v){ return v === a * a ? 'Das ist die Fläche (a · a), gesucht ist der Umfang (4 · a).' : ''; }
+    };
+  }
+  if (typ === 'A'){
+    var a2 = stufe === 1 ? r(3, 10) : r(6, 15), ans2 = a2 * a2;
+    return {
+      satz: '<div class="fig-box">' + D.rechteckSvg(4, 4, { mode: 'quadrat', aLbl: a2 + ' ' + einh, bLbl: a2 + ' ' + einh, grid: a2 <= 5 }) + '</div>Quadrat mit Seitenlänge ' + a2 + ' ' + einh + ': Fläche?',
+      frage: ['A =', '?', wort(einh + '²')],
+      antwort: ans2, art: 'Quadrat Fläche',
+      weg: ['Fläche = a · a', a2 + ' · ' + a2 + ' = <b>' + ans2 + ' ' + einh + '²</b>'],
+      tipp: 'Seite mal sich selbst: a · a.',
+      diagnose: function(v){ return v === 4 * a2 ? 'Das ist der Umfang (4 · a). Für die Fläche a · a rechnen!' : ''; }
+    };
+  }
+  if (typ === 'rueck_u'){
+    var a3 = r(4, 18), u3 = 4 * a3;
+    return {
+      satz: 'Ein Quadrat hat einen Umfang von <b>' + u3 + ' ' + einh + '</b>. Wie lang ist eine Seite a?',
+      frage: ['a =', '?', wort(einh)],
+      antwort: a3, art: 'Rückwärts (u → a)',
+      weg: ['u = 4 · a → durch 4 teilen', u3 + ' : 4 = <b>' + a3 + ' ' + einh + '</b>'],
+      tipp: 'Alle 4 Seiten zusammen sind ' + u3 + ' ' + einh + ': durch 4 teilen.'
+    };
+  }
+  if (typ === 'rueck_A'){
+    var a4 = r(4, 12), A4 = a4 * a4;
+    return {
+      satz: 'Ein Quadrat hat eine Fläche von <b>' + A4 + ' ' + einh + '²</b>. Wie lang ist eine Seite a?',
+      frage: ['a =', '?', wort(einh)],
+      antwort: a4, art: 'Rückwärts (A → a)',
+      weg: ['Welche Zahl mal sich selbst gibt ' + A4 + '?', a4 + ' · ' + a4 + ' = ' + A4 + ' → a = <b>' + a4 + ' ' + einh + '</b>'],
+      tipp: 'Quadratzahl suchen: ? · ? = ' + A4 + '.'
+    };
+  }
+  var b5 = r(3, 8), a5 = r(b5 + 2, 14), A5 = a5 * b5;
+  return {
+    satz: 'Ein Rechteck hat Fläche <b>' + A5 + ' ' + einh + '²</b> und Breite <b>b = ' + b5 + ' ' + einh + '</b>. Wie lang ist a?',
+    frage: ['a =', '?', wort(einh)],
+    antwort: a5, art: 'Rückwärts (Rechteck)',
+    weg: ['A = a · b → Fläche durch bekannte Seite teilen', A5 + ' : ' + b5 + ' = <b>' + a5 + ' ' + einh + '</b>'],
+    tipp: 'Umkehraufgabe: A : b = a.'
+  };
+}
+
+function genBeruf(stufe){
+  var b = stufe === 1 ? r(3, 5) : r(4, 9), a = stufe === 1 ? r(b + 1, 8) : r(b + 2, 14);
+  if (Math.random() < 0.5){
+    var u = 2 * a + 2 * b;
+    return {
+      satz: '<b>Schreinerei · Sitzplatz:</b> Ein rechteckiges Zimmer ist ' + a + ' m lang und ' + b + ' m breit. Wie lang ist die Sockelleiste rundherum?',
+      frage: ['Sockelleiste:', '?', wort('m')],
+      antwort: u, art: 'Im Beruf',
+      weg: ['Rand (Umfang) = 2 · ' + a + ' + 2 · ' + b, '<b>' + u + ' m</b> Sockelleiste'],
+      bild: function(){ return D.rechteckSvg(Math.min(7, a), Math.min(5, b), { mode: 'rand', aLbl: a + ' m', bLbl: b + ' m' }); },
+      tipp: 'Sockelleiste läuft am Rand entlang → Umfang!'
+    };
+  }
+  var area = a * b;
+  return {
+    satz: '<b>Plattenleger:</b> Eine Terrasse ist ' + a + ' m lang und ' + b + ' m breit. Wie viele 1-m²-Platten braucht es?',
+    frage: ['Platten:', '?', wort('m²')],
+    antwort: area, art: 'Im Beruf',
+    weg: ['Fläche = Länge · Breite', a + ' · ' + b + ' = <b>' + area + ' m²</b> (' + area + ' Platten)'],
+    bild: function(){ return D.rechteckSvg(Math.min(7, a), Math.min(5, b), { mode: 'flaeche', realA: a, realB: b }); },
+    tipp: 'Platten decken die Fläche ab → a · b.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd8-rechteck',
+  titel: 'Trainer Quadrat & Rechteck',
+  kopf: '<span>Dossier 8 · Weiter üben · S. 4–5</span><span>Quadrat &amp; Rechteck</span>',
+  lead: 'Umfang (Rand in m) und Fläche (Felder in m²) sicher auseinanderhalten.',
+  bereiche: [
+    { id: 'u', name: 'Umfang u', info: 'einmal rundherum', gen: genUmfang },
+    { id: 'a', name: 'Fläche A', info: 'Fläche innen (a · b)', gen: genFlaeche },
+    { id: 'q', name: 'Quadrat & Rückwärts', info: 'a suchen aus u oder A', gen: genQuadrat },
+    { id: 'beruf', name: 'Im Beruf', info: 'Sockelleiste vs. Platten', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

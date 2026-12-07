@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Bruchteile · Mathematik für die Berufsschule</title>
+<meta name="description" content="Üben zu Dossier 2 «Brüche», Seite 6 und 7: Bruchteile von Mengen und Grössen berechnen, mit Lösungsweg wie im Heft.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d2.css">
+<style>
+/* Fünf Kacheln: etwas niedriger, damit «Aufgaben starten» auf 375 × 667 ohne Scrollen sichtbar ist */
+.kachel{min-height:62px;padding:8px 12px}
+.kachel span{font-size:14px}
+h1{margin-top:10px}
+.frage{font-size:32px;gap:4px 8px}
+.frage .fr{font-size:.8em}
+.frage .br{flex-basis:100%;height:0}
+.frage .wort{font-size:19px}
+.satz .fr{font-size:.95em}
+.weg .fr{font-size:.95em}
+.weg a{color:var(--a-dunkel);font-weight:700}
+</style>
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var f = MB.fmt, r = MB.zufall, wahl = MB.wahl, NB = ' ';
+var BR = H('<span class="br"></span>', '');
+var BILD = '<a href="von/">Mit Bildern ansehen: Bruchteile von Mengen</a>';
+var REGEL = 'Zuerst durch den Nenner teilen, dann mal den Zähler. «Von» heisst mal. ' + BILD;
+
+function fr(z, n){ return MB.fr(z, n); }
+function mx(g, z, n){ return '<span class="mx">' + g + fr(z, n) + '</span>'; }
+function H(html, text){ return { html: html, text: text || html.replace(/<[^>]+>/g, '') }; }
+function wort(t){ return H('<span class="wort">' + t + '</span>', t); }
+function zahlE(x, e){ return H('<span class="zahl">' + f(x) + '</span>' + (e ? '<span class="wort">' + NB + e + '</span>' : ''), f(x) + (e ? ' ' + e : '')); }
+function chf(n){ return 'CHF' + NB + f(n) + '.–'; }
+/* echter Bruch z/n, gekürzt; zMin 1 (ein Teil) oder 2 (mehrere Teile) */
+function bruch(nListe, zMin){
+  var n, z;
+  do { n = wahl(nListe); z = r(zMin, n - 1); } while (MB.ggt(z, n) !== 1);
+  return [z, n];
+}
+/* Grösse x, durch n teilbar: ★ Einmaleins, ★★ bis 1000, ★★★ bis 2000 */
+function groesse(n, stufe){
+  var k;
+  if (stufe === 1) k = r(2, 10);
+  else if (stufe === 2) { do { k = wahl([r(11, 30), r(2, 20) * 5, r(2, 10) * 10]); } while (n * k > 1000); }
+  else { do { k = wahl([r(12, 99), r(3, 40) * 5, r(2, 25) * 10]); } while (n * k > 2000 || n * k < 60); }
+  return n * k;
+}
+var EINHEIT = [['min', 'min'], ['g', 'g'], ['m', 'm'], ['Pakete', 'Paketen'], ['l', 'l'], ['', '']];   /* [nach =, nach «von»] */
+function zweiSchritte(z, n, x, e){
+  var t = x / n;
+  return [f(x) + ' : ' + n + ' = ' + f(t) + ' <span class="wort">(ein Teil)</span>', z + ' · ' + f(t) + ' = <b>' + f(t * z) + '</b>' + (e ? NB + e : '')];
+}
+
+/* ---------------- Ein Teil (⅓ von 60 min) ---------------- */
+function einTeil(stufe){
+  var n = stufe === 1 ? r(2, 10) : stufe === 2 ? r(2, 10) : r(3, 12), x = groesse(n, stufe), u = wahl(EINHEIT), e = u[0], ev = u[1];
+  if (stufe > 1 && e === 'l') e = ev = 'ml';
+  var t = x / n;
+  return { frage: [H(fr(1, n)), 'von', zahlE(x, ev), BR, '=', '?', e ? wort(e) : ''].filter(function(v){ return v !== ''; }),
+    antwort: t, art: 'Ein Teil',
+    weg: ['Ein Teil: durch den Nenner teilen.', f(x) + ' : ' + n + ' = <b>' + f(t) + '</b>' + (e ? NB + e : '')],
+    regel: REGEL,
+    tipp: 'Teilen Sie ' + f(x) + ' in ' + n + ' gleiche Teile.',
+    diagnose: function(w){ return w === x * n ? 'Nicht mal: Durch den Nenner teilen.' : w === x - n ? 'Nicht minus: Durch den Nenner teilen.' : ''; } };
+}
+
+/* ---------------- Mehrere Teile (⅔ von 60 min) ---------------- */
+function mehrereTeile(stufe){
+  var b = bruch(stufe === 1 ? [3, 4, 5, 6, 8, 10] : stufe === 2 ? [3, 4, 5, 6, 8, 10] : [3, 4, 5, 6, 7, 8, 9, 10, 12], 2), z = b[0], n = b[1];
+  var x = groesse(n, stufe), t = x / n, u = wahl(EINHEIT), e = u[0], ev = u[1];
+  if (stufe > 1 && e === 'l') e = ev = 'ml';
+  return { frage: [H(fr(z, n)), 'von', zahlE(x, ev), BR, '=', '?', e ? wort(e) : ''].filter(function(v){ return v !== ''; }),
+    antwort: t * z, art: 'Mehrere Teile',
+    weg: zweiSchritte(z, n, x, e),
+    regel: REGEL,
+    tipp: 'Zuerst ein Teil: ' + f(x) + ' : ' + n + '. Dann mal ' + z + '.',
+    diagnose: function(w){
+      return w === t ? 'Das ist erst ein Teil. Jetzt noch mal ' + z + '.'
+        : w === x / z ? 'Zuerst durch den Nenner ' + n + ' teilen, dann mal den Zähler ' + z + '.'
+        : w === x - t * z ? 'Das ist der Rest. Gesucht sind ' + z + ' Teile.' : ''; } };
+}
+
+/* ---------------- Uhr und Mass (¾ h = 45 min) ---------------- */
+var MASS = [
+  { g: 'h', k: 'min', v: 60, n1: [2, 4], n2: [3, 5, 6, 10, 12], n3: [2, 3, 4, 5, 6, 10, 12] },
+  { g: 'kg', k: 'g', v: 1000, n1: [2, 4], n2: [5, 10, 8], n3: [2, 4, 5, 8, 10] },
+  { g: 'l', k: 'ml', v: 1000, n1: [2, 4], n2: [5, 10], n3: [2, 4, 5, 8, 10] },
+  { g: 'm', k: 'cm', v: 100, n1: [2, 4], n2: [5, 10], n3: [2, 4, 5, 10] },
+  { g: 'km', k: 'm', v: 1000, n1: [2, 4], n2: [5, 10], n3: [2, 4, 5, 8, 10] }
+];
+function uhrMass(stufe){
+  var m = stufe === 1 ? MASS[r(0, 3)] : wahl(MASS), b = bruch(stufe === 1 ? m.n1 : stufe === 2 ? m.n2 : m.n3, 1), z = b[0], n = b[1];
+  var gz = stufe === 1 ? 0 : stufe === 2 ? (Math.random() < .35 ? r(1, 3) : 0) : r(1, 7);
+  var t = m.v / n, teil = t * z, total = gz * m.v + teil;
+  var links = gz ? mx(gz, z, n) : fr(z, n);
+  var weg = ['1' + NB + m.g + ' = ' + f(m.v) + NB + m.k];
+  if (gz) weg.push(gz + NB + m.g + ' = ' + f(gz * m.v) + NB + m.k);
+  var tz = gz ? f(teil) : '<b>' + f(teil) + '</b>';
+  weg.push(fr(z, n) + NB + m.g + ': ' + f(m.v) + ' : ' + n + ' = ' + (z > 1 ? f(t) + ', ' + z + ' · ' + f(t) + ' = ' : '') + tz + NB + m.k);
+  if (gz) weg.push(f(gz * m.v) + ' + ' + f(teil) + ' = <b>' + f(total) + '</b>' + NB + m.k);
+  return { frage: [H(links + '<span class="wort">' + NB + m.g + '</span>', (gz ? gz + ' ' : '') + z + '/' + n + ' ' + m.g), '=', '?', wort(m.k)],
+    antwort: total, art: 'Uhr und Mass',
+    weg: weg,
+    regel: (gz ? 'Ganze und Bruchteil einzeln umrechnen, dann zusammenzählen. ' : '') + '1 h = 60 min · 1 kg = 1000 g · 1 l = 1000 ml · 1 m = 100 cm · 1 km = 1000 m',
+    tipp: '1' + NB + m.g + ' = ' + f(m.v) + NB + m.k + '. Davon ' + fr(z, n) + (gz ? ', und die ' + gz + ' Ganzen nicht vergessen.' : '.'),
+    diagnose: function(w){
+      return gz && w === teil ? 'Die Ganzen nicht vergessen: ' + gz + NB + m.g + ' = ' + f(gz * m.v) + NB + m.k + '.'
+        : w === t && z > 1 ? 'Das ist erst ein Teil. Jetzt noch mal ' + z + '.'
+        : m.g === 'h' && 100 % n === 0 && w === gz * 100 + 100 / n * z ? 'Eine Stunde hat 60 Minuten, nicht 100.' : ''; } };
+}
+
+/* ---------------- Im Beruf (kurzer Satz) ---------------- */
+/* Vorlagen: x-Bereich als Liste möglicher Werte, Nenner-Liste, Satz, Frage, Einheit; rest: gesucht ist der Rest; preis: neuer Preis nach Rabatt */
+var BERUF = {
+  1: [
+    { x: [12, 15, 18, 20, 21, 24], n: [3, 4, 6], s: function(x, b){ return 'In der Kita-Gruppe sind ' + x + ' Kinder. ' + b + ' essen am Mittag in der Kita.'; }, q: 'Wie viele Kinder essen in der Kita?', e: 'Kinder' },
+    { x: [20, 24, 30, 40], n: [4, 5, 8, 10], s: function(x, b){ return 'Heute sind ' + x + ' Pakete geplant. ' + b + ' davon sind schon ausgeliefert.'; }, q: 'Wie viele Pakete sind ausgeliefert?', e: 'Pakete' },
+    { x: [15, 18, 20, 21, 24, 25], n: [3, 5, 6], s: function(x, b){ return 'Die Klasse hat ' + x + ' Lernende. ' + b + ' kommen mit dem Velo.'; }, q: 'Wie viele kommen mit dem Velo?', e: 'Lernende' },
+    { x: [24, 30, 36, 40, 48], n: [4, 6, 8], s: function(x, b){ return 'Im Lager stehen ' + x + ' Kisten. ' + b + ' davon sind Mineralwasser.'; }, q: 'Wie viele Kisten sind Mineralwasser?', e: 'Kisten' }
+  ],
+  2: [
+    { x: [1500, 2000, 2500], n: [4, 5, 10], s: function(x, b){ return 'Herr B. soll am Tag ' + f(x) + ' ml trinken. Bis zum Mittag hat er ' + b + ' davon getrunken.'; }, q: 'Wie viele Milliliter sind das?', e: 'ml' },
+    { x: [40, 42, 36, 30], n: [3, 6, 4, 5], s: function(x, b){ return 'Die Lernende arbeitet ' + x + ' Stunden pro Woche. ' + b + ' der Zeit ist sie am Empfang.'; }, q: 'Wie viele Stunden ist sie am Empfang?', e: 'h' },
+    { x: [60, 90, 120, 150, 180, 240], n: [3, 4, 5, 6, 10], s: function(x, b){ return 'Eine Jacke kostet ' + chf(x) + '. Heute gibt es ' + b + ' Rabatt.'; }, q: 'Wie viel Rabatt gibt es?', e: 'CHF', vorn: true },
+    { x: [160, 200, 240, 320, 400], n: [4, 5, 8], s: function(x, b){ return 'Heute sind ' + x + ' Pakete geplant. ' + b + ' davon sind schon ausgeliefert.'; }, q: 'Wie viele Pakete sind ausgeliefert?', e: 'Pakete' }
+  ],
+  3: [
+    { x: [60, 90, 120, 150, 180, 240, 300], n: [3, 4, 5, 6, 10], s: function(x, b){ return 'Eine Jacke kostet ' + chf(x) + '. Heute gibt es ' + b + ' Rabatt.'; }, q: 'Wie viel kostet die Jacke jetzt?', e: 'CHF', vorn: true, rest: true },
+    { x: [48, 60, 72, 90, 120], n: [3, 4, 6, 5], s: function(x, b){ return 'Bestellt sind ' + x + ' Kartons. Geliefert wurden ' + b + ' davon.'; }, q: 'Wie viele Kartons fehlen noch?', e: 'Kartons', rest: true },
+    { x: [1500, 2000, 2500], n: [4, 5, 10], s: function(x, b){ return 'Herr B. soll am Tag ' + f(x) + ' ml trinken. Bis zum Mittag hat er ' + b + ' davon getrunken.'; }, q: 'Wie viele Milliliter muss er noch trinken?', e: 'ml', rest: true },
+    { x: [360, 480, 600, 720], n: [3, 4, 5, 6], s: function(x, b){ return 'In der Klassenkasse sind ' + chf(x) + '. Die Exkursion kostet ' + b + ' davon.'; }, q: 'Wie viel bleibt in der Kasse?', e: 'CHF', vorn: true, rest: true }
+  ]
+};
+function beruf(stufe){
+  var v, x, b, z, n;
+  do {
+    v = wahl(BERUF[stufe]); x = wahl(v.x); n = wahl(v.n);
+    z = Math.random() < .3 ? 1 : r(1, n - 1);
+  } while (x % n || MB.ggt(z, n) !== 1);
+  var t = x / n, teil = t * z, ant = v.rest ? x - teil : teil;
+  var weg = zweiSchritte(z, n, x, '');
+  if (v.rest){
+    weg[1] = weg[1].replace(/<\/?b>/g, '');
+    weg.push(v.vorn ? 'Bleibt: ' + f(x) + ' − ' + f(teil) + ' = <b>' + f(ant) + '</b>' : 'Fehlt: ' + f(x) + ' − ' + f(teil) + ' = <b>' + f(ant) + '</b>');
+  }
+  var feld = v.vorn ? [wort('CHF'), '?', wort('.–')] : ['?', wort(v.e)];
+  return { satz: v.s(x, fr(z, n)) + ' <b>' + v.q + '</b>', frage: feld, antwort: ant, art: 'Im Beruf',
+    weg: weg, regel: REGEL,
+    tipp: 'Ein Teil: ' + f(x) + ' : ' + n + '.' + (v.rest ? ' Gesucht ist, was übrig bleibt.' : ''),
+    diagnose: function(w){
+      return v.rest && w === teil ? 'Das ist der Bruchteil. Gesucht ist der Rest: ' + f(x) + ' minus diesen Teil.'
+        : !v.rest && w === x - teil ? 'Das ist der Rest. Gesucht ist der Bruchteil selbst.'
+        : w === t && z > 1 ? 'Das ist erst ein Teil. Jetzt noch mal ' + z + '.' : ''; } };
+}
+
+MB.Trainer({
+  schluessel: 'd2-bruchteile',
+  kopf: '<span>Dossier 2 · Brüche</span><span>Üben · S. 6–7</span>',
+  titel: 'Trainer Bruchteile',
+  lead: 'Immer 10 Aufgaben, jede mit Lösungsweg.',
+  bereiche: [
+    { id: 'einteil', name: 'Ein Teil', info: fr(1, 3) + ' von 60 min', gen: einTeil },
+    { id: 'mehrere', name: 'Mehrere Teile', info: fr(2, 3) + ' von 60 min', gen: mehrereTeile },
+    { id: 'mass', name: 'Uhr und Mass', info: fr(3, 4) + ' h = 45 min', gen: uhrMass },
+    { id: 'beruf', name: 'Im Beruf', info: 'Pakete, CHF, ml', gen: beruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

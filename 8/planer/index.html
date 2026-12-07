@@ -1,0 +1,108 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Raum- &amp; Flächenplaner · Vorlage zum Ausdrucken · Mathematik für die Berufsschule</title>
+<meta name="description" content="Vorlage zu Dossier 8 «Geometrie», Seite 22: Balkon und Hochbeet auf Häuschenpapier planen und drucken.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d8.css">
+<style>
+.plan-sheet{border:1.5px solid #222;border-radius:10px;padding:12px;background:#fff;margin-top:8px}
+.plan-tbl{width:100%;border-collapse:collapse;font-size:15px;margin-top:10px}
+.plan-tbl th,.plan-tbl td{border:1px solid #888;padding:6px 8px;text-align:left}
+.plan-tbl th{background:var(--t);font:700 14px var(--ti);color:var(--a-dunkel)}
+@media print{
+ .plan-sheet{border-color:#000}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run no-print"><span>Dossier 8 · Vorlage · S. 22</span><span>Raum- &amp; Flächenplaner</span></div>
+ <h1 class="no-print" style="margin-top:10px">Raum- &amp; Flächenplaner</h1>
+ <p class="lead no-print" style="margin-bottom:8px">Balkon oder eigenes Projekt massstabsgetreu zeichnen und berechnen.</p>
+
+ <div class="pills no-print" id="modi" role="group" aria-label="Vorlage wählen">
+  <button type="button" class="pill" data-m="balkon" aria-pressed="true">Balkon &amp; Hochbeet (S. 22)</button>
+  <button type="button" class="pill" data-m="leer" aria-pressed="false">Leeres Planraster</button>
+ </div>
+
+ <section class="plan-sheet" id="blatt"></section>
+
+ <div class="leiste no-print">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-druck" style="flex:1">Vorlage drucken / PDF</button>
+  </div>
+ </div>
+
+ <a class="weiter no-print" href="../gemischt/">
+  <span><b>Weiter üben</b><span>Trainer Geometrie gemischt (S. 21)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss no-print">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var modus = 'balkon';
+
+function gridSvg(mitBalkon){
+  // 14 × 8 Felder à 0,5 m = 7 m × 4 m (u = 20)
+  var cols = 14, rows = 8, u = 20, W = cols * u, H = rows * u;
+  var o = [];
+  o.push('<rect x="0" y="0" width="' + W + '" height="' + H + '" fill="#fff" stroke="#222" stroke-width="1.5"/>');
+  for (var x = 1; x < cols; x++){
+    var fw = x % 2 === 0;
+    o.push('<line x1="' + (x * u) + '" y1="0" x2="' + (x * u) + '" y2="' + H + '" stroke="' + (fw ? '#bbb' : '#e5e5e5') + '" stroke-width="' + (fw ? 1 : 0.7) + '"/>');
+  }
+  for (var y = 1; y < rows; y++){
+    var fh = y % 2 === 0;
+    o.push('<line x1="0" y1="' + (y * u) + '" x2="' + W + '" y2="' + (y * u) + '" stroke="' + (fh ? '#bbb' : '#e5e5e5') + '" stroke-width="' + (fh ? 1 : 0.7) + '"/>');
+  }
+  if (mitBalkon){
+    // Balkon 6 m × 3 m = 12 × 6 Häuschen ab (1,1)
+    o.push('<rect x="20" y="20" width="240" height="120" style="fill:var(--t)" stroke="#222" stroke-width="2.2"/>');
+    // Hochbeet 3 m × 1 m = 6 × 2 Häuschen ab (1,1)
+    o.push('<rect x="20" y="20" width="120" height="40" style="fill:var(--af);stroke:var(--mk)" stroke-width="2"/>');
+    o.push('<text x="80" y="45" text-anchor="middle" font-size="12" font-weight="800" fill="#111">Hochbeet 3×1 m</text>');
+    o.push('<text x="195" y="102" text-anchor="middle" font-size="12" font-weight="700" fill="#333">Bodenplatten</text>');
+    o.push('<text x="140" y="155" text-anchor="middle" font-size="11.5" font-weight="700" fill="#111">Balkon 6 m × 3 m</text>');
+  }
+  o.push('<text x="4" y="' + (H + 14) + '" font-size="10.5" fill="#555">Massstab: 1 grosses Feld = 1 m (1 kleines = 0,5 m)</text>');
+  return '<svg viewBox="-4 -4 ' + (W + 8) + ' ' + (H + 22) + '" style="width:100%;height:auto" role="img" aria-label="Planungsraster 1 Feld gleich 1 Meter">' + o.join('') + '</svg>';
+}
+
+function render(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(p.dataset.m === modus)); });
+  var balk = modus === 'balkon';
+  var tbl =
+    '<table class="plan-tbl"><thead><tr><th>Bauteil / Material</th><th>Rechnung</th><th>Resultat</th></tr></thead><tbody>' +
+    (balk
+      ? '<tr><td>Geländer / Rand Balkon (m)</td><td>6 + 3 + 3 (3 Seiten)</td><td>_________ m</td></tr>' +
+        '<tr><td>Bodenfläche frei für Platten (m²)</td><td>(6 · 3) − (3 · 1)</td><td>_________ m²</td></tr>' +
+        '<tr><td>Erde Hochbeet, h = 0,5 m (m³ / l)</td><td>3 · 1 · 0,5</td><td>_______ m³ (= _____ l)</td></tr>' +
+        '<tr><td>Gesamtkosten (CHF)</td><td>Material + Reserve</td><td>CHF _________</td></tr>'
+      : '<tr><td>Rand / Leiste (m)</td><td></td><td>_________ m</td></tr>' +
+        '<tr><td>Fläche / Belag (m²)</td><td></td><td>_________ m²</td></tr>' +
+        '<tr><td>Rauminhalt / Volumen (m³ / l)</td><td></td><td>_______ m³ (= _____ l)</td></tr>' +
+        '<tr><td>Budget / Kosten (CHF)</td><td></td><td>CHF _________</td></tr>') +
+    '</tbody></table>';
+  document.getElementById('blatt').innerHTML =
+    '<div style="display:flex;justify-content:space-between;font:700 14px var(--ti);margin-bottom:6px"><span>Projekt: ' + (balk ? 'Balkon & Hochbeet (D8 S. 22)' : 'Eigener Grundriss') + '</span><span>Name: ________________</span></div>' +
+    gridSvg(balk) + tbl;
+}
+
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){ modus = p.dataset.m; render(); });
+});
+document.getElementById('b-druck').addEventListener('click', function(){ window.print(); });
+render();
+})();
+</script>
+</body>
+</html>

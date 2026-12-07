@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Anlassplaner · Vorlage zum Ausdrucken · Mathematik für die Berufsschule</title>
+<meta name="description" content="Vorlage zu Dossier 6 «Zuordnungen und Dreisatz», Seite 22: Getränke, Zutaten und Kosten von 24 Gästen auf eine neue Gästezahl umrechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d6.css">
+<style>
+.plan-sheet{border:1.5px solid #222;border-radius:10px;padding:14px;background:#fff;margin-top:10px}
+.plan-kopf{display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 14px;padding-bottom:8px;margin-bottom:10px;border-bottom:1.5px solid var(--k20);font:700 14px/1.3 var(--ti)}
+.plan-tbl{width:100%;border-collapse:collapse;font-size:14.5px;margin-top:8px;font-variant-numeric:tabular-nums}
+.plan-tbl th,.plan-tbl td{border:1px solid #888;padding:7px 8px;text-align:left}
+.plan-tbl th{background:var(--t);font:700 13.5px var(--ti);color:var(--a-dunkel)}
+.plan-tbl td.c,.plan-tbl th.c{text-align:center}
+.sol{color:var(--a-dunkel);font-weight:700}
+@media (max-width:440px){
+ .plan-tbl{font-size:13px}
+ .plan-tbl th,.plan-tbl td{padding:6px 4px}
+}
+@media print{
+ .plan-sheet{border-color:#000}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run no-print"><span>Dossier 6 · Vorlage · S. 22</span><span>Anlassplaner</span></div>
+ <h1 class="no-print" style="margin-top:10px">Anlassplaner</h1>
+ <p class="lead no-print" style="margin-bottom:8px">Einkauf, Getränke und Helfer von 24 Gästen auf eine neue Gästezahl umrechnen.</p>
+
+ <div class="pills no-print" id="modi" role="group" aria-label="Vorlage wählen">
+  <button type="button" class="pill" data-m="fest" aria-pressed="true">Schulfest (24 → 36 Gäste)</button>
+  <button type="button" class="pill" data-m="leer" aria-pressed="false">Leerer Anlassplaner</button>
+ </div>
+
+ <section class="plan-sheet" id="blatt"></section>
+
+ <div class="leiste no-print">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-loes">Lösungen zeigen</button>
+   <button type="button" class="btn prim" id="b-druck" style="flex:1">Vorlage drucken / PDF</button>
+  </div>
+ </div>
+
+ <a class="weiter no-print" href="../quiz/"><span><b>Weiter üben</b><span>Quiz Zuordnungen (S. 21)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss no-print">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dreisatz.js"></script>
+<script>
+(function(){
+'use strict';
+var modus = 'fest';
+var zeigLoes = false;
+
+var POSTEN = [
+  { art: 'Proportional', pos: 'Mineralwasser', g24: '16 Liter', g36: '24 Liter' },
+  { art: 'Proportional', pos: 'Sirup (1 : 5)', g24: '4 Liter', g36: '6 Liter' },
+  { art: 'Proportional', pos: 'Baguette', g24: '8 Brote', g36: '12 Brote' },
+  { art: 'Proportional', pos: 'Budget Essen', g24: 'CHF 144.–', g36: 'CHF 216.–' },
+  { art: 'Umgekehrt', pos: 'Aufräumen mit 6 Helfern', g24: '60 Min (bei 6 Pers.)', g36: '40 Min (bei 9 Pers.)' }
+];
+
+function render(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === modus));
+  });
+  var bLoes = document.getElementById('b-loes');
+  bLoes.classList.toggle('hidden', modus !== 'fest');
+  bLoes.textContent = zeigLoes ? 'Lösungen verbergen' : 'Lösungen zeigen';
+
+  if (modus === 'fest'){
+    var rows = POSTEN.map(function(p){
+      return '<tr>'
+        + '<td><b>' + p.pos + '</b><br><small style="color:var(--k60)">' + p.art + '</small></td>'
+        + '<td class="c">' + p.g24 + '</td>'
+        + '<td class="c">' + (zeigLoes ? '<span class="sol">' + p.g36 + '</span>' : '___________') + '</td>'
+        + '</tr>';
+    }).join('');
+    document.getElementById('blatt').innerHTML =
+      '<div class="plan-kopf"><span>Anlassplaner: Schulfest (D6 S. 22)</span><span>Name: ________________</span></div>'
+      + '<table class="plan-tbl"><thead><tr><th>Posten / Aufgabe</th><th class="c">Basis (24 Gäste)</th><th class="c">Neu (36 Gäste)</th></tr></thead><tbody>'
+      + rows
+      + '</tbody></table>'
+      + '<p style="margin:8px 0 0;font-size:13px;color:var(--k60)">Tipp: Von 24 auf 36 Gäste rechnest du über den schlauesten Zwischenwert <b>12 Gäste</b> (: 2, dann · 3).</p>';
+  } else {
+    var leer = '';
+    for (var i = 0; i < 6; i++){
+      leer += '<tr><td style="height:30px"></td><td></td><td></td></tr>';
+    }
+    document.getElementById('blatt').innerHTML =
+      '<div class="plan-kopf"><span>Eigener Anlass: _____________________</span><span>Name: ________________</span></div>'
+      + '<table class="plan-tbl"><thead><tr><th>Posten / Ressource</th><th class="c">Basis (___ Gäste)</th><th class="c">Neu (___ Gäste)</th></tr></thead><tbody>'
+      + leer
+      + '</tbody></table>';
+  }
+}
+
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){ modus = p.dataset.m; render(); });
+});
+document.getElementById('b-loes').addEventListener('click', function(){ zeigLoes = !zeigLoes; render(); });
+document.getElementById('b-druck').addEventListener('click', function(){ window.print(); });
+render();
+})();
+</script>
+</body>
+</html>

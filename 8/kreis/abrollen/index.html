@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Kreis abrollen · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Geometrie», Seite 14: Warum der Kreisumfang 3,14 · d und die Fläche 3,14 · r · r beträgt.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d8.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 14</span><span>Kreis (π ≈ 3,14)</span></div>
+
+ <div class="pills" id="diams" role="group" aria-label="Durchmesser wählen">
+  <button type="button" class="pill" data-d="10">d = 10</button>
+  <button type="button" class="pill" data-d="20">d = 20</button>
+  <button type="button" class="pill" data-d="40">d = 40</button>
+  <button type="button" class="pill" data-d="60" aria-pressed="true">d = 60 cm</button>
+ </div>
+
+ <div class="pills" id="tabs" role="group" aria-label="Was anschauen?">
+  <button type="button" class="pill" data-t="abrollen" aria-pressed="true">1. Umfang abrollen</button>
+  <button type="button" class="pill" data-t="flaeche" aria-pressed="false">2. Fläche r²-Raster</button>
+ </div>
+
+ <p class="regel" id="regel"></p>
+ <div class="stage" id="buehne"></div>
+
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="res"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-zur" style="flex:1">Zurück</button>
+   <button type="button" class="btn prim" id="b-next" style="flex:2">Weiter abrollen</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <span><b>Weiter üben</b><span>Trainer Kreis (S. 15)</span></span>
+  <span aria-hidden="true">›</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../geo.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d8;
+var SCHRITTE = [0, 1, 2, 3, 3.14];
+var S = { d: 60, tab: 'abrollen', stepIdx: 4 };
+
+function render(){
+  var r = D.clean(S.d / 2);
+  var u = D.clean(3.14 * S.d);
+  var A = D.clean(3.14 * r * r);
+  document.querySelectorAll('#diams .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(Number(p.dataset.d) === S.d)); });
+  document.querySelectorAll('#tabs .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(p.dataset.t === S.tab)); });
+
+  var reg = document.getElementById('regel');
+  var schr = [], res = '';
+  if (S.tab === 'abrollen'){
+    var schritt = SCHRITTE[S.stepIdx];
+    reg.innerHTML = '<b>Umfang u:</b> Wie oft passt der Durchmesser d in eine ganze Kreis-Drehung?';
+    document.getElementById('buehne').innerHTML = D.kreisSvg(S.d, { mode: 'abrollen', schritt: schritt });
+    schr.push('<li data-n="→">Abgerollt: <b>' + D.fmt(schritt) + ' · d</b> = ' + D.fmt(schritt) + ' · ' + S.d + ' = <b>' + D.fmt(D.clean(schritt * S.d)) + ' cm</b></li>');
+    schr.push('<li data-n="π">1 ganze Umdrehung = <b>3,14 · d</b> (etwas mehr als 3-mal d)</li>');
+    res = '<b>u = π · d = 3,14 · ' + S.d + ' = ' + D.fmt(u) + ' cm</b>';
+    document.getElementById('b-zur').disabled = S.stepIdx === 0;
+    document.getElementById('b-next').textContent = S.stepIdx >= 4 ? 'Von vorn rollen' : 'Weiter rollen (' + D.fmt(SCHRITTE[S.stepIdx + 1]) + '·d)';
+  } else {
+    reg.innerHTML = '<b>Fläche A (Falle vermeiden!):</b> Zuerst Radius r = d : 2 bilden, dann gut 3 Quadrate r · r!';
+    document.getElementById('buehne').innerHTML = D.kreisSvg(S.d, { mode: 'flaeche' });
+    schr.push('<li data-n="1.">Radius: r = ' + S.d + ' : 2 = <b>' + r + ' cm</b></li>');
+    schr.push('<li data-n="2.">1 Quadrat r · r = ' + r + ' · ' + r + ' = <b>' + (r * r) + ' cm²</b></li>');
+    res = '<b>A = π · r · r = 3,14 · ' + r + ' · ' + r + ' = ' + D.fmt(A) + ' cm²</b>';
+    document.getElementById('b-zur').disabled = false;
+    document.getElementById('b-next').textContent = 'Zurück zum Abrollen';
+  }
+  document.getElementById('schritte').innerHTML = schr.join('');
+  document.getElementById('res').innerHTML = res;
+}
+
+document.querySelectorAll('#diams .pill').forEach(function(p){
+  p.addEventListener('click', function(){ S.d = Number(p.dataset.d); render(); });
+});
+document.querySelectorAll('#tabs .pill').forEach(function(p){
+  p.addEventListener('click', function(){ S.tab = p.dataset.t; render(); });
+});
+document.getElementById('b-zur').addEventListener('click', function(){
+  if (S.tab === 'abrollen' && S.stepIdx > 0){ S.stepIdx--; render(); }
+  else if (S.tab === 'flaeche'){ S.tab = 'abrollen'; render(); }
+});
+document.getElementById('b-next').addEventListener('click', function(){
+  if (S.tab === 'abrollen'){ S.stepIdx = (S.stepIdx + 1) % SCHRITTE.length; render(); }
+  else { S.tab = 'abrollen'; S.stepIdx = 4; render(); }
+});
+
+render();
+})();
+</script>
+</body>
+</html>

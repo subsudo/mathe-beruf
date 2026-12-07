@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Massstab · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 4 «Grössen», Seite 12–13: Plan, Wanderkarte und Vergrössern sicher umrechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d4.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var r = MB.zufall, wahl = MB.wahl, D = MB.d4, clean = D.clean, fmt = D.fmt, tok = D.tok, wort = D.wort;
+var REGEL = 'Verkleinern (1 : 100): Plan · 100 = Wirklichkeit. Vergrössern (5 : 1): Bild : 5 = Wirklichkeit.';
+
+function genPlan(stufe){
+  var f = stufe === 1 ? 100 : stufe === 2 ? wahl([100, 50]) : wahl([100, 50, 200]);
+  var cm = stufe === 1 ? r(2, 9) : stufe === 2 ? wahl([2.5, 4.5, 6, 12, 8.5]) : wahl([3.2, 7.5, 11.5, 14]);
+  var realCm = clean(cm * f), realM = clean(realCm / 100);
+  return {
+    satz: 'Plan im Massstab 1 : ' + fmt(f) + '. Sie messen ' + fmt(cm) + ' cm auf dem Plan.',
+    frage: ['Wirklichkeit:', '?', wort('m')],
+    antwort: realM, komma: true, art: 'Plan → Wirklichkeit',
+    weg: [
+      fmt(cm) + ' cm · ' + fmt(f) + ' = ' + fmt(realCm) + ' cm',
+      fmt(realCm) + ' cm : 100 = <b>' + fmt(realM) + ' m</b>'
+    ],
+    bild: function(){ return D.massstabSvg(cm, f, 'Plan: ' + fmt(cm) + ' cm', 'Wirklichkeit: ' + fmt(realM) + ' m', false); },
+    regel: REGEL, tipp: 'Zuerst mal ' + fmt(f) + ' (das gibt cm), danach durch 100 teilen für Meter.',
+    diagnose: function(v){
+      if (Math.abs(v - realCm) < 1e-9) return 'Das Resultat ist noch in Zentimetern! Teilen Sie noch durch 100 für Meter.';
+      if (Math.abs(v - clean(cm / f)) < 1e-9) return 'Vom Plan in die Wirklichkeit wird es grösser → mal ' + fmt(f) + '.';
+      return '';
+    }
+  };
+}
+
+function genKarte(stufe){
+  var f = stufe < 3 ? 10000 : wahl([10000, 25000]);
+  var inKm = stufe >= 2;
+  var cm = f === 10000 ? (stufe === 1 ? r(3, 9) : wahl([5, 12, 15, 18, 25, 8.5])) : wahl([4, 8, 10, 12, 20]);
+  var realM = clean(cm * f / 100);
+  var ans = inKm ? clean(realM / 1000) : realM;
+  var ein = inKm ? 'km' : 'm';
+  return {
+    satz: 'Wanderkarte 1 : ' + fmt(f) + '. Eine Strecke ist auf der Karte ' + fmt(cm) + ' cm lang.',
+    frage: ['Wirklichkeit:', '?', wort(ein)],
+    antwort: ans, komma: true, art: 'Karte → Wirklichkeit',
+    weg: [
+      fmt(cm) + ' cm · ' + fmt(f) + ' = ' + fmt(cm * f) + ' cm = ' + fmt(realM) + ' m',
+      inKm ? (fmt(realM) + ' m : 1000 = <b>' + fmt(ans) + ' km</b>') : ('<b>' + fmt(realM) + ' m</b>')
+    ],
+    bild: function(){ return D.massstabSvg(cm, f, 'Karte: ' + fmt(cm) + ' cm', 'Wirklichkeit: ' + fmt(ans) + ' ' + ein, false); },
+    regel: REGEL, tipp: '1 cm auf 1 : 10 000 = 100 m (10 cm = 1 km).',
+    diagnose: function(v){
+      if (inKm && Math.abs(v - realM) < 1e-9) return 'Das sind Meter! Teilen Sie noch durch 1000 für Kilometer.';
+      return '';
+    }
+  };
+}
+
+function genZurueck(stufe){
+  var f = stufe === 1 ? 100 : stufe === 2 ? wahl([100, 50]) : wahl([100, 200, 10000]);
+  var m = f === 10000 ? wahl([500, 800, 1200, 2500]) : stufe === 1 ? r(3, 12) : wahl([4.5, 6, 8.5, 12]);
+  var planCm = clean(m * 100 / f);
+  return {
+    satz: 'In Wirklichkeit misst die Länge ' + fmt(m) + ' m. Massstab ist 1 : ' + fmt(f) + '.',
+    frage: ['Auf Plan:', '?', wort('cm')],
+    antwort: planCm, komma: true, art: 'Wirklichkeit → Plan',
+    weg: [
+      fmt(m) + ' m = ' + fmt(m * 100) + ' cm',
+      fmt(m * 100) + ' cm : ' + fmt(f) + ' = <b>' + fmt(planCm) + ' cm</b>'
+    ],
+    bild: function(){ return D.massstabSvg(planCm, f, 'Plan: ' + fmt(planCm) + ' cm', 'Wirklichkeit: ' + fmt(m) + ' m', false); },
+    regel: REGEL, tipp: 'Zuerst m in cm umrechnen (· 100), dann durch ' + fmt(f) + ' teilen.',
+    diagnose: function(v){
+      if (Math.abs(v - clean(m * f)) < 1e-9) return 'Auf dem Plan wird es kleiner → durch ' + fmt(f) + ' teilen!';
+      return '';
+    }
+  };
+}
+
+function genGross(stufe){
+  var f = stufe === 1 ? wahl([5, 10]) : stufe === 2 ? wahl([5, 10, 4]) : wahl([5, 10, 20]);
+  var aufgReal = Math.random() < .5;
+  var realMm = stufe === 1 ? wahl([4, 6, 8, 10, 12]) : wahl([2.5, 3.5, 6, 12, 15]);
+  var bildMm = clean(realMm * f);
+  if (aufgReal){
+    return {
+      satz: 'Vergrösserung ' + f + ' : 1. Ein Insekt oder Teil ist auf dem Foto ' + fmt(bildMm) + ' mm gross.',
+      frage: ['Wirklichkeit:', '?', wort('mm')],
+      antwort: realMm, komma: true, art: 'Vergrössern (' + f + ' : 1)',
+      weg: [
+        'Das Bild ist ' + f + '-mal grösser als echt → durch ' + f + ' teilen:',
+        fmt(bildMm) + ' mm : ' + f + ' = <b>' + fmt(realMm) + ' mm</b>'
+      ],
+      bild: function(){ return D.massstabSvg(bildMm, f, 'Bild: ' + fmt(bildMm) + ' mm', 'Wirklichkeit: ' + fmt(realMm) + ' mm', true); },
+      regel: REGEL, tipp: 'Bei ' + f + ' : 1 ist das Bild grösser → Wirklichkeit = Bild : ' + f + '.'
+    };
+  }
+  return {
+    satz: 'Vergrösserung ' + f + ' : 1. Ein Bauteil ist in echt ' + fmt(realMm) + ' mm gross.',
+    frage: ['Im Bild:', '?', wort('mm')],
+    antwort: bildMm, komma: true, art: 'Vergrössern (' + f + ' : 1)',
+    weg: [
+      'Im Massstab ' + f + ' : 1 wird das Teil ' + f + '-mal grösser gezeichnet:',
+      fmt(realMm) + ' mm · ' + f + ' = <b>' + fmt(bildMm) + ' mm</b>'
+    ],
+    bild: function(){ return D.massstabSvg(bildMm, f, 'Bild: ' + fmt(bildMm) + ' mm', 'Wirklichkeit: ' + fmt(realMm) + ' mm', true); },
+    regel: REGEL, tipp: 'Echte Grösse · ' + f + ' = Grösse im Bild.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd4-massstab',
+  titel: 'Trainer Massstab',
+  kopf: '<span>Dossier 4 · Weiter üben · S. 12–13</span><span>Massstab</span>',
+  lead: 'Plan, Wanderkarte und Vergrössern sicher umrechnen.',
+  bereiche: [
+    { id: 'plan', name: 'Plan → Wirklichkeit', info: '1 : 50, 1 : 100', gen: genPlan },
+    { id: 'karte', name: 'Karte → Wirklichkeit', info: '1 : 10 000, 1 : 25 000', gen: genKarte },
+    { id: 'zurueck', name: 'Wirklichkeit → Plan', info: 'in cm umrechnen', gen: genZurueck },
+    { id: 'gross', name: 'Vergrössern (5:1, 10:1)', info: 'Insekt, Technik', gen: genGross }
+  ]
+});
+})();
+</script>
+</body>
+</html>

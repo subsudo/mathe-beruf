@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Flächenmodell · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 2 «Brüche», Seite 16: Zahl mal Bruch und Bruch mal Bruch mit Streifen und Flächenmodell.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d2.css">
+<style>
+.modus{margin-top:8px}
+.modus button{min-height:46px;font-size:17px}
+.task{text-align:center;font:800 30px/1.1 var(--ti);margin:8px 0 0;min-height:56px;display:flex;align-items:center;justify-content:center;gap:4px 10px}
+.task .fr{font-size:.9em}
+.task .op{color:var(--k60);font-weight:700}
+.task .kl{display:inline-grid;place-items:center;min-width:1.2em;height:1.2em;border:2px dashed var(--a);border-radius:8px;color:var(--a-dunkel);font-size:.85em}
+.task .ziel{color:var(--gut)}
+.task .mx,.rz .mx,.frage .mx{display:inline-flex;align-items:center;gap:3px}
+.sub{text-align:center;margin:0 0 6px;font:700 15px var(--ti);color:var(--k60);min-height:20px}
+.sub .fr{font-size:13px}
+.fm .stage{padding:6px}
+.fm .stage svg{max-height:min(225px,33vh)}
+.fein{animation:ein .3s ease-out both}
+@keyframes ein{from{opacity:0}}
+.gl{transition:transform .6s cubic-bezier(.3,.75,.3,1)}
+
+.rz{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:4px}
+.rz li{display:flex;align-items:center;gap:8px;font-size:17px;line-height:1.3;color:var(--k40);min-height:30px}
+.rz .nr{flex:none;width:24px;height:24px;border-radius:50%;border:1.5px solid var(--k20);display:inline-grid;place-items:center;font:800 14px var(--ti)}
+.rz li.jetzt{color:var(--k)}
+.rz li.jetzt .nr{border-color:var(--a);background:var(--a);color:#fff}
+.rz li.fertig{color:var(--k)}
+.rz li.fertig .nr{border-color:var(--a);color:var(--a-dunkel)}
+.rz b{font-family:var(--ti);white-space:nowrap}
+.rz .fr{font-size:15px}
+.rz .erg{color:var(--a-dunkel)}
+
+.fm .leiste{padding-top:8px}
+.frage{margin:0 0 8px;text-align:center;font:700 17px/1.3 var(--ti);min-height:24px}
+.frage.nein{color:var(--falsch)}
+.frage.gut{color:var(--gut)}
+.frage .fr{font-size:17px}
+.wahl{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.wahl button{min-height:60px;border:2px solid var(--a);border-radius:var(--r);background:#fff;font:800 26px var(--ti);cursor:pointer;color:var(--k)}
+.wahl button .fr{font-size:22px}
+.wahl button.nein{background:var(--falsch-hell);border-color:var(--falsch);color:var(--falsch)}
+.wahl button.gut{background:var(--gut);border-color:var(--gut);color:#fff}
+.wahl button:disabled{cursor:default}
+.unten{display:flex;justify-content:center;gap:18px;margin-top:2px}
+.unten .link{min-height:40px;padding:8px 4px 4px}
+
+/* Selbst einstellen: zwei Brüche mit − / + */
+.frei{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:6px}
+.frei .op{font:800 26px var(--ti);color:var(--k60)}
+.kfr{display:grid;gap:2px;justify-items:center}
+.kfr .lab{font:700 12px var(--ti);color:var(--k60)}
+.kfr .zr{display:flex;align-items:center;gap:4px}
+.kfr .zr:first-of-type{border-bottom:3px solid var(--k);padding-bottom:2px}
+.kfr button{width:44px;height:44px;border:1.5px solid var(--a);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 24px/1 var(--ti);cursor:pointer;padding:0}
+.kfr button:disabled{opacity:.3;cursor:default}
+.kfr output{font:800 26px var(--ti);min-width:1.3em;text-align:center}
+@media (max-height:700px){
+ .task{font-size:27px;min-height:52px}
+ .fm .stage svg{max-height:min(210px,31vh)}
+ .rz li{font-size:16px;min-height:28px}
+ .wahl button{min-height:56px}
+}
+</style>
+</head>
+<body>
+<main class="wrap wz fm">
+ <div class="run"><span>Flächenmodell</span><span>Ausprobieren · S. 16</span></div>
+
+ <div class="seg modus" role="group" aria-label="Art" id="modus">
+  <button type="button" data-m="zb" aria-pressed="false">Zahl · Bruch</button>
+  <button type="button" data-m="bb" aria-pressed="true">Bruch · Bruch</button>
+ </div>
+
+ <p class="task" id="task" aria-live="polite"></p>
+ <p class="sub" id="sub"></p>
+ <div class="stage" id="stage"></div>
+
+ <ol class="rz">
+  <li id="z1"><span class="nr">1</span><span id="t1"></span></li>
+  <li id="z2"><span class="nr">2</span><span id="t2"></span></li>
+ </ol>
+
+ <div class="leiste">
+  <p class="frage" id="frage" aria-live="polite"></p>
+  <button type="button" class="btn prim voll hidden" id="davon"></button>
+  <div class="wahl" id="wahl" role="group" aria-label="Antwort"></div>
+  <div class="frei hidden" id="frei">
+   <div class="kfr"><span class="lab">davon</span>
+    <div class="zr" id="sC"><button type="button" data-d="-1" aria-label="erster Zähler kleiner">−</button><output></output><button type="button" data-d="1" aria-label="erster Zähler grösser">+</button></div>
+    <div class="zr" id="sD"><button type="button" data-d="-1" aria-label="erster Nenner kleiner">−</button><output></output><button type="button" data-d="1" aria-label="erster Nenner grösser">+</button></div>
+   </div>
+   <span class="op">·</span>
+   <div class="kfr"><span class="lab">vom Ganzen</span>
+    <div class="zr" id="sA"><button type="button" data-d="-1" aria-label="zweiter Zähler kleiner">−</button><output></output><button type="button" data-d="1" aria-label="zweiter Zähler grösser">+</button></div>
+    <div class="zr" id="sB"><button type="button" data-d="-1" aria-label="zweiter Nenner kleiner">−</button><output></output><button type="button" data-d="1" aria-label="zweiter Nenner grösser">+</button></div>
+   </div>
+  </div>
+  <button type="button" class="btn prim voll hidden" id="neu">Neue Aufgabe</button>
+  <div class="unten" id="unten"><button type="button" class="link" id="zeigen">Lösung zeigen</button><button type="button" class="link hidden" id="selbst">Selbst einstellen</button></div>
+ </div>
+
+ <a class="weiter" href="../passt/"><span><b>Weiter im Heft</b><br>S. 18: Wie oft passt der Bruch?</span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../bruch.js"></script>
+<script>
+(function(){
+'use strict';
+var $ = function(id){ return document.getElementById(id); };
+var W = 340, HELL = '#a9d0d3', DUNKEL = '#1f7882', STRICH = '#333';
+
+/* Zustand. bb: c/d · a/b («c/d von a/b»): Spalten b (a hell), Zeilen d (c dunkel).
+   zb: n · a/b. schritt: 0 «davon» (nur bb), 1 Frage 1, 2 Frage 2 (nur bb), 3 fertig, 9 frei */
+var ST = { modus: 'bb', T: null, schritt: 0, gezeigt: false, busy: false, geist: null, anim: null };
+var ERST = { bb: { c: 1, d: 2, a: 3, b: 4 }, zb: { n: 3, a: 3, b: 4 } };
+var gesehen = { bb: true, zb: false };
+
+function erg(){ var T = ST.T; return ST.modus === 'bb' ? [T.a * T.c, T.b * T.d] : [T.n * T.a, T.b]; }
+function ergebnisHtml(z, n){
+  if (z === 0) return '0';
+  var g = MB.ggt(z, n), zz = z / g, nn = n / g;
+  if (nn === 1) return MB.fmt(zz);
+  if (zz > nn) return '<span class="mx">' + Math.floor(zz / nn) + MB.fr(zz % nn, nn) + '</span>';
+  return MB.fr(zz, nn);
+}
+function nachher(z, n){
+  var g = MB.ggt(z, n), zz = z / g, nn = n / g, t = '';
+  if (g > 1 && nn !== 1) t += ' = ' + MB.fr(zz, nn);
+  if (nn === 1) t += ' = ' + MB.fmt(zz);
+  else if (zz > nn) t += ' = ' + ergebnisHtml(z, n);
+  return t;
+}
+
+/* ---------- Bild: Bruch · Bruch (Quadrat) ---------- */
+var QX = 108, QY = 40, QS = 180;
+function bildBB(){
+  var T = ST.T, s = ST.schritt, davon = s >= 1, nummern = s >= 2 && s !== 9;
+  var svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' ' + (QY + QS + 4), role: 'img', 'aria-label': 'Quadrat in ' + T.b + ' Streifen, ' + T.a + ' hell' + (davon ? ', quer in ' + T.d + ' Teile, ' + T.a * T.c + ' Felder dunkel' : '') });
+  var u = QS / T.b, v = QS / T.d, i, j, k = 0;
+  for (i = 0; i < T.b; i++) for (j = 0; j < (davon ? T.d : 1); j++){
+    var dunkel = davon && i < T.a && j < T.c;
+    svg.appendChild(MB.svg('rect', { x: QX + i * u, y: QY + j * (davon ? v : QS), width: u + .3, height: (davon ? v : QS) + .3,
+      fill: dunkel ? DUNKEL : i < T.a ? HELL : '#fff', class: davon && ST.anim === 'davon' && dunkel ? 'fein' : '' }));
+  }
+  for (i = 1; i < T.b; i++) svg.appendChild(MB.svg('line', { x1: QX + i * u, y1: QY, x2: QX + i * u, y2: QY + QS, stroke: STRICH, 'stroke-width': 1.6 }));
+  if (davon) for (j = 1; j < T.d; j++){
+    var l = MB.svg('line', { x1: QX, y1: QY + j * v, x2: QX + QS, y2: QY + j * v, stroke: STRICH, 'stroke-width': 1.6 });
+    if (ST.anim === 'davon'){ l.setAttribute('class', 'fein'); l.style.animationDelay = (j * 120) + 'ms'; }
+    svg.appendChild(l);
+  }
+  svg.appendChild(MB.svg('rect', { x: QX, y: QY, width: QS, height: QS, fill: 'none', stroke: STRICH, 'stroke-width': 2.2 }));
+  /* Nummern der Felder (nach Frage 1) */
+  if (nummern){
+    var fs = Math.min(13, u * .38, v * .5);
+    for (j = 0; j < T.d; j++) for (i = 0; i < T.b; i++){
+      k++;
+      var dk = i < T.a && j < T.c;
+      var t = MB.svg('text', { x: QX + i * u + u / 2, y: QY + j * v + v / 2 + fs * .36, 'text-anchor': 'middle', 'font-size': fs.toFixed(1), 'font-weight': 700, fill: dk ? '#fff' : '#555' }, String(k));
+      if (ST.anim === 'nummern' && !MB.reduziert){ t.setAttribute('class', 'fein'); t.style.animationDelay = (k * 25) + 'ms'; }
+      svg.appendChild(t);
+    }
+  }
+  /* Klammern: oben a/b, links c/d */
+  var xa = QX + T.a * u;
+  svg.appendChild(MB.svg('path', { d: 'M' + (QX + 1) + ' ' + (QY - 4) + 'V' + (QY - 10) + 'H' + (xa - 1) + 'V' + (QY - 4), fill: 'none', stroke: '#17606a', 'stroke-width': 2 }));
+  svg.appendChild(MB.svgFr((QX + xa) / 2, QY - 24, T.a, T.b, 12, '#17606a', 800));
+  if (davon){
+    var yc = QY + T.c * v;
+    svg.appendChild(MB.svg('path', { d: 'M' + (QX - 4) + ' ' + (QY + 1) + 'H' + (QX - 10) + 'V' + (yc - 1) + 'H' + (QX - 4), fill: 'none', stroke: DUNKEL, 'stroke-width': 2.4 }));
+    svg.appendChild(MB.svgFr(QX - 32, (QY + yc) / 2 + 1, T.c, T.d, 13, DUNKEL, 800));
+    svg.appendChild(MB.svg('text', { x: QX - 32, y: (QY + yc) / 2 + 36, 'text-anchor': 'middle', 'font-size': 12, 'font-weight': 700, fill: '#666' }, 'davon'));
+  }
+  svg.appendChild(MB.svg('text', { x: QX + QS + 8, y: QY + QS - 4, 'font-size': 12, 'font-weight': 700, fill: '#666' }, '1 Ganzes'));
+  return svg;
+}
+
+/* ---------- Bild: Zahl · Bruch (n Streifen) ---------- */
+var SX = 58, SB = 274;
+function bildZB(){
+  var T = ST.T, fertig = ST.schritt >= 3, n = T.n, b = T.b, a = T.a, z = n * a;
+  var lueck = 6, RH = Math.min(30, (156 - (n - 1) * lueck) / n);
+  var yG = n * (RH + lueck) + 22, H = (ST.geist ? yG + 32 : n * (RH + lueck)) + 4;
+  var svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'img', 'aria-label': n + ' Streifen mit je ' + a + '/' + b });
+  var u = SB / b, i, r;
+  var yR = function(r){ return 2 + r * (RH + lueck); };
+  /* Leere Streifen */
+  for (r = 0; r < n; r++){
+    svg.appendChild(MB.svg('rect', { x: SX, y: yR(r), width: SB, height: RH, fill: '#fff' }));
+  }
+  /* Teile: vorher in jeder Zeile die ersten a; nachher zusammengeschoben */
+  var k = 0, d = Math.min(45, 900 / z);
+  for (r = 0; r < n; r++) for (i = 0; i < a; i++){
+    var ziel = fertig ? { r: Math.floor(k / b), i: k % b } : { r: r, i: i };
+    var g = MB.svg('rect', { x: SX + ziel.i * u, y: yR(ziel.r), width: u + .3, height: RH, fill: HELL });
+    if (fertig && ST.anim === 'gleiten' && !MB.reduziert){
+      g.setAttribute('class', 'gl');
+      g.style.transform = 'translate(' + ((i - ziel.i) * u) + 'px,' + (yR(r) - yR(ziel.r)) + 'px)';
+      g.style.transitionDelay = (k * d) + 'ms';
+      (function(g){ setTimeout(function(){ g.getBoundingClientRect(); g.style.transform = 'translate(0px,0px)'; }, 30); })(g);
+    }
+    svg.appendChild(g); k++;
+  }
+  for (r = 0; r < n; r++){
+    for (i = 1; i < b; i++) svg.appendChild(MB.svg('line', { x1: SX + i * u, y1: yR(r), x2: SX + i * u, y2: yR(r) + RH, stroke: STRICH, 'stroke-width': 1.3 }));
+    svg.appendChild(MB.svg('rect', { x: SX, y: yR(r), width: SB, height: RH, fill: 'none', stroke: STRICH, 'stroke-width': 1.8 }));
+    /* Beschriftung links */
+    var fs = Math.min(13, RH * .42);
+    if (!fertig) svg.appendChild(MB.svgFr(28, yR(r) + RH / 2 + 1, a, b, fs, '#111', 800));
+    else {
+      var rest = z - r * b;
+      if (rest >= b) svg.appendChild(MB.svg('text', { x: 28, y: yR(r) + RH / 2 + 5, 'text-anchor': 'middle', 'font-size': 15, 'font-weight': 800, fill: '#17606a' }, '1'));
+      else if (rest > 0) svg.appendChild(MB.svgFr(28, yR(r) + RH / 2 + 1, rest, b, fs, '#17606a', 800));
+    }
+  }
+  if (ST.geist){
+    var gz = ST.geist[0], gn = ST.geist[1], gu = SB / gn;
+    svg.appendChild(MB.svg('text', { x: SX, y: yG - 6, 'font-size': 13, 'font-weight': 700, fill: '#b3261e' }, 'So lang wäre ' + gz + '/' + gn + ':'));
+    svg.appendChild(MB.svg('rect', { x: SX, y: yG, width: SB * gz / gn, height: 26, fill: '#fbeae8' }));
+    for (i = 1; i < gn; i++) svg.appendChild(MB.svg('line', { x1: SX + i * gu, y1: yG, x2: SX + i * gu, y2: yG + 26, stroke: '#b3261e', 'stroke-width': .8 }));
+    svg.appendChild(MB.svg('rect', { x: SX, y: yG, width: SB, height: 26, fill: 'none', stroke: '#b3261e', 'stroke-width': 1.6 }));
+    svg.appendChild(MB.svgFr(28, yG + 14, gz, gn, 12, '#b3261e', 800));
+  }
+  return svg;
+}
+function bild(){ var svg = ST.modus === 'bb' ? bildBB() : bildZB(); $('stage').innerHTML = ''; $('stage').appendChild(svg); ST.anim = null; }
+
+/* ---------- Text ---------- */
+function aufgabe(){
+  var T = ST.T, e = erg(), fertig = ST.schritt >= 3;
+  var rechts = fertig ? '<span class="ziel">' + ergebnisHtml(e[0], e[1]) + '</span>' : '<span class="kl">?</span>';
+  if (ST.modus === 'bb'){
+    $('task').innerHTML = MB.fr(T.c, T.d) + '<span class="op">·</span>' + MB.fr(T.a, T.b) + '<span class="op">=</span>' + rechts;
+    $('sub').innerHTML = MB.fr(T.c, T.d) + ' von ' + MB.fr(T.a, T.b);
+  } else {
+    $('task').innerHTML = '<span>' + T.n + '</span><span class="op">·</span>' + MB.fr(T.a, T.b) + '<span class="op">=</span>' + rechts;
+    $('sub').innerHTML = T.n + '-mal ' + MB.fr(T.a, T.b);
+  }
+}
+function zeilen(){
+  var T = ST.T, s = ST.schritt, e = erg(), z1 = $('z1'), z2 = $('z2');
+  if (ST.modus === 'bb'){
+    z1.className = s <= 1 ? (s === 1 ? 'jetzt' : '') : 'fertig';
+    z2.className = s < 2 ? '' : s === 2 ? 'jetzt' : 'fertig';
+    $('t1').innerHTML = s >= 2 ? 'Nenner mal Nenner: <b>' + T.d + ' · ' + T.b + ' = ' + T.b * T.d + '</b> Felder' : 'Nenner mal Nenner: alle Felder';
+    $('t2').innerHTML = s >= 3 ? 'Zähler mal Zähler: <b>' + T.c + ' · ' + T.a + ' = ' + T.a * T.c + '</b> → <b class="erg">' + MB.fr(e[0], e[1]) + nachher(e[0], e[1]) + '</b>' : 'Zähler mal Zähler: dunkle Felder';
+  } else {
+    z1.className = s >= 3 ? 'fertig' : 'jetzt';
+    z2.className = s >= 3 ? 'fertig' : '';
+    $('t1').innerHTML = s >= 3 ? 'Den Zähler mal die Zahl: <b>' + T.n + ' · ' + T.a + ' = ' + T.n * T.a + '</b>' : 'Den Zähler mal die Zahl';
+    $('t2').innerHTML = s >= 3 ? 'Der Nenner bleibt: <b class="erg">' + MB.fr(e[0], e[1]) + nachher(e[0], e[1]) + '</b>' : 'Der Nenner bleibt';
+  }
+}
+
+/* ---------- Fragen ---------- */
+function knoepfe(ans, kand, alsBruch){
+  if (!alsBruch) kand = kand.concat([ans + 1, ans + 2, ans - 1, ans + 3]);
+  var opt = [ans], wert = function(p){ return alsBruch ? p[0] / p[1] : p; }, gleich = function(p, q){ return alsBruch ? p[0] === q[0] && p[1] === q[1] : p === q; };
+  kand.forEach(function(p){
+    if (opt.length >= 3) return;
+    if (alsBruch ? (p[0] < 1 || p[1] < 1) : p < 1) return;
+    if (Math.abs(wert(p) - wert(ans)) < 1e-9) return;
+    if (opt.some(function(q){ return gleich(p, q); })) return;
+    opt.push(p);
+  });
+  opt.sort(function(p, q){ return wert(p) - wert(q); });
+  ST.ans = alsBruch ? ans.join('/') : String(ans);
+  $('wahl').innerHTML = opt.map(function(p){
+    return alsBruch ? '<button type="button" data-v="' + p.join('/') + '">' + MB.fr(p[0], p[1]) + '</button>'
+                    : '<button type="button" data-v="' + p + '">' + p + '</button>';
+  }).join('');
+}
+function leiste(){
+  var T = ST.T, s = ST.schritt, f = $('frage'), bb = ST.modus === 'bb';
+  $('davon').classList.toggle('hidden', s !== 0);
+  $('wahl').classList.toggle('hidden', s === 0 || s >= 3);
+  $('frei').classList.toggle('hidden', s !== 9);
+  $('neu').classList.toggle('hidden', s < 3);
+  $('zeigen').classList.toggle('hidden', s >= 3);
+  $('selbst').classList.toggle('hidden', !(bb && s === 3));
+  f.className = 'frage';
+  if (s === 0){
+    f.innerHTML = MB.fr(T.a, T.b) + ' vom Ganzen ist hell.';
+    $('davon').innerHTML = MB.fr(T.c, T.d) + '&nbsp;davon nehmen';
+  } else if (bb && s === 1){
+    f.innerHTML = 'Wie viele gleiche Felder hat das ganze Quadrat?';
+    knoepfe(T.b * T.d, [T.b + T.d, T.a * T.c, T.a * T.d, T.b * T.d + T.b, T.b * T.d - T.d], false);
+  } else if (bb && s === 2){
+    f.innerHTML = 'Wie viele Felder sind dunkel?';
+    knoepfe(T.a * T.c, [T.a + T.c, T.a * T.d, T.a * T.c + 1, T.a * T.c - 1], false);
+  } else if (!bb && s === 1){
+    f.innerHTML = 'Wie viel ist ' + T.n + ' · ' + MB.fr(T.a, T.b) + '?';
+    knoepfe([T.n * T.a, T.b], [[T.n * T.a, T.n * T.b], [T.n + T.a, T.b], [T.n * T.a + 1, T.b], [T.n * T.a - 1, T.b]], true);
+  } else if (s === 3){
+    var e = erg();
+    f.className = ST.gezeigt ? 'frage' : 'frage gut';
+    f.innerHTML = (ST.gezeigt ? 'So geht es: ' : 'Richtig: ') + (bb ? MB.fr(T.c, T.d) : T.n) + ' · ' + MB.fr(T.a, T.b) + ' = ' + ergebnisHtml(e[0], e[1]);
+  } else if (s === 9){
+    var e2 = erg();
+    f.innerHTML = 'Selbst einstellen: ' + MB.fr(T.c, T.d) + ' · ' + MB.fr(T.a, T.b) + ' = ' + MB.fr(e2[0], e2[1]) + nachher(e2[0], e2[1]);
+  }
+}
+function alles(){ bild(); aufgabe(); zeilen(); leiste(); }
+
+/* ---------- Bedienung ---------- */
+function weiter(cb){
+  var s = ST.schritt, bb = ST.modus === 'bb';
+  ST.geist = null;
+  if (s === 0){ ST.schritt = 1; ST.anim = 'davon'; }
+  else if (bb && s === 1){ ST.schritt = 2; ST.anim = 'nummern'; }
+  else { ST.schritt = 3; ST.anim = bb ? null : 'gleiten'; }
+  alles();
+  if (cb){ ST.busy = true; setTimeout(function(){ ST.busy = false; cb(); }, MB.reduziert ? 0 : (bb ? 700 : 1300)); }
+}
+$('davon').addEventListener('click', function(){ if (!ST.busy) weiter(); });
+$('wahl').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b || b.disabled || ST.busy) return;
+  var v = b.getAttribute('data-v'), T = ST.T, f = $('frage'), s = ST.schritt;
+  if (v === ST.ans){ weiter(); return; }
+  b.className = 'nein'; b.disabled = true;
+  if (!MB.reduziert) b.classList.add('wackeln');
+  f.className = 'frage nein';
+  var n = Number(v);
+  if (ST.modus === 'bb' && s === 1){
+    f.innerHTML = n === T.b + T.d ? 'Nicht plus: ' + T.b + ' Streifen, jeder in ' + T.d + ' Felder geteilt.' : 'Zählen Sie alle Felder, auch die weissen.';
+  } else if (ST.modus === 'bb'){
+    f.innerHTML = n === T.a * T.d ? 'Das sind alle hellen Felder. Gesucht: nur die dunklen.'
+      : n === T.a + T.c ? 'Nicht plus: ' + (T.a === 1 ? '1 Streifen mit ' : T.a + ' Streifen, in jedem ') + (T.c === 1 ? '1 dunkles Feld.' : T.c + ' dunkle Felder.') : 'Zählen Sie nur die dunklen Felder.';
+  } else {
+    if (v === T.n * T.a + '/' + T.n * T.b){
+      ST.geist = [T.n * T.a, T.n * T.b]; bild();
+      f.innerHTML = 'Der Nenner bleibt: Es sind immer noch ' + (MB.nennerWort(T.b, 2) || 'gleich grosse Teile') + '.';
+    } else f.innerHTML = 'Zählen Sie alle hellen Teile: ' + T.n + ' Streifen mit je ' + T.a + '.';
+  }
+});
+$('zeigen').addEventListener('click', function(){
+  if (ST.busy || ST.schritt >= 3) return;
+  ST.gezeigt = true;
+  (function lauf(){ if (ST.schritt < 3) weiter(lauf); })();
+});
+
+/* Selbst einstellen (nur Bruch · Bruch) */
+var sA, sB, sC, sD;
+function freiGrenzen(){ sA.setzen(ST.T.a, 1, ST.T.b); sB.setzen(ST.T.b, 2, 6); sC.setzen(ST.T.c, 1, ST.T.d); sD.setzen(ST.T.d, 2, 6); }
+function freiNeu(){ ST.T.a = Math.min(ST.T.a, ST.T.b); ST.T.c = Math.min(ST.T.c, ST.T.d); freiGrenzen(); alles(); }
+sA = MB.stell($('sA'), 1, 1, 6, function(v){ ST.T.a = v; freiNeu(); });
+sB = MB.stell($('sB'), 2, 2, 6, function(v){ ST.T.b = v; freiNeu(); });
+sC = MB.stell($('sC'), 1, 1, 6, function(v){ ST.T.c = v; freiNeu(); });
+sD = MB.stell($('sD'), 2, 2, 6, function(v){ ST.T.d = v; freiNeu(); });
+$('selbst').addEventListener('click', function(){ ST.schritt = 9; ST.gezeigt = false; freiGrenzen(); alles(); });
+
+function laden(T){
+  ST.T = T; ST.schritt = ST.modus === 'bb' ? 0 : 1; ST.gezeigt = false; ST.busy = false; ST.geist = null; ST.anim = null;
+  alles();
+}
+function zufall(){
+  var alt = ST.T && JSON.stringify(ST.T), T;
+  do {
+    if (ST.modus === 'bb'){
+      var b = MB.zufall(2, 6), d = MB.zufall(2, 6);
+      T = { a: MB.zufall(1, b - 1), b: b, c: MB.zufall(1, d - 1), d: d };
+      if (MB.ggt(T.a, b) !== 1 || MB.ggt(T.c, d) !== 1) T = null;
+      else if (MB.ggt(T.a * T.c, b * d) === 1 && Math.random() < .3) T = null;   /* etwa ein Drittel mit Kürzen */
+    } else {
+      var bb = MB.wahl([2, 3, 4, 5, 6, 8, 10]), n = MB.zufall(2, 6), a = MB.zufall(1, bb - 1);
+      T = { n: n, a: a, b: bb };
+      if (MB.ggt(a, bb) !== 1 || n * a > 3 * bb) T = null;
+    }
+  } while (!T || JSON.stringify(T) === alt);
+  return T;
+}
+$('neu').addEventListener('click', function(){ laden(zufall()); });
+$('modus').addEventListener('click', function(e){
+  var b = e.target.closest('button'); if (!b) return;
+  ST.modus = b.getAttribute('data-m');
+  [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
+  var T = gesehen[ST.modus] ? zufall() : JSON.parse(JSON.stringify(ERST[ST.modus]));
+  gesehen[ST.modus] = true;
+  laden(T);
+});
+
+laden(JSON.parse(JSON.stringify(ERST.bb)));
+})();
+</script>
+</body>
+</html>

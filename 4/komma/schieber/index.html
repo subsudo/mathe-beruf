@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Komma-Trick Schieber · Ausprobieren · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 4 «Grössen», Seite 6: Das Komma beim Malnehmen und Teilen über Ziffernkästchen verschieben.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d4.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 4 · Ausprobieren · S. 6</span><span>Komma-Trick</span></div>
+ <div class="karte-kopf">
+  <div class="gl">
+   <button type="button" class="chip" id="c-val" aria-label="Zahl ändern">2,35</button>
+   <span id="lbl-op">· 100</span>
+   <span class="op">=</span>
+   <span id="lbl-erg" style="color:var(--a)">?</span>
+  </div>
+  <div class="mode-bar">
+   <span>Zahl antippen zum Ändern</span>
+   <button type="button" class="link" id="btn-rnd">Zufälliges Beispiel</button>
+  </div>
+ </div>
+
+ <div class="pills" id="p-ops" role="group" aria-label="Rechenart wählen"></div>
+
+ <p class="regel" id="regel">Mal 100: jede 0 schiebt das Komma um <b>1 Stelle nach rechts</b>.</p>
+
+ <div class="stage" id="stage"></div>
+ <ol class="schritte" id="schritte"></ol>
+ <div class="resultat" id="resultat"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="btn-step" style="flex:2">Nächster Sprung</button>
+   <button type="button" class="btn" id="btn-all">Alle</button>
+   <button type="button" class="btn" id="btn-reset">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../">
+  <div><b>Weiterüben: Trainer Komma-Trick</b><span>Mal und geteilt durch 10, 100, 1000 (★ bis ★★★)</span></div>
+  <span aria-hidden="true" style="font:800 22px var(--ti);color:var(--a)">→</span>
+ </a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Ohne Anmeldung, ohne Werbung, ohne Tracking.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../groessen.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d4;
+var OPS = [
+  { l: '· 10', k: 1 }, { l: '· 100', k: 2 }, { l: '· 1000', k: 3 },
+  { l: ': 10', k: -1 }, { l: ': 100', k: -2 }, { l: ': 1000', k: -3 }
+];
+var BSPE = [[2.35, 2], [4.5, 3], [0.8, 1], [45, -2], [3.2, -1], [125, -3]];
+var S = { valStr: '2,35', val: 2.35, k: 2, step: 0 };
+
+function parseParts(s){
+  var norm = s.replace('.', ',').replace(/^0+(?=[1-9])/, '');
+  if (norm.indexOf(',') < 0) norm += ',';
+  var p = norm.split(',');
+  var ganz = p[0] || '0', dec = p[1] || '';
+  return { ziffern: ganz + dec, kommaPos: ganz.length };
+}
+
+function render(){
+  var opsBox = document.getElementById('p-ops');
+  opsBox.innerHTML = '';
+  OPS.forEach(function(op){
+    var b = document.createElement('button');
+    b.type = 'button'; b.className = 'pill';
+    b.setAttribute('aria-pressed', String(op.k === S.k));
+    b.textContent = op.l;
+    b.addEventListener('click', function(){ S.k = op.k; S.step = 0; render(); });
+    opsBox.appendChild(b);
+  });
+
+  var tot = Math.abs(S.k), dir = S.k > 0 ? 1 : -1;
+  document.getElementById('c-val').textContent = D.fmt(S.val);
+  document.getElementById('lbl-op').textContent = (dir > 0 ? '· ' : ': ') + Math.pow(10, tot);
+
+  var pts = parseParts(S.valStr);
+  document.getElementById('stage').innerHTML = D.kommaSvg(pts.ziffern, pts.kommaPos, S.k, S.step);
+
+  var cur = S.val, zeilen = [];
+  for (var s = 0; s < Math.min(S.step, tot); s++){
+    var next = D.clean(dir > 0 ? cur * 10 : cur / 10);
+    zeilen.push('<li data-n="' + (s + 1) + '"><span class="zahl">' + D.fmt(cur) + ' ' + (dir > 0 ? '· 10' : ': 10') + ' = <b>' + D.fmt(next) + '</b></span></li>');
+    cur = next;
+  }
+  document.getElementById('schritte').innerHTML = zeilen.join('');
+
+  var fertig = S.step >= tot;
+  document.getElementById('lbl-erg').textContent = fertig ? D.fmt(cur) : '?';
+  document.getElementById('resultat').innerHTML = fertig
+    ? '<span class="zahl">' + D.fmt(S.val) + ' ' + (dir > 0 ? '· ' : ': ') + Math.pow(10, tot) + ' = <b>' + D.fmt(cur) + '</b></span>'
+    : 'Sprung ' + S.step + ' von ' + tot + '.';
+  document.getElementById('regel').innerHTML = (dir > 0 ? '<b>Mal ' : '<b>Durch ') + Math.pow(10, tot) + ':</b> Komma um <b>' + tot + (tot === 1 ? ' Stelle' : ' Stellen') + (dir > 0 ? ' nach rechts' : ' nach links') + '</b>.';
+
+  document.getElementById('btn-step').disabled = fertig;
+  document.getElementById('btn-all').disabled = fertig;
+  document.getElementById('btn-reset').disabled = S.step === 0;
+}
+
+document.getElementById('c-val').addEventListener('click', function(){
+  D.blatt({
+    titel: 'Zahl ändern', wert: S.valStr, komma: true, min: 0.01, max: 9999,
+    hinweis: 'z. B. 2,35 oder 45 oder 0,8',
+    onOk: function(v, raw){ S.val = D.clean(v); S.valStr = raw.replace(/,$/, '') || '0'; S.step = 0; render(); }
+  });
+});
+document.getElementById('btn-rnd').addEventListener('click', function(){
+  var b = MB.wahl(BSPE);
+  S.val = b[0]; S.valStr = String(b[0]).replace('.', ','); S.k = b[1]; S.step = 0; render();
+});
+document.getElementById('btn-step').addEventListener('click', function(){
+  if (S.step < Math.abs(S.k)){ S.step++; render(); }
+});
+document.getElementById('btn-all').addEventListener('click', function(){
+  S.step = Math.abs(S.k); render();
+});
+document.getElementById('btn-reset').addEventListener('click', function(){
+  S.step = 0; render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>
