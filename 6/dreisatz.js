@@ -12,12 +12,15 @@ function fmt(x){
 }
 
 function chf(x){
-  var v = Math.round(x * 100) / 100;
-  if (Math.abs(v - Math.round(v)) < 1e-6) return MB.fmt(Math.round(v)) + '.–';
-  var g = Math.floor(v);
-  var rp = Math.round((v - g) * 100);
-  if (rp === 100){ g += 1; rp = 0; return MB.fmt(g) + '.–'; }
-  return MB.fmt(g) + ',' + (rp < 10 ? '0' : '') + rp;
+  /* Geld nach Schweizer Standard (ENTSCHEIDE.md): 3.60, 20.– */
+  var r = Math.round(Math.abs(x) * 100), g = Math.floor(r / 100), rp = r % 100;
+  return (x < 0 ? '−' : '') + MB.fmt(g) + (rp ? '.' + (rp < 10 ? '0' : '') + rp : '.–');
+}
+
+function geld(x){
+  /* Geld in einer Rechnung: 6.40 : 8 = …, ganze Beträge ohne .– */
+  var r = Math.round(Math.abs(x) * 100), g = Math.floor(r / 100), rp = r % 100;
+  return (x < 0 ? '−' : '') + MB.fmt(g) + (rp ? '.' + (rp < 10 ? '0' : '') + rp : '');
 }
 
 function H(html, text){
@@ -184,6 +187,7 @@ MB.d6 = {
   clean: clean,
   fmt: fmt,
   chf: chf,
+  geld: geld,
   H: H,
   wort: wort,
   zTok: zTok,

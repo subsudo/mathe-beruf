@@ -21,7 +21,7 @@
 <main class="wrap wz">
  <div class="run"><span>Weiter üben · S. 21</span></div>
  <h1 style="margin-top:10px">Dreisatz-Quiz</h1>
- <p class="lead" style="margin-bottom:8px">Wähle die richtige Antwort — Proportional, umgekehrt oder Mischverhältnis.</p>
+ <p class="lead" style="margin-bottom:8px">Wählen Sie die richtige Antwort. Rechnen Sie im Kopf oder auf dem Notizblatt.</p>
 
  <div class="stat-leiste" aria-live="polite">
   <span>Frage: <b id="stand">1 / 10</b></span>
@@ -49,7 +49,7 @@
 
  <div class="quiz-sieg hidden" id="sieg" role="status" aria-live="polite"></div>
 
- <a class="weiter" href="../anlass/"><span><b>Weiter zur Vorlage</b><span>Anlassplaner (S. 22)</span></span><span aria-hidden="true">›</span></a>
+ <a class="weiter" href="../anlass/"><span><b>Vorlage</b><span>Planungsblatt Anlass (S. 22)</span></span><span aria-hidden="true">›</span></a>
  <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
 </main>
 <script src="../../gemeinsam/basis.js"></script>
@@ -64,8 +64,8 @@ var FRAGEN = [
     kat: 'Proportional',
     q: '4 Brötchen kosten CHF 6.–. Wie viel kosten 10 Brötchen?',
     ok: 'CHF 15.–',
-    falsch: ['CHF 12.–', 'CHF 24.–', 'CHF 2,40'],
-    w: '1 Brötchen kostet CHF 1,50 → 10 · 1,50 = CHF 15.–.'
+    falsch: ['CHF 12.–', 'CHF 24.–', 'CHF 2.40'],
+    w: '1 Brötchen kostet CHF 1.50 → 10 · 1,50 = CHF 15.–.'
   },
   {
     kat: 'Umgekehrt proportional',
@@ -76,7 +76,7 @@ var FRAGEN = [
   },
   {
     kat: 'Diagramm erkennen',
-    q: 'Woran erkennst du eine proportionale Zuordnung im Koordinatensystem?',
+    q: 'Woran erkennen Sie eine proportionale Zuordnung im Koordinatensystem?',
     ok: 'Gerade durch (0 | 0)',
     falsch: ['Jede gerade Linie', 'Gebogene Kurve', 'Waagrechte Linie'],
     w: 'Nur eine gerade Linie direkt durch den Ursprung (0 | 0) ist proportional.'
@@ -84,9 +84,9 @@ var FRAGEN = [
   {
     kat: 'Zwischenwert',
     q: '6 Meter Kabel kosten CHF 15.–. Wie viel kosten 9 Meter? (Schlauer Zwischenwert!)',
-    ok: 'CHF 22,50',
+    ok: 'CHF 22.50',
     falsch: ['CHF 18.–', 'CHF 27.–', 'CHF 20.–'],
-    w: 'Über 3 Meter rechnen: 3 m kosten CHF 7,50 → 9 m kosten 3 · 7,50 = CHF 22,50.'
+    w: 'Über 3 Meter rechnen: 3 m kosten CHF 7.50 → 9 m kosten 3 · 7,50 = CHF 22.50.'
   },
   {
     kat: 'Umgekehrt proportional',
@@ -97,7 +97,7 @@ var FRAGEN = [
   },
   {
     kat: 'Nicht proportional',
-    q: 'Ein Handy-Abo kostet CHF 20.– Grundgebühr plus CHF 0,10 pro Minute. Ist das proportional?',
+    q: 'Ein Handy-Abo kostet CHF 20.– Grundgebühr plus CHF 0.10 pro Minute. Ist das proportional?',
     ok: 'Nein, wegen der Grundgebühr',
     falsch: ['Ja, genau proportional', 'Ja, umgekehrt proportional', 'Nur am Wochenende'],
     w: 'Bei 0 Minuten zahlt man schon CHF 20.– statt CHF 0.– → doppelte Minuten kosten nicht das Doppelte.'
@@ -113,7 +113,7 @@ var FRAGEN = [
     kat: 'Verteilen',
     q: 'Lea (2 Anteile) und Ben (3 Anteile) teilen CHF 45.– gerecht auf. Wie viel bekommt Ben?',
     ok: 'CHF 27.–',
-    falsch: ['CHF 18.–', 'CHF 15.–', 'CHF 22,50'],
+    falsch: ['CHF 18.–', 'CHF 15.–', 'CHF 22.50'],
     w: 'Summe: 2 + 3 = 5 Anteile. 1 Anteil = CHF 9.– → Ben bekommt 3 · 9 = CHF 27.–.'
   },
   {
@@ -125,10 +125,10 @@ var FRAGEN = [
   },
   {
     kat: 'Einheitspreis',
-    q: '5 kg Äpfel kosten CHF 17,50. Wie viel kostet 1 kg?',
-    ok: 'CHF 3,50',
-    falsch: ['CHF 2,50', 'CHF 4,50', 'CHF 3.–'],
-    w: '17,50 : 5 = CHF 3,50 pro Kilogramm.'
+    q: '5 kg Äpfel kosten CHF 17.50. Wie viel kostet 1 kg?',
+    ok: 'CHF 3.50',
+    falsch: ['CHF 2.50', 'CHF 4.50', 'CHF 3.–'],
+    w: '17,50 : 5 = CHF 3.50 pro Kilogramm.'
   }
 ];
 
@@ -185,7 +185,7 @@ function pruefe(opt, btn){
       if (b.textContent === f.ok) b.classList.add('gut');
     });
     meld.className = 'meldung falsch';
-    meld.textContent = 'Nicht ganz — richtig ist «' + f.ok + '».';
+    meld.textContent = 'Nicht ganz. Richtig ist «' + f.ok + '».';
   }
   document.getElementById('punkte').textContent = String(punkte);
   erkl.textContent = f.w;

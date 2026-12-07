@@ -93,9 +93,6 @@ ol.schritte li{font-size:18px}
 ol.schritte li::before{content:attr(data-n);display:inline-block;width:24px;color:var(--a-dunkel);font:800 16px var(--ti)}
 .resultat{margin:10px 0 0;padding-top:10px;border-top:1px solid var(--k20);font-size:18px}
 .resultat b{font-family:var(--ti)}
-.weiter{margin-top:18px;padding:14px 16px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
-.weiter b{font:700 17px var(--ti)}
-.weiter span{color:var(--k60);font-size:15px}
 .wz .fuss{padding-bottom:20px}
 
 /* Ziffern-Blatt zum Zahl-Ändern (identisch zu D1 Rechenstrich) */

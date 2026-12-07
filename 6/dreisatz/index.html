@@ -34,17 +34,17 @@ function genMitTabelle(stufe, mitKomma){
   var wa = D.clean(a * ein), wb = D.clean(b * ein);
   return {
     art: mitKomma ? 'Dreisatz (Komma)' : 'Dreisatz',
-    satz: a + ' ' + t[1] + ' ' + t[0] + ' kosten CHF ' + fmt(wa) + '. Berechne den Preis für ' + b + ' ' + t[1] + '.',
+    satz: a + ' ' + t[1] + ' ' + t[0] + ' kosten CHF ' + D.chf(wa) + '. Berechnen Sie den Preis für ' + b + ' ' + t[1] + '.',
     frage: [z(b), w(t[1]), w('='), w('CHF'), '?'],
     antwort: wb,
     komma: mitKomma || wb % 1 !== 0,
     oben: D.dsSvg(t[1], 'CHF', [[String(a), D.chf(wa)], ['1', D.chf(ein)], [String(b), '?']], [': ' + a, '· ' + b], [': ' + a, '· ' + b]),
     weg: [
-      '1. Gegeben: ' + a + ' ' + t[1] + ' → CHF ' + fmt(wa) + '.',
-      '2. Auf 1 ' + t[1] + ': ' + fmt(wa) + ' : ' + a + ' = CHF ' + fmt(ein) + '.',
-      '3. Auf ' + b + ' ' + t[1] + ': ' + fmt(ein) + ' · ' + b + ' = CHF ' + fmt(wb) + '.'
+      '1. Gegeben: ' + a + ' ' + t[1] + ' → CHF ' + D.chf(wa) + '.',
+      '2. Auf 1 ' + t[1] + ': ' + D.geld(wa) + ' : ' + a + ' = CHF ' + D.chf(ein) + '.',
+      '3. Auf ' + b + ' ' + t[1] + ': ' + D.geld(ein) + ' · ' + b + ' = CHF ' + D.chf(wb) + '.'
     ],
-    tipp: 'Schau dir die beiden Schritte links an: zuerst : ' + a + ', dann · ' + b + '.'
+    tipp: 'Schauen Sie die beiden Schritte im Lösungsweg an: zuerst : ' + a + ', dann · ' + b + '.'
   };
 }
 
@@ -100,7 +100,7 @@ MB.Trainer({
   kopf: '<span>Weiter üben · S. 9</span>',
   lead: 'Gegeben → Auf 1 → Auf Ziel: Schritt für Schritt sicher zum Ergebnis.',
   komma: true,
-  weiter: { url: 'schritte/', titel: 'Ausprobieren: Dreisatz in 3 Schritten (S. 8)' },
+  weiter: { url: 'schritte/', art: 'Ausprobieren', titel: 'Dreisatz Schritt für Schritt (S. 8)' },
   bereiche: [
     { id: 'tabelle', name: 'Mit Tabelle', info: 'Mit Dreisatz-Tabelle und Pfeilen.', gen: function(st){ return genMitTabelle(st, false); } },
     { id: 'komma', name: 'Mit Kommazahlen', info: 'Rappenbeträge sauber über 1 berechnen.', gen: function(st){ return genMitTabelle(st, true); } },

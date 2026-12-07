@@ -38,29 +38,29 @@ function mkProp(stufe){
   var wa = D.clean(a * ein), wb = D.clean(b * ein);
   return {
     art: 'Proportional',
-    satz: a + ' ' + waren[1] + ' ' + waren[0] + ' kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + b + ' ' + waren[1] + '?',
+    satz: a + ' ' + waren[1] + ' ' + waren[0] + ' kosten CHF ' + D.chf(wa) + '. Wie viel kosten ' + b + ' ' + waren[1] + '?',
     frage: [z(b), w(waren[1]), w('='), w('CHF'), '?'],
     antwort: wb,
     komma: wb % 1 !== 0,
     vorstufe: {
-      frage: 'Schritt 1 — Welche Zuordnung passt?',
+      frage: 'Schritt 1: Welche Zuordnung passt?',
       richtig: 'prop',
       mischen: true,
       okText: 'Richtig! Mehr Menge kostet mehr (proportional).',
       optionen: VORSTUFE_OPTS,
       hinweis: function(){
-        return 'Denke an die Menge: Doppelt so viel ' + waren[0] + ' kostet doppelt so viel — also proportional.';
+        return 'Denken Sie an die Menge: Doppelt so viel ' + waren[0] + ' kostet doppelt so viel, also proportional.';
       }
     },
     weg: [
       'Proportional (je mehr, desto mehr):',
-      '1 ' + waren[1] + ': ' + fmt(wa) + ' : ' + a + ' = CHF ' + fmt(ein) + '.',
-      b + ' ' + waren[1] + ': ' + fmt(ein) + ' · ' + b + ' = CHF ' + fmt(wb) + '.'
+      '1 ' + waren[1] + ': ' + D.geld(wa) + ' : ' + a + ' = CHF ' + D.chf(ein) + '.',
+      b + ' ' + waren[1] + ': ' + D.geld(ein) + ' · ' + b + ' = CHF ' + D.chf(wb) + '.'
     ],
     diagnose: function(v){
       var falsch = D.clean(wa * a / b);
       if (Math.abs(v - falsch) < 1e-6 && falsch !== wb){
-        return 'Du hast umgekehrt gerechnet! Hier gilt direkt proportional: erst : ' + a + ', dann · ' + b + '.';
+        return 'Sie haben umgekehrt gerechnet. Hier gilt direkt proportional: erst : ' + a + ', dann · ' + b + '.';
       }
     }
   };
@@ -82,13 +82,13 @@ function mkUmg(stufe){
     frage: [z(b), w(ding), w('→'), '?', w('h')],
     antwort: tb,
     vorstufe: {
-      frage: 'Schritt 1 — Welche Zuordnung passt?',
+      frage: 'Schritt 1: Welche Zuordnung passt?',
       richtig: 'umg',
       mischen: true,
       okText: 'Genau! Mehr ' + ding + ' brauchen weniger Zeit (umgekehrt proportional).',
       optionen: VORSTUFE_OPTS,
       hinweis: function(){
-        return 'Wenn doppelt so viele ' + ding + ' anpacken, halbiert sich die Zeit — also umgekehrt proportional.';
+        return 'Wenn doppelt so viele ' + ding + ' anpacken, halbiert sich die Zeit, also umgekehrt proportional.';
       }
     },
     weg: [
@@ -119,12 +119,12 @@ function genBeruf(stufe){
       frage: [z(h2), w('h'), w('→'), '?', w('km')],
       antwort: erg,
       vorstufe: {
-        frage: 'Schritt 1 — Welche Zuordnung passt?',
+        frage: 'Schritt 1: Welche Zuordnung passt?',
         richtig: 'prop',
         mischen: true,
         okText: 'Stimmt! Doppelte Fahrzeit bei gleichem Tempo = doppelte Strecke.',
         optionen: VORSTUFE_OPTS,
-        hinweis: function(){ return 'Je länger du mit demselben Tempo fährst, desto weiter kommst du: proportional.'; }
+        hinweis: function(){ return 'Je länger man mit demselben Tempo fährt, desto weiter kommt man: proportional.'; }
       },
       weg: [
         'Proportional: ' + h2 + ' h ist das ' + f + '-Fache von ' + h1 + ' h.',
@@ -142,12 +142,12 @@ function genBeruf(stufe){
       frage: [z(p2), w('Pferde'), w('→'), '?', w('Tage')],
       antwort: d2,
       vorstufe: {
-        frage: 'Schritt 1 — Welche Zuordnung passt?',
+        frage: 'Schritt 1: Welche Zuordnung passt?',
         richtig: 'umg',
         mischen: true,
         okText: 'Richtig! Mehr Pferde fressen den gleichen Vorrat schneller leer.',
         optionen: VORSTUFE_OPTS,
-        hinweis: function(){ return 'Gleicher Vorrat: je mehr Tiere, desto kürzer reicht das Futter — umgekehrt.'; }
+        hinweis: function(){ return 'Gleicher Vorrat: je mehr Tiere, desto kürzer reicht das Futter: umgekehrt proportional.'; }
       },
       weg: [
         'Umgekehrt proportional: ' + p1 + ' · ' + d1 + ' = ' + prod + ' Futtertage.',
@@ -164,7 +164,7 @@ MB.Trainer({
   kopf: '<span>Weiter üben · S. 17</span>',
   lead: 'Erst die Zuordnung prüfen (proportional oder umgekehrt?), dann sicher berechnen.',
   komma: true,
-  weiter: { url: 'sortieren/', titel: 'Ausprobieren: Proportional oder umgekehrt? (S. 16)' },
+  weiter: { url: 'sortieren/', art: 'Ausprobieren', titel: 'Sortierspiel: Welcher Dreisatz? (S. 16)' },
   bereiche: [
     { id: 'prop', name: 'Proportional üben', info: 'Mit Vor-Entscheidung direkt berechnen.', gen: mkProp },
     { id: 'umg', name: 'Umgekehrt üben', info: 'Mit Vor-Entscheidung umgekehrt rechnen.', gen: mkUmg },

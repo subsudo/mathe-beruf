@@ -19,6 +19,8 @@
 'use strict';
 var D = MB.d6, r = MB.zufall, wahl = MB.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
 
+function eins(e){ return e === 'Tassen' ? 'Tasse' : e; }
+
 var SACHEN = [
   ['Eier', 'Stück', [0.5, 0.7, 0.8, 1]],
   ['Bananen', 'kg', [2, 2.5, 3, 3.5]],
@@ -34,16 +36,16 @@ function genAufEins(stufe){
   var ges = D.clean(n * ein);
   return {
     art: 'Auf 1',
-    satz: n + ' ' + s[1] + ' ' + s[0] + ' kosten zusammen CHF ' + fmt(ges) + '. Was kostet 1 ' + (s[1] === 'Stück' ? 'Stück' : s[1]) + '?',
-    frage: [z(1), w(s[1]), w('='), w('CHF'), '?'],
+    satz: n + ' ' + s[1] + ' ' + s[0] + ' kosten zusammen CHF ' + D.chf(ges) + '. Was kostet 1 ' + eins(s[1]) + '?',
+    frage: [z(1), w(eins(s[1])), w('='), w('CHF'), '?'],
     antwort: ein,
     komma: ein % 1 !== 0,
-    oben: D.balkenSvg(n + ' ' + s[1] + ' = CHF ' + D.chf(ges), '1 ' + s[1] + ' = ?', 1 / n),
+    oben: D.balkenSvg(n + ' ' + s[1] + ' = CHF ' + D.chf(ges), '1 ' + eins(s[1]) + ' = ?', 1 / n),
     weg: [
-      'Teile den Gesamtpreis durch die Anzahl ' + n + ':',
-      fmt(ges) + ' : ' + n + ' = CHF ' + fmt(ein) + '.'
+      'Teilen Sie den Gesamtpreis durch die Anzahl ' + n + ':',
+      D.geld(ges) + ' : ' + n + ' = CHF ' + D.chf(ein) + '.'
     ],
-    tipp: 'Teile CHF ' + fmt(ges) + ' gleichmässig auf ' + n + ' Teile auf.'
+    tipp: 'Teilen Sie CHF ' + D.chf(ges) + ' durch ' + n + '.'
   };
 }
 
@@ -57,18 +59,18 @@ function genUeberEins(stufe, mitKomma){
   var wb = D.clean(b * ein);
   return {
     art: mitKomma ? 'Über 1 (Komma)' : 'Über 1',
-    satz: a + ' ' + s[1] + ' ' + s[0] + ' kosten CHF ' + fmt(wa) + '. Wie viel kosten ' + b + ' ' + s[1] + '?',
+    satz: a + ' ' + s[1] + ' ' + s[0] + ' kosten CHF ' + D.chf(wa) + '. Wie viel kosten ' + b + ' ' + s[1] + '?',
     frage: [z(b), w(s[1]), w('='), w('CHF'), '?'],
     antwort: wb,
     komma: mitKomma || wb % 1 !== 0,
     oben: D.dsSvg(s[1], 'CHF', [[String(a), D.chf(wa)], ['1', '?'], [String(b), '?']], [': ' + a, '· ' + b], [': ' + a, '· ' + b]),
     weg: [
-      '1 ' + s[1] + ': ' + fmt(wa) + ' : ' + a + ' = CHF ' + fmt(ein) + '.',
-      b + ' ' + s[1] + ': ' + fmt(ein) + ' · ' + b + ' = CHF ' + fmt(wb) + '.'
+      '1 ' + eins(s[1]) + ': ' + D.geld(wa) + ' : ' + a + ' = CHF ' + D.chf(ein) + '.',
+      b + ' ' + s[1] + ': ' + D.geld(ein) + ' · ' + b + ' = CHF ' + D.chf(wb) + '.'
     ],
-    tipp: 'Rechne zuerst den Preis für 1 ' + s[1] + ' aus (durch ' + a + ' teilen).',
+    tipp: 'Rechnen Sie zuerst den Preis für 1 ' + s[1] + ' aus (durch ' + a + ' teilen).',
     diagnose: function(v){
-      if (Math.abs(v - ein) < 1e-6) return 'CHF ' + fmt(ein) + ' ist erst der Preis für 1 ' + s[1] + '! Multipliziere jetzt noch mit ' + b + '.';
+      if (Math.abs(v - ein) < 1e-6) return 'CHF ' + D.chf(ein) + ' ist erst der Preis für 1 ' + s[1] + '. Multiplizieren Sie jetzt noch mit ' + b + '.';
     }
   };
 }
@@ -82,12 +84,12 @@ function genBeruf(stufe){
     var w1 = h1 * lohn1, erg = h2 * lohn1;
     return {
       art: 'Im Beruf',
-      satz: 'In ' + h1 + ' Stunden verdient ein Lernender CHF ' + fmt(w1) + '. Wie viel verdient er in ' + h2 + ' Stunden?',
+      satz: 'In ' + h1 + ' Stunden verdient ein Lernender CHF ' + D.chf(w1) + '. Wie viel verdient er in ' + h2 + ' Stunden?',
       frage: [z(h2), w('h'), w('='), w('CHF'), '?'],
       antwort: erg,
       weg: [
-        'Pro Stunde: ' + fmt(w1) + ' : ' + h1 + ' = CHF ' + fmt(lohn1) + '.',
-        'Für ' + h2 + ' Stunden: ' + fmt(lohn1) + ' · ' + h2 + ' = CHF ' + fmt(erg) + '.'
+        'Pro Stunde: ' + D.geld(w1) + ' : ' + h1 + ' = CHF ' + D.chf(lohn1) + '.',
+        'Für ' + h2 + ' Stunden: ' + D.geld(lohn1) + ' · ' + h2 + ' = CHF ' + D.chf(erg) + '.'
       ]
     };
   }
@@ -115,11 +117,11 @@ MB.Trainer({
   kopf: '<span>Weiter üben · S. 7</span>',
   lead: 'Zuerst durch die Ausgangsmenge teilen (= 1 Einheit), dann mit der Zielmenge malnehmen.',
   komma: true,
-  weiter: { url: 'balken/', titel: 'Ausprobieren: Einheits-Balken (S. 6)' },
+  weiter: { url: 'balken/', art: 'Ausprobieren', titel: 'Preis für 1: Balken teilen (S. 6)' },
   bereiche: [
     { id: 'auf1', name: 'Preis für 1', info: 'Den Wert einer einzigen Einheit bestimmen.', gen: genAufEins },
     { id: 'ganz', name: 'Über 1 hoch', info: 'Mit ganzen Zahlen über 1 rechnen.', gen: function(st){ return genUeberEins(st, false); } },
-    { id: 'komma', name: 'Mit Komma', info: 'Einheitspreise mit Rappen (z. B. 2,50).', gen: function(st){ return genUeberEins(st, true); } },
+    { id: 'komma', name: 'Mit Komma', info: 'Einheitspreise mit Rappen (z.&nbsp;B. CHF&nbsp;2.50).', gen: function(st){ return genUeberEins(st, true); } },
     { id: 'beruf', name: 'Im Beruf', info: 'Stundenlohn, Werkstatt und Lager.', gen: genBeruf }
   ]
 });

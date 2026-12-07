@@ -222,7 +222,7 @@ function endeSeite(){
     (S.stufe < 3 ? ' <button type="button" class="btn" id="b-up">Schwieriger: ' + MB.STERNE[S.stufe + 1] + '</button>' : '') +
     ' <button type="button" class="btn" id="b-st">Andere Stufe</button>' +
     '</div>' +
-    '<a class="weiter" href="../../rechteck/raster/"><span><b>Weiter im Heft</b><span>S. 4: Fläche &amp; Umfang am Raster</span></span><span aria-hidden="true">›</span></a>';
+    '<a class="weiter" href="../../rechteck/raster/"><span><b>Ausprobieren</b><span>Fläche &amp; Umfang am Raster (S. 4)</span></span><span aria-hidden="true">›</span></a>';
   app.querySelector('#b-ag').addEventListener('click', startSpiel);
   var up = app.querySelector('#b-up'); if (up) up.addEventListener('click', function(){ S.stufe++; startSpiel(); });
   app.querySelector('#b-st').addEventListener('click', startSeite);

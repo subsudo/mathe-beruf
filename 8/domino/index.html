@@ -171,7 +171,7 @@ function endView(){
     (S.stufe < 3 ? ' <button type="button" class="btn" id="b-up">Schwieriger: ' + MB.STERNE[S.stufe + 1] + '</button>' : '') +
     ' <button type="button" class="btn" id="b-st">Andere Stufe</button>' +
     '</div>' +
-    '<a class="weiter" href="../kreis/abrollen/"><span><b>Weiter im Heft</b><span>S. 14: Kreis abrollen</span></span><span aria-hidden="true">›</span></a>';
+    '<a class="weiter" href="../kreis/abrollen/"><span><b>Ausprobieren</b><span>Kreis abrollen (S. 14)</span></span><span aria-hidden="true">›</span></a>';
   app.querySelector('#b-ag').addEventListener('click', function(){ buildGame(); renderBoard('Kette neu gestartet!'); });
   var up = app.querySelector('#b-up'); if (up) up.addEventListener('click', function(){ S.stufe++; buildGame(); renderBoard('Schwierigere Runde!'); });
   app.querySelector('#b-st').addEventListener('click', startView);

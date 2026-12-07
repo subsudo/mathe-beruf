@@ -55,10 +55,6 @@ ol.schritte li::before{content:attr(data-n);display:inline-block;width:24px;colo
 .leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:8px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
 .leiste .zeile{flex-wrap:nowrap}
 .leiste .btn{padding:0 12px;font-size:16px;white-space:nowrap}
-
-.weiter{margin-top:18px;padding:12px 14px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
-.weiter b{font:700 17px var(--ti);display:block}
-.weiter span{color:var(--k60);font-size:14px;display:block}
 .wz .fuss{padding-bottom:16px}
 
 /* Stepper (− Wert +) */

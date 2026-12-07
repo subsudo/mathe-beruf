@@ -170,3 +170,10 @@ h2{font:700 15px var(--ti);color:var(--k60);margin:18px 0 8px;letter-spacing:.01
 .bf .feld:empty{border-style:dashed}
 .bf .feld.aktiv:empty{border-style:solid}
 .tasten .wechsel{font-size:17px;line-height:1.1}
+
+/* «Weiter»-Karte unten auf jeder Seite (einheitlich seit 2026-12-07) */
+.weiter{margin-top:18px;padding:12px 14px;min-height:48px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k);background:#fff}
+.weiter:hover,.weiter:focus-visible{border-color:var(--a)}
+.weiter b{font:700 17px var(--ti);display:block;color:var(--k)}
+.weiter span>span{color:var(--k60);font-size:14.5px;display:block}
+.weiter>span[aria-hidden]{font:800 22px var(--ti);color:var(--a-dunkel)}

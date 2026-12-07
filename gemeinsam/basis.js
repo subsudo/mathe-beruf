@@ -111,6 +111,7 @@ MB.Trainer = function(cfg){
     var los = el('button', { type: 'button', class: 'btn prim voll', style: 'margin-top:18px' }, RUNDE + ' Aufgaben starten');
     los.addEventListener('click', starten);
     app.appendChild(los);
+    if (cfg.weiter) app.appendChild(el('a', { class: 'weiter', href: cfg.weiter.url }, '<span><b>' + (cfg.weiter.art || 'Ausprobieren') + '</b><span>' + cfg.weiter.titel + '</span></span><span aria-hidden="true">›</span>'));
     app.appendChild(el('p', { class: 'fuss' }, 'Mathematik für die Berufsschule · FuturX. Diese Seite speichert nur Ihre Rekorde auf diesem Gerät und sendet nichts.'));
     rekordZeigen();
     window.scrollTo(0, 0);

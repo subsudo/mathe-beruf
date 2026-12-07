@@ -38,7 +38,7 @@ function genEinsZuB(stufe){
       '1 Teil: ' + ges + ' : ' + sum + ' = ' + pro + ' ' + m[2] + '.',
       such1 ? (m[0] + ' (1 Teil) = ' + erg + ' ' + m[2] + '.') : (m[1] + ' (' + b + ' Teile): ' + pro + ' · ' + b + ' = ' + erg + ' ' + m[2] + '.')
     ],
-    tipp: 'Zähle zuerst alle Teile zusammen (1 + ' + b + ' = ' + sum + ') und teile dadurch.'
+    tipp: 'Zählen Sie zuerst alle Teile zusammen (1 + ' + b + ' = ' + sum + ') und teilen Sie dadurch.'
   };
 }
 
@@ -76,14 +76,14 @@ function genKosten(stufe){
   var erg = D.clean(kauf * pro);
   return {
     art: 'Kosten teilen',
-    satz: 'Eine Rechnung über CHF ' + fmt(ges) + ' wird im Verhältnis ' + a + ' : ' + b + ' zwischen Lea und Ben aufgeteilt. Wie viel bezahlt ' + wer + '?',
+    satz: 'Eine Rechnung über CHF ' + D.chf(ges) + ' wird im Verhältnis ' + a + ' : ' + b + ' zwischen Lea und Ben aufgeteilt. Wie viel bezahlt ' + wer + '?',
     frage: [w(wer), w('='), w('CHF'), '?'],
     antwort: erg,
     komma: erg % 1 !== 0,
     weg: [
       'Summe der Anteile: ' + a + ' + ' + b + ' = ' + sum + '.',
-      '1 Anteil: ' + fmt(ges) + ' : ' + sum + ' = CHF ' + fmt(pro) + '.',
-      wer + ' (' + kauf + ' Anteile): ' + kauf + ' · ' + fmt(pro) + ' = CHF ' + fmt(erg) + '.'
+      '1 Anteil: ' + D.geld(ges) + ' : ' + sum + ' = CHF ' + D.chf(pro) + '.',
+      wer + ' (' + kauf + ' Anteile): ' + kauf + ' · ' + D.geld(pro) + ' = CHF ' + D.chf(erg) + '.'
     ]
   };
 }
@@ -98,7 +98,7 @@ MB.Trainer({
   kopf: '<span>Weiter üben · S. 19</span>',
   lead: 'Erst alle Teile addieren, durch die Summe teilen (= 1 Teil), dann die gesuchten Teile berechnen.',
   komma: true,
-  weiter: { url: 'balken/', titel: 'Ausprobieren: Misch-Balken (S. 18)' },
+  weiter: { url: 'balken/', art: 'Ausprobieren', titel: 'Mischbalken (S. 18)' },
   bereiche: [
     { id: 'eins', name: 'Verhältnis 1 : b', info: 'Einfache Mischungen wie 1 : 3 oder 1 : 4.', gen: genEinsZuB },
     { id: 'ab', name: 'Mischung a : b', info: 'Beliebige Verhältnisse wie 2 : 3 oder 3 : 5.', gen: genAZuB },

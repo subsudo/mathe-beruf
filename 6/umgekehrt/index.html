@@ -40,12 +40,12 @@ function genPumpen(stufe){
     satz: a + ' gleiche Pumpen leeren ein Becken in ' + ta + ' Stunden. Wie lange brauchen ' + b + ' Pumpen?',
     frage: [z(b), w('Pumpen'), w('→'), '?', w('h')],
     antwort: tb,
-    oben: D.dsSvg('Pumpen', 'Zeit (h)', [[String(a), String(ta)], ['1', String(prod)], [String(b), '?']], [': ' + a, '· ' + b], ['· ' + a, ': ' + b], { umgekehrt: true }),
+    oben: D.dsSvg('Pumpen', 'Zeit (h)', [[String(a), fmt(ta)], ['1', fmt(prod)], [String(b), '?']], [': ' + a, '· ' + b], ['· ' + a, ': ' + b], { umgekehrt: true }),
     weg: [
-      'Umgekehrt proportional: Produkt bleibt gleich (' + a + ' · ' + ta + ' = ' + prod + ' Pumpenstunden).',
-      'Für ' + b + ' Pumpen: ' + prod + ' : ' + b + ' = ' + tb + ' Stunden.'
+      'Umgekehrt proportional: Produkt bleibt gleich (' + a + ' · ' + ta + ' = ' + fmt(prod) + ' Pumpenstunden).',
+      'Für ' + b + ' Pumpen: ' + fmt(prod) + ' : ' + b + ' = ' + tb + ' Stunden.'
     ],
-    tipp: '1 Pumpe allein braucht ' + prod + ' h. Teile durch ' + b + ' Pumpen!',
+    tipp: '1 Pumpe allein braucht ' + fmt(prod) + ' h. Teilen Sie durch ' + b + ' Pumpen!',
     diagnose: function(v){
       var falschDirekt = D.clean(ta * b / a);
       if (Math.abs(v - falschDirekt) < 1e-6 && falschDirekt !== tb){
@@ -70,11 +70,11 @@ function genTeam(stufe){
     frage: [z(b), w(akteur), w('→'), '?', w('h')],
     antwort: db,
     bild: function(){
-      return D.dsSvg('Personen', 'Zeit (h)', [[String(a), String(da)], ['1', String(prod)], [String(b), String(db)]], [': ' + a, '· ' + b], ['· ' + a, ': ' + b], { umgekehrt: true });
+      return D.dsSvg('Personen', 'Zeit (h)', [[String(a), fmt(da)], ['1', fmt(prod)], [String(b), fmt(db)]], [': ' + a, '· ' + b], ['· ' + a, ': ' + b], { umgekehrt: true });
     },
     weg: [
-      'Gesamtarbeit: ' + a + ' · ' + da + ' = ' + prod + ' Arbeitsstunden.',
-      'Auf ' + b + ' Personen aufgeteilt: ' + prod + ' : ' + b + ' = ' + db + ' Stunden.'
+      'Gesamtarbeit: ' + a + ' · ' + da + ' = ' + fmt(prod) + ' Arbeitsstunden.',
+      'Auf ' + b + ' Personen aufgeteilt: ' + fmt(prod) + ' : ' + b + ' = ' + db + ' Stunden.'
     ],
     diagnose: function(v){
       var falschDirekt = D.clean(da * b / a);
@@ -95,12 +95,12 @@ function genTempo(stufe){
     var v2 = strecke / t2;
     return {
       art: 'Tempo',
-      satz: 'Mit ' + v1 + ' km/h dauert eine Fahrt ' + t1 + ' Stunden. Wie viele Stunden dauert dieselbe Strecke mit ' + v2 + ' km/h?',
+      satz: 'Mit ' + v1 + ' km/h dauert eine Fahrt ' + fmt(t1) + ' Stunden. Wie viele Stunden dauert dieselbe Strecke mit ' + v2 + ' km/h?',
       frage: [z(v2), w('km/h'), w('→'), '?', w('h')],
       antwort: t2,
       weg: [
-        'Strecke = ' + v1 + ' · ' + t1 + ' = ' + strecke + ' km.',
-        'Dauer bei ' + v2 + ' km/h: ' + strecke + ' : ' + v2 + ' = ' + t2 + ' h.'
+        'Strecke = ' + v1 + ' · ' + fmt(t1) + ' = ' + strecke + ' km.',
+        'Dauer bei ' + v2 + ' km/h: ' + strecke + ' : ' + v2 + ' = ' + fmt(t2) + ' h.'
       ]
     };
   }
@@ -112,12 +112,12 @@ function genTempo(stufe){
   var d2 = gesTage / p2;
   return {
     art: 'Vorrat',
-    satz: 'Ein Vorrat reicht für ' + p1 + ' Personen genau ' + d1 + ' Tage. Wie viele Tage reicht er für ' + p2 + ' Personen?',
+    satz: 'Ein Vorrat reicht für ' + p1 + ' Personen genau ' + fmt(d1) + ' Tage. Wie viele Tage reicht er für ' + p2 + ' Personen?',
     frage: [z(p2), w('Pers.'), w('→'), '?', w('Tage')],
     antwort: d2,
     weg: [
-      'Gesamtportionen: ' + p1 + ' · ' + d1 + ' = ' + gesTage + ' Tagesrationen.',
-      'Für ' + p2 + ' Personen: ' + gesTage + ' : ' + p2 + ' = ' + d2 + ' Tage.'
+      'Gesamtportionen: ' + p1 + ' · ' + fmt(d1) + ' = ' + gesTage + ' Tagesrationen.',
+      'Für ' + p2 + ' Personen: ' + gesTage + ' : ' + p2 + ' = ' + fmt(d2) + ' Tage.'
     ]
   };
 }
@@ -136,8 +136,8 @@ function genKomma(stufe){
     antwort: wb,
     komma: true,
     weg: [
-      'Gesamtzeit für 1 Maschine: ' + a + ' · ' + fmt(wa) + ' = ' + prod + ' h.',
-      'Für ' + b + ' Maschinen: ' + prod + ' : ' + b + ' = ' + fmt(wb) + ' h.'
+      'Gesamtzeit für 1 Maschine: ' + a + ' · ' + fmt(wa) + ' = ' + fmt(prod) + ' h.',
+      'Für ' + b + ' Maschinen: ' + fmt(prod) + ' : ' + b + ' = ' + fmt(wb) + ' h.'
     ]
   };
 }
@@ -148,7 +148,7 @@ MB.Trainer({
   kopf: '<span>Weiter üben · S. 15</span>',
   lead: 'Je mehr, desto weniger: Produkt bleibt konstant (links · k, rechts : k).',
   komma: true,
-  weiter: { url: 'wannen/', titel: 'Ausprobieren: Wannen füllen (S. 14)' },
+  weiter: { url: 'wannen/', art: 'Ausprobieren', titel: 'Verteilen: mehr Wannen (S. 14)' },
   bereiche: [
     { id: 'pumpen', name: 'Pumpen & Wannen', info: 'Mit umgekehrten Pfeilen in der Tabelle.', gen: genPumpen },
     { id: 'team', name: 'Arbeit & Team', info: 'Personenzahl gegen Arbeitsdauer.', gen: genTeam },

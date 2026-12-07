@@ -48,9 +48,6 @@
 .erkl{font-size:16px;line-height:1.4;color:var(--k80);margin:6px 2px 0;text-align:center}
 
 .link{border:0;background:none;padding:10px 4px;min-height:44px;font:700 15px var(--ti);color:var(--a-dunkel);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
-.weiter{margin-top:22px;padding:14px 16px;border-radius:var(--r);border:1.5px solid var(--k20);display:flex;justify-content:space-between;align-items:center;gap:12px;text-decoration:none;color:var(--k)}
-.weiter b{font:700 17px var(--ti)}
-.weiter span{color:var(--k60);font-size:15px}
 .wz .fuss{padding-bottom:20px}
 
 /* Pizza im Lösungsweg (MB.pizza): feine Schnitte erscheinen oder verschwinden */

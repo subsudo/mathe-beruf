@@ -268,7 +268,7 @@ function ende(){
     '<div class="knoepfe"><button type="button" class="btn prim" id="nochmal">Nochmals</button>' +
     (stufe < 3 ? '<button type="button" class="btn" id="schwer">Schwieriger: Stufe ' + MB.STERNE[stufe + 1] + '</button>' : '') +
     '<button type="button" class="btn" id="auswahl">Andere Stufe</button></div>' +
-    '<a class="weiter" href="../pizza/"><span><b>Weiter im Heft</b><br>S. 4: Pizza teilen</span><span aria-hidden="true">›</span></a></div>';
+    '<a class="weiter" href="../pizza/"><span><b>Ausprobieren</b><span>Pizza teilen: Bruchteile (S. 4)</span></span><span aria-hidden="true">›</span></a></div>';
   document.getElementById('nochmal').addEventListener('click', spiel);
   document.getElementById('auswahl').addEventListener('click', startSeite);
   var s = document.getElementById('schwer');
