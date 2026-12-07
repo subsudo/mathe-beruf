@@ -38,6 +38,7 @@
    <button type="button" class="btn" id="b-zur" style="flex:1">Zurück</button>
    <button type="button" class="btn prim" id="b-next" style="flex:2">Weiter abrollen</button>
   </div>
+  <div class="zeile"><button type="button" class="btn" id="b-alle" style="flex:1">Ganz abrollen</button></div>
  </div>
 
  <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Kreis (S. 15)</span></span><span aria-hidden="true">›</span></a>
@@ -50,7 +51,33 @@
 'use strict';
 var D = MB.d8;
 var SCHRITTE = [0, 1, 2, 3, 3.14];
-var S = { d: 60, tab: 'abrollen', stepIdx: 4 };
+var S = { d: 60, tab: 'abrollen', stepIdx: 4, pos: 3.14 };
+var anim = null;   // laufende Animation (requestAnimationFrame)
+
+function zeichneRolle(){
+  document.getElementById('buehne').innerHTML = D.kreisSvg(S.d, { mode: 'abrollen', schritt: S.pos });
+  var li = document.getElementById('abgerollt');
+  if (li) li.innerHTML = 'Abgerollt: <b>' + D.fmt(D.clean(Math.round(S.pos * 100) / 100)) + ' · d</b> = ' + D.fmt(D.clean(Math.round(S.pos * 100) / 100)) + ' · ' + S.d + ' = <b>' + D.fmt(D.clean(Math.round(S.pos * 100) / 100 * S.d)) + ' cm</b>';
+}
+
+/* Flüssig von der jetzigen Lage zu ziel rollen: etwa 0,8 s pro d, sanft anfahren und bremsen */
+function rolle(ziel){
+  if (anim) cancelAnimationFrame(anim);
+  var von = S.pos, weg = Math.abs(ziel - von);
+  if (MB.reduziert || weg < 0.001){ S.pos = ziel; render(); return; }
+  var dauer = Math.max(450, weg * 800), t0 = null;
+  document.getElementById('b-next').disabled = true;
+  document.getElementById('b-zur').disabled = true;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.pos = von + (ziel - von) * e;
+    zeichneRolle();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.pos = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   var r = D.clean(S.d / 2);
@@ -62,14 +89,14 @@ function render(){
   var reg = document.getElementById('regel');
   var schr = [], res = '';
   if (S.tab === 'abrollen'){
-    var schritt = SCHRITTE[S.stepIdx];
     reg.innerHTML = '<b>Umfang u:</b> Wie oft passt der Durchmesser d in eine ganze Kreis-Drehung?';
-    document.getElementById('buehne').innerHTML = D.kreisSvg(S.d, { mode: 'abrollen', schritt: schritt });
-    schr.push('<li data-n="→">Abgerollt: <b>' + D.fmt(schritt) + ' · d</b> = ' + D.fmt(schritt) + ' · ' + S.d + ' = <b>' + D.fmt(D.clean(schritt * S.d)) + ' cm</b></li>');
+    schr.push('<li data-n="→" id="abgerollt"></li>');
     schr.push('<li data-n="π">1 ganze Umdrehung = <b>3,14 · d</b> (etwas mehr als 3-mal d)</li>');
     res = '<b>u = π · d = 3,14 · ' + S.d + ' = ' + D.fmt(u) + ' cm</b>';
     document.getElementById('b-zur').disabled = S.stepIdx === 0;
-    document.getElementById('b-next').textContent = S.stepIdx >= 4 ? 'Von vorn rollen' : 'Weiter rollen (' + D.fmt(SCHRITTE[S.stepIdx + 1]) + '·d)';
+    document.getElementById('b-next').disabled = false;
+    document.getElementById('b-next').textContent = S.stepIdx >= 4 ? 'Von vorn rollen' : S.stepIdx === 0 ? 'Rollen bis 1 · d' : 'Weiter rollen bis ' + D.fmt(SCHRITTE[S.stepIdx + 1]) + ' · d';
+    document.getElementById('b-alle').parentNode.style.display = S.stepIdx >= 4 ? 'none' : '';
   } else {
     reg.innerHTML = '<b>Fläche A (Falle vermeiden!):</b> Zuerst Radius r = d : 2 bilden, dann gut 3 Quadrate r · r!';
     document.getElementById('buehne').innerHTML = D.kreisSvg(S.d, { mode: 'flaeche' });
@@ -77,27 +104,38 @@ function render(){
     schr.push('<li data-n="2.">1 Quadrat r · r = ' + r + ' · ' + r + ' = <b>' + (r * r) + ' cm²</b></li>');
     res = '<b>A = π · r · r = 3,14 · ' + r + ' · ' + r + ' = ' + D.fmt(A) + ' cm²</b>';
     document.getElementById('b-zur').disabled = false;
+    document.getElementById('b-next').disabled = false;
     document.getElementById('b-next').textContent = 'Zurück zum Abrollen';
+    document.getElementById('b-alle').parentNode.style.display = 'none';
   }
   document.getElementById('schritte').innerHTML = schr.join('');
   document.getElementById('res').innerHTML = res;
+  if (S.tab === 'abrollen') zeichneRolle();
 }
 
 document.querySelectorAll('#diams .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.d = Number(p.dataset.d); render(); });
+  p.addEventListener('click', function(){ S.d = Number(p.dataset.d); if (anim){ cancelAnimationFrame(anim); anim = null; S.pos = SCHRITTE[S.stepIdx]; } render(); });
 });
 document.querySelectorAll('#tabs .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.tab = p.dataset.t; render(); });
+  p.addEventListener('click', function(){ if (anim){ cancelAnimationFrame(anim); anim = null; S.pos = SCHRITTE[S.stepIdx]; } S.tab = p.dataset.t; render(); });
 });
 document.getElementById('b-zur').addEventListener('click', function(){
-  if (S.tab === 'abrollen' && S.stepIdx > 0){ S.stepIdx--; render(); }
+  if (S.tab === 'abrollen' && S.stepIdx > 0){ S.stepIdx--; rolle(SCHRITTE[S.stepIdx]); }
   else if (S.tab === 'flaeche'){ S.tab = 'abrollen'; render(); }
 });
 document.getElementById('b-next').addEventListener('click', function(){
-  if (S.tab === 'abrollen'){ S.stepIdx = (S.stepIdx + 1) % SCHRITTE.length; render(); }
-  else { S.tab = 'abrollen'; S.stepIdx = 4; render(); }
+  if (S.tab === 'abrollen'){
+    if (S.stepIdx >= 4){ S.stepIdx = 0; S.pos = 0; render(); S.stepIdx = 1; rolle(1); }
+    else { S.stepIdx++; rolle(SCHRITTE[S.stepIdx]); }
+  }
+  else { S.tab = 'abrollen'; S.stepIdx = 4; S.pos = 3.14; render(); }
+});
+document.getElementById('b-alle').addEventListener('click', function(){
+  S.stepIdx = 4; rolle(3.14);
 });
 
+/* Start: Kreis steht am Anfang, die Lernenden lassen ihn rollen */
+S.stepIdx = 0; S.pos = 0;
 render();
 })();
 </script>

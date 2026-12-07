@@ -458,14 +458,18 @@ function kreisSvg(dVal, opts){
     return svgBox(o, 2, 0, 240, 122, 'Kreis in 4 Quadraten r mal r');
   }
   if (mode === 'abrollen'){
+    /* Rollen ohne Rutschen: Weg s · d heisst Drehung um 2 · s (Bogenmass), eine ganze Drehung bei s = 3,14.
+       Der Rand ist «angemalt»: Was schon abgerollt ist, liegt als rote Strecke am Boden (Review 2026-12-07). */
     var schritt = opts.schritt != null ? opts.schritt : 3.14; // 0..3.14
     var Dc = 48, Rc = 24, xStart = 32, yBase = 66;
-    var rollX = xStart + schritt * Dc;
-    var angle = -Math.PI / 2 + schritt * 2 * Math.PI;
-    // Abgerollte Strecke
+    var rollX = xStart + schritt * Dc, cyR = yBase - Rc;
+    var dreh = 2 * schritt;                       // gedrehter Winkel (rad), im Uhrzeigersinn
+    var aPunkt = Math.PI / 2 + dreh;              // Startpunkt (unten) dreht mit
+    function rand(a){ return [rollX + Rc * Math.cos(a), cyR + Rc * Math.sin(a)]; }
+    // Bodenlinie
     o.push('<line x1="' + xStart + '" y1="' + yBase + '" x2="' + (xStart + 3.14 * Dc).toFixed(1) + '" y2="' + yBase + '" stroke="#ccc" stroke-width="3"/>');
     if (schritt > 0){
-      o.push('<line x1="' + xStart + '" y1="' + yBase + '" x2="' + rollX.toFixed(1) + '" y2="' + yBase + '" style="stroke:var(--mk)" stroke-width="3.6"/>');
+      o.push('<line x1="' + xStart + '" y1="' + yBase + '" x2="' + rollX.toFixed(1) + '" y2="' + yBase + '" style="stroke:var(--mk)" stroke-width="3.6" stroke-linecap="round"/>');
     }
     for (var k = 0; k <= 3; k++){
       var tk = xStart + k * Dc;
@@ -475,11 +479,21 @@ function kreisSvg(dVal, opts){
     var tEnd = xStart + 3.14 * Dc;
     o.push('<line x1="' + tEnd.toFixed(1) + '" y1="' + (yBase - 6) + '" x2="' + tEnd.toFixed(1) + '" y2="' + (yBase + 6) + '" style="stroke:var(--mk)" stroke-width="1.8"/>');
     o.push(tx(tEnd, yBase + 18, '3,14 d', { fs: 11.5, acc: true }));
-    // Kreis an rollX
-    o.push('<circle cx="' + rollX.toFixed(1) + '" cy="' + (yBase - Rc) + '" r="' + Rc + '" style="fill:var(--af);stroke:var(--mk)" stroke-width="2.2"/>');
-    o.push('<line x1="' + (rollX - Rc).toFixed(1) + '" y1="' + (yBase - Rc) + '" x2="' + (rollX + Rc).toFixed(1) + '" y2="' + (yBase - Rc) + '" stroke="#222" stroke-width="1.2" stroke-dasharray="3 2"/>');
-    var dotX = rollX + Rc * Math.cos(angle), dotY = (yBase - Rc) + Rc * Math.sin(angle);
-    o.push('<circle cx="' + dotX.toFixed(1) + '" cy="' + dotY.toFixed(1) + '" r="4" style="fill:var(--mk)" stroke="#fff" stroke-width="1.2"/>');
+    // Kreis: Fläche und grauer Rand
+    o.push('<circle cx="' + rollX.toFixed(1) + '" cy="' + cyR + '" r="' + Rc + '" style="fill:var(--af)" stroke="#bbb" stroke-width="2.2"/>');
+    // Noch nicht abgerollter Rand (rot): vom Startpunkt im Uhrzeigersinn bis zum Auflagepunkt unten
+    var rest = 2 * Math.PI - dreh;
+    if (rest > 0.02){
+      // in zwei Hälften, sonst fällt ein ganzer Kreis (Anfang = Ende) weg
+      var p0 = rand(aPunkt), pm = rand(aPunkt + rest / 2), p1 = rand(Math.PI / 2 + 2 * Math.PI);
+      o.push('<path d="M' + p0[0].toFixed(2) + ' ' + p0[1].toFixed(2) + ' A' + Rc + ' ' + Rc + ' 0 0 1 ' + pm[0].toFixed(2) + ' ' + pm[1].toFixed(2) +
+             ' A' + Rc + ' ' + Rc + ' 0 0 1 ' + p1[0].toFixed(2) + ' ' + p1[1].toFixed(2) + '" fill="none" style="stroke:var(--mk)" stroke-width="2.6" stroke-linecap="round"/>');
+    }
+    // Durchmesser dreht mit (zeigt die Drehung)
+    var q0 = rand(aPunkt), q1 = rand(aPunkt + Math.PI);
+    o.push('<line x1="' + q0[0].toFixed(1) + '" y1="' + q0[1].toFixed(1) + '" x2="' + q1[0].toFixed(1) + '" y2="' + q1[1].toFixed(1) + '" stroke="#222" stroke-width="1.2" stroke-dasharray="3 2"/>');
+    o.push('<circle cx="' + rollX.toFixed(1) + '" cy="' + cyR + '" r="1.8" fill="#222"/>');
+    o.push('<circle cx="' + q0[0].toFixed(1) + '" cy="' + q0[1].toFixed(1) + '" r="4" style="fill:var(--mk)" stroke="#fff" stroke-width="1.2"/>');
     o.push(tx(rollX, yBase - Dc - 6, 'd = ' + fmt(dVal) + ' ' + einh, { fs: 11.5 }));
     return svgBox(o, 4, 4, 212, 92, 'Kreis abrollen ergibt Umfang 3,14 mal d');
   }
