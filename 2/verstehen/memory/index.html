@@ -180,7 +180,7 @@ function rekordKey(){ return 'd2-memory:rekord:' + stufe; }
 /* ---------- Startseite ---------- */
 function startSeite(){
   var rek = MB.lies(rekordKey());
-  app.innerHTML = '<div class="run"><span>Bruch-Memory</span><span>Mini-Spiel · S. 3</span></div>' +
+  app.innerHTML = '<div class="run"><span>Mini-Spiel · S. 3</span></div>' +
     '<h1>Bruch-Memory</h1><p class="lead">Finden Sie die Paare: Bild, Bruch und Wort, die gleich viel zeigen. Mit möglichst wenig Zügen.</p>' +
     '<h2>Stufe</h2><div class="stufen" id="stufen">' + [1, 2, 3].map(function(s){
       return '<button type="button" data-s="' + s + '" aria-pressed="' + (s === stufe) + '"><b class="stern">' + MB.STERNE[s] + '</b><span>' + STUFEN[s].text + '</span></button>';
@@ -259,7 +259,7 @@ function ende(){
   var sek = Math.round((Date.now() - S.zeit) / 1000), alt = MB.lies(rekordKey()), neu = !alt || S.zuege < alt;
   if (neu) MB.schreib(rekordKey(), S.zuege);
   var paare = S.karten.length / 2;
-  app.innerHTML = '<div class="run"><span>Bruch-Memory</span><span>Mini-Spiel · S. 3</span></div><div class="mende">' +
+  app.innerHTML = '<div class="run"><span>Mini-Spiel · S. 3</span></div><div class="mende">' +
     '<p style="font:800 24px var(--ti);margin:6px 0">Geschafft!</p>' +
     '<div class="gross">' + S.zuege + ' <small>Züge</small></div>' +
     '<p>' + paare + ' Paare gefunden · Zeit ' + Math.floor(sek / 60) + ':' + ('0' + sek % 60).slice(-2) + '</p>' +

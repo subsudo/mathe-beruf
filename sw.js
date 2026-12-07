@@ -1,7 +1,7 @@
 /* Offline-Speicher für «Mathematik für die Berufsschule».
    Seiten: zuerst aus dem Netz (immer aktuell), ohne Netz aus dem Speicher.
    Stil, Skripte, Schriften: zuerst aus dem Speicher (schnell), im Hintergrund aktualisiert. */
-var SPEICHER = 'mb-v1';
+var SPEICHER = 'mb-v2';
 self.addEventListener('install', function(e){ self.skipWaiting(); });
 self.addEventListener('activate', function(e){
   e.waitUntil(caches.keys().then(function(ks){

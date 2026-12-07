@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Geo-Domino · Mini-Spiel · Mathematik für die Berufsschule</title>
+<title>Geo-Domino · Mathematik für die Berufsschule</title>
 <meta name="description" content="Mini-Spiel zu Dossier 8 «Geometrie», Seite 13: Geometrische Figuren, Werte und Formeln lückenlos als Domino-Kette anlegen.">
 <link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../gemeinsam/stil.css">
@@ -83,7 +83,7 @@ function buildGame(){
 function startView(){
   var r = MB.lies('d8-domino:rekord:' + S.stufe);
   app.innerHTML =
-    '<div class="run"><span>Dossier 8 · Mini-Spiel · S. 13</span><span>Geo-Domino</span></div>' +
+    '<div class="run"><span>Mini-Spiel · S. 13</span></div>' +
     '<h1>Geo-Domino</h1>' +
     '<p class="lead">Legen Sie immer den passenden Stein an die offene Aufgabe rechts an.</p>' +
     '<h2>Stufe</h2>' +
@@ -158,7 +158,7 @@ function endView(){
   var neu = !alt || S.fehler < alt.f || (S.fehler === alt.f && dauer < alt.t);
   if (neu) MB.schreib('d8-domino:rekord:' + S.stufe, { f: S.fehler, t: dauer });
   app.innerHTML =
-    '<div class="run"><span>Dossier 8 · Mini-Spiel · S. 13</span><span>Geo-Domino</span></div>' +
+    '<div class="run"><span>Mini-Spiel · S. 13</span></div>' +
     '<div class="ende">' +
     ' <div class="art">Stufe ' + MB.STERNE[S.stufe] + '</div>' +
     ' <div class="gross">' + S.fehler + '<small> Fehler</small></div>' +

@@ -64,6 +64,8 @@ MB.STERNE = STERNE;
    diagnose(w) bekommt bei Brüchen { g, z, n, wert }. genau: true → genau dieser Bruch (Erweitern, nicht kürzen), genauHinweis: Text.
    Token: Zahl, Rechenzeichen-Text oder { html } ; '?' = Antwortfeld
    ================================================================== */
+/* Wiederholungssperre: gleiche Aufgabe = gleiche Rechnung UND gleicher Text (bei Textaufgaben ist frage oft nur «? %»). */
+MB.aufgabeKey = function(a){ return JSON.stringify([a.frage || a.zahlen, a.satz || '', a.antwort]); };
 MB.Trainer = function(cfg){
   var app = document.getElementById('app');
   var RUNDE = cfg.runde || 10;
@@ -144,8 +146,8 @@ MB.Trainer = function(cfg){
   }
   function neueAufgabe(){
     var b = st.bereich === 'mix' ? MB.wahl(cfg.bereiche) : bereich(st.bereich), a, n = 0;
-    do { a = b.gen(st.stufe); n++; } while (st.zuletzt.indexOf(JSON.stringify(a.frage || a.zahlen)) >= 0 && n < 30);
-    st.zuletzt.push(JSON.stringify(a.frage || a.zahlen)); if (st.zuletzt.length > 25) st.zuletzt.shift();
+    do { a = b.gen(st.stufe); n++; } while (st.zuletzt.indexOf(MB.aufgabeKey(a)) >= 0 && n < 80);
+    st.zuletzt.push(MB.aufgabeKey(a)); if (st.zuletzt.length > 25) st.zuletzt.shift();
     a.bereich = b; return a;
   }
   function naechste(){

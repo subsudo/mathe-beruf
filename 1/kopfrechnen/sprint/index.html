@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Kopfrechen-Sprint · Mini-Spiel · Mathematik für die Berufsschule</title>
+<title>Kopfrechen-Sprint · Mathematik für die Berufsschule</title>
 <meta name="description" content="Mini-Spiel zu Dossier 1 «Ganze Zahlen», Seite 3: 60 Sekunden Kopfrechnen im Sprint.">
 <link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../../gemeinsam/stil.css">
@@ -70,7 +70,7 @@ function startView(){
   S.aktiv = false;
   var rek = MB.lies('d1-sprint:rekord:' + S.stufe);
   app.innerHTML =
-    '<div class="run"><span>Dossier 1 · Mini-Spiel · S. 3</span><span>Kopfrechen-Sprint</span></div>' +
+    '<div class="run"><span>Mini-Spiel · S. 3</span></div>' +
     '<h1>Kopfrechen-Sprint</h1>' +
     '<p class="lead">60 Sekunden Zeit: Wie viele Kopfrechen-Aufgaben lösen Sie fehlerfrei?</p>' +
     '<h2>Stufe</h2>' +
@@ -189,7 +189,7 @@ function endView(){
   var neu = !alt || S.treffer > alt.p;
   if (neu && S.treffer > 0) MB.schreib('d1-sprint:rekord:' + S.stufe, { p: S.treffer, s: S.bestSerie });
   app.innerHTML =
-    '<div class="run"><span>Dossier 1 · Mini-Spiel · S. 3</span><span>Kopfrechen-Sprint</span></div>' +
+    '<div class="run"><span>Mini-Spiel · S. 3</span></div>' +
     '<div class="ende">' +
     ' <div class="art">Stufe ' + MB.STERNE[S.stufe] + ' · 60 Sekunden</div>' +
     ' <div class="gross">' + S.treffer + '<small> Treffer</small></div>' +

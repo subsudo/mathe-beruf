@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#ffffff">
-<title>Schätz-Quiz Grössen · Mini-Spiel · Mathematik für die Berufsschule</title>
+<title>Schätz-Quiz Grössen · Mathematik für die Berufsschule</title>
 <meta name="description" content="Mini-Spiel zu Dossier 4 «Grössen», Seite 3: Alltagswerte bei Längen, Gewichten, Hohlmassen, Flächen und Zeit schätzen.">
 <link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="stylesheet" href="../../gemeinsam/stil.css">
@@ -77,7 +77,7 @@ function shuffle(arr){
 function startView(){
   var r = MB.lies('d4-schaetzen:rekord:' + S.stufe);
   app.innerHTML =
-    '<div class="run"><span>Dossier 4 · Mini-Spiel · S. 3</span><span>Schätz-Quiz</span></div>' +
+    '<div class="run"><span>Mini-Spiel · S. 3</span></div>' +
     '<h1>Schätz-Quiz Grössen</h1>' +
     '<p class="lead">Wie gross, wie schwer, wie lange? 10 Alltagsfragen zum Aufwärmen.</p>' +
     '<h2>Stufe</h2>' +
@@ -156,7 +156,7 @@ function endView(){
   if (neu && S.punkte > 0) MB.schreib('d4-schaetzen:rekord:' + S.stufe, { p: S.punkte });
   var pts = S.list.map(function(q){ return '<i class="' + (q._ok ? 'ok' : 'nein') + '"></i>'; }).join('');
   app.innerHTML =
-    '<div class="run"><span>Dossier 4 · Mini-Spiel · S. 3</span><span>Schätz-Quiz</span></div>' +
+    '<div class="run"><span>Mini-Spiel · S. 3</span></div>' +
     '<div class="ende">' +
     ' <div class="art">Stufe ' + STERN[S.stufe] + '</div>' +
     ' <div class="gross">' + S.punkte + '<small> / 10</small></div>' +
