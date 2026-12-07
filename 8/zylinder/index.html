@@ -35,7 +35,7 @@ function genBoden(stufe){
     ]),
     tipp: gibtD ? 'Achtung d gegeben → erst halbieren für r!' : 'G = π · r · r = 3,14 · r · r.',
     diagnose: function(v){
-      if (gibtD && Math.abs(v - clean(3.14 * dv * dv)) < 0.2) return 'Falle: Du hast d statt r genommen! Erst r = d : 2 rechnen.';
+      if (gibtD && Math.abs(v - clean(3.14 * dv * dv)) < 0.2) return 'Falle: Sie haben d statt r genommen! Erst r = d : 2 rechnen.';
       return '';
     }
   };

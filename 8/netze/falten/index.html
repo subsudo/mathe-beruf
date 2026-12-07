@@ -34,7 +34,7 @@
    </div>
   </div>
   <div class="meldung" id="n-msg" aria-live="polite"></div>
-  <p class="tippzeile" style="text-align:center;margin:4px auto">Gültiges Netz: Alle 6 Seiten entstehen genau einmal — kein 2×2-Block, höchstens 4 in einer Reihe.</p>
+  <p class="tippzeile" style="text-align:center;margin:4px auto">Gültiges Netz: Alle 6 Seiten entstehen genau einmal: kein 2×2-Block, höchstens 4 in einer Reihe.</p>
  </div>
 
  <div id="panel-ansicht" class="hidden">
@@ -143,7 +143,7 @@ function render(){
     var am = document.getElementById('a-msg');
     am.className = 'meldung';
     am.textContent = S.view === 'kopf'
-      ? G.name + ' — wählen Sie eine Blickrichtung!'
+      ? G.name + ': Wählen Sie eine Blickrichtung.'
       : 'Blau gefärbte Flächen bilden genau diese ' + (S.view === 'oben' ? 'Draufsicht' : 'Seitenansicht') + '.';
   }
 }

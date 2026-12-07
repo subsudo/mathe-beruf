@@ -68,7 +68,7 @@ function genAHa(stufe){
 function genBeruf(stufe){
   var f = stufe === 1 ? function(){
     var n = r(3, 6), dm = wahl([20, 30, 50]);
-    return { satz: 'Plattenleger: Eine Küche hat ' + (n * dm) + ' dm² Wandfläche? Nein — auf ' + n + ' m² Boden stehen ' + (n * 100) + ' Platten à 1 dm². Wie viele dm² sind ' + n + ' m²?',
+    return { satz: 'Plattenleger: Eine Küche hat ' + (n * dm) + ' dm² Wandfläche? Nein. Auf ' + n + ' m² Boden stehen ' + (n * 100) + ' Platten à 1 dm². Wie viele dm² sind ' + n + ' m²?',
       a: n * 100, q: [n, wort('m²'), '=', '?', wort('dm²')], v: 2, z: 3, w: [n + ' m² · 100 = <b>' + (n * 100) + ' dm²</b>'] };
   }() : stufe === 2 ? function(){
     var ha = wahl([1.5, 2.4, 3.2]);

@@ -118,7 +118,7 @@ function genBeruf(stufe){
       satz: 'Chemie · Labor: 1 Probe braucht ' + fmt(ml) + ' ml. Wie viel brauchen 1000 Proben?',
       frage: ['Menge:', '?', wort('ml')], a: clean(ml * 1000), x: ml, k: 3 }; },
     function(){ var kg = wahl([450, 820, 125]); return {
-      satz: 'Bäckerei: 1000 Brötchen brauchen ' + kg + ' g Salz? Nein — ' + kg + ' kg Mehl? Passend: 1000 Schrauben wiegen ' + kg + ' g.',
+      satz: 'Bäckerei: 1000 Brötchen brauchen ' + kg + ' g Salz? Nein. ' + kg + ' kg Mehl? Passend: 1000 Schrauben wiegen ' + kg + ' g.',
       frage: ['1 Schraube:', '?', wort('g')], a: clean(kg / 1000), x: kg, k: -3 }; }
   ];
   var c = wahl(bspe)();

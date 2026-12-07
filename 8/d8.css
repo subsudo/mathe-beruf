@@ -77,7 +77,8 @@ ol.schritte li::before{content:attr(data-n);display:inline-block;width:24px;colo
 .st .lab{font:700 12.5px var(--ti);color:var(--k60);margin-bottom:3px;white-space:nowrap}
 .st .reihe{display:flex;align-items:center;justify-content:space-between;gap:2px}
 .st button{width:46px;height:48px;flex:none;border:1.5px solid var(--a);border-radius:var(--r);background:var(--t);color:var(--a-dunkel);font:800 24px/1 var(--ti);cursor:pointer;display:grid;place-items:center;padding:0}
-.stell.drei .st button{width:35px;height:48px;font-size:21px}
+.stell.drei .st button{width:44px;height:48px;font-size:22px}
+@media (max-width:400px){.stell.drei{gap:4px}.stell.drei .st{padding:4px 2px}.stell.drei .st .reihe{gap:0}.stell.drei .st output{font-size:16px}}
 .st button:disabled{opacity:.3;cursor:default}
 .st output{font:800 18px var(--ti);font-variant-numeric:tabular-nums;min-width:1.1em}
 

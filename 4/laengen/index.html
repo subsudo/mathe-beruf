@@ -124,7 +124,7 @@ function genBeruf(stufe){
       weg: [st + ' · ' + cm + ' cm = ' + (st * cm) + ' cm', (st * cm) + ' cm : 100 = <b>' + fmt(st * cm / 100) + ' m</b>'], v: 3, z: 1 }; }
   ] : stufe === 2 ? [
     function(){ var m = wahl([1.5,2.4,3.2]), st = wahl([4,5,6]); return {
-      satz: 'Gartenbau: Ein Beet ist ' + fmt(m) + ' m lang. Sie setzen alle ' + (st === 4 ? 25 : 20) + ' cm Randsteine? Nein — eine Schnur wird in ' + st + ' gleich lange Stücke geteilt.',
+      satz: 'Gartenbau: Ein Beet ist ' + fmt(m) + ' m lang. Sie setzen alle ' + (st === 4 ? 25 : 20) + ' cm Randsteine? Nein. Eine Schnur wird in ' + st + ' gleich lange Stücke geteilt.',
       frage: ['Ein Stück:', '?', wort('cm')], a: clean(m * 100 / st), komma: true,
       weg: [fmt(m) + ' m = ' + fmt(m * 100) + ' cm', fmt(m * 100) + ' : ' + st + ' = <b>' + fmt(m * 100 / st) + ' cm</b>'], v: 1, z: 3 }; },
     function(){ var mm = wahl([15,25,35]), n = wahl([10,20,40]); return {

@@ -59,7 +59,7 @@ function genUmfang(stufe){
     regel: 'Umfang ist gut 3-mal der Durchmesser: u = 3,14 · d.',
     tipp: gibtR ? 'Zuerst r verdoppeln für d, dann mal 3,14!' : 'u = 3,14 · d rechnen.',
     diagnose: function(v){
-      if (gibtR && Math.abs(v - clean(3.14 * rv)) < 0.05) return 'Achtung: Du hast 3,14 · r gerechnet. Für u braucht es den Durchmesser d = 2 · r!';
+      if (gibtR && Math.abs(v - clean(3.14 * rv)) < 0.05) return 'Achtung: Sie haben 3,14 · r gerechnet. Für u braucht es den Durchmesser d = 2 · r!';
       return '';
     }
   };
@@ -82,7 +82,7 @@ function genFlaeche(stufe){
     regel: 'Für die Fläche immer r (nicht d) zweimal malnehmen: A = 3,14 · r · r.',
     tipp: gibtD ? 'Falle vermeiden: zuerst r = d : 2 bestimmen!' : 'A = 3,14 · r · r (Radius zweimal malnehmen).',
     diagnose: function(v){
-      if (gibtD && Math.abs(v - clean(3.14 * dv * dv)) < 0.1) return 'Falle: Du hast d statt r genommen! Vorher halbieren: r = ' + fmt(rv) + '.';
+      if (gibtD && Math.abs(v - clean(3.14 * dv * dv)) < 0.1) return 'Falle: Sie haben d statt r genommen! Vorher halbieren: r = ' + fmt(rv) + '.';
       if (Math.abs(v - clean(3.14 * dv)) < 0.05) return 'Das ist der Umfang (3,14 · d), gesucht ist die Fläche (3,14 · r · r)!';
       return '';
     }

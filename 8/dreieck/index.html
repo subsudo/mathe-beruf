@@ -39,7 +39,7 @@ function genFlaeche(stufe){
     regel: 'Jedes Dreieck ist halb so gross wie das Rechteck g · h.',
     tipp: 'Grundlinie mal Höhe, dann durch 2 teilen!',
     diagnose: function(v){
-      if (Math.abs(v - prod) < 1e-9) return 'Achtung Falle: Du hast g · h gerechnet, das ist das ganze Rechteck. Noch durch 2 teilen!';
+      if (Math.abs(v - prod) < 1e-9) return 'Achtung Falle: Sie haben g · h gerechnet, das ist das ganze Rechteck. Noch durch 2 teilen!';
       return '';
     }
   };
@@ -75,7 +75,7 @@ function genFalle(stufe){
     frage: ['A =', '?', wort('m²')],
     antwort: ans, art: 'Höhe vs. Schräge',
     weg: [
-      'Nur die senkrechte Höhe (' + h + ' m, mit rechtem Winkel) gilt — nicht ' + schraeg + ' m!',
+      'Nur die senkrechte Höhe (' + h + ' m, mit rechtem Winkel) gilt, nicht ' + schraeg + ' m.',
       g + ' · ' + h + ' : 2 = <b>' + ans + ' m²</b>'
     ],
     tipp: 'Suche die gestrichelte Linie mit dem rechten Winkel (90°).',

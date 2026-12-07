@@ -93,7 +93,7 @@ function svgSquare(A){
   }
   var rootTxt = exakt ? String(lo) + ' m' : '≈ ' + MB.fmt(Math.round(Math.sqrt(A) * 100) / 100) + ' m';
   o.push('<text x="' + (exactW / 2).toFixed(1) + '" y="' + (exactW + 18).toFixed(1) + '" text-anchor="middle" font-size="13.5" font-weight="800" fill="var(--a-dunkel)">Seite a ' + (exakt ? '= ' : '') + rootTxt + '</text>');
-  o.push('<text x="-8" y="' + (exactW / 2 + 4).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="700" fill="#222">' + (exakt ? lo + ' m' : Math.round(Math.sqrt(A) * 10) / 10 + ' m') + '</text>');
+  o.push('<text x="-8" y="' + (exactW / 2 + 4).toFixed(1) + '" text-anchor="end" font-size="13" font-weight="700" fill="#222">' + (exakt ? lo + ' m' : MB.fmt(Math.round(Math.sqrt(A) * 10) / 10) + ' m') + '</text>');
   if (A <= 169){
     o.push('<rect x="' + (lo * u / 2 - 28).toFixed(1) + '" y="' + (lo * u / 2 - 11).toFixed(1) + '" width="56" height="20" rx="4" fill="#fff" fill-opacity=".9"/>');
     o.push('<text x="' + (lo * u / 2).toFixed(1) + '" y="' + (lo * u / 2 + 4).toFixed(1) + '" text-anchor="middle" font-size="13" font-weight="800" fill="#111">' + A + ' m²</text>');

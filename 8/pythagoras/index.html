@@ -45,7 +45,7 @@ function genHyp(stufe){
     tipp: 'Erst beide quadrieren und addieren, ganz am Schluss √ ziehen.',
     diagnose: function(v){
       if (Math.abs(v - clean(c * c)) < 1e-9) return 'Wurzelziehen nicht vergessen! ' + fmt(clean(c * c)) + ' ist noch c², nicht c.';
-      if (Math.abs(v - clean(a + b)) < 1e-9) return 'Die Seiten darf man nicht direkt addieren — erst quadrieren (a² + b²)!';
+      if (Math.abs(v - clean(a + b)) < 1e-9) return 'Die Seiten darf man nicht direkt addieren. Erst quadrieren (a² + b²)!';
       return '';
     }
   };
