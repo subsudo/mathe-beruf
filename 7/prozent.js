@@ -1,4 +1,4 @@
-/* Dossier 7 «Prozentrechnen» (Gemini Neo): gemeinsame Helfer für alle D7-Seiten
+/* Dossier 5 «Prozentrechnen» (Gemini Neo): gemeinsame Helfer für alle D7-Seiten
    (nach gemeinsam/basis.js einbinden). */
 (function(){
 'use strict';

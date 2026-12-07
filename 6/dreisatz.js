@@ -1,4 +1,4 @@
-/* Dossier 6 «Zuordnungen und Dreisatz»: gemeinsame Helfer und SVGs (nach gemeinsam/basis.js laden). */
+/* Dossier 5 «Zuordnungen und Dreisatz»: gemeinsame Helfer und SVGs (nach gemeinsam/basis.js laden). */
 (function(){
 'use strict';
 var MB = window.MB;

@@ -1,4 +1,4 @@
-/* Gemeinsame Bildmodelle und Helfer für Dossier 8 «Geometrie».
+/* Gemeinsame Bildmodelle und Helfer für Dossier 6 «Geometrie».
    Verwendet dieselben Bildmodelle und Farben wie werkzeuge/d8_modelle.py:
    Kobalt (--a, --af, --am, --t) und Hilfsfarbe Orange (--mk).
    Rechte Winkel immer als Quadrat-Zeichen mit Punkt/Ecke (nie Halbkreis). */
