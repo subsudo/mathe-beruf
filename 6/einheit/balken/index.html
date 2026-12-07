@@ -59,22 +59,24 @@ var idx = 0;
 var ziel = 1;
 
 function blockSvg(n, proBlock, z, einh){
-  var W = 280, H = 98, bx = 10, bw = 260;
-  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Einheitsbalken mit ' + n + ' Blöcken">'];
+  var W = 280, H = 108, bx = 10, bw = 260;
+  /* Schrift so gross wie möglich, aber sie muss in den Block passen (Review: Beträge waren ca. 8 px) */
+  function fs(txt, w){ return Math.max(9, Math.min(15, (w - 4) / (String(txt).length * 0.6))).toFixed(1); }
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" style="height:auto" role="img" aria-label="Einheitsbalken mit ' + n + ' Blöcken">'];
   var u = bw / n;
-  o.push('<text x="' + bx + '" y="14" font-size="11" font-weight="800" fill="#333">Gegeben (' + n + ' ' + einh + '):</text>');
+  o.push('<text x="' + bx + '" y="14" font-size="13" font-weight="800" fill="#333">Gegeben (' + n + ' ' + einh + '):</text>');
   for (var i = 0; i < n; i++){
     var x = bx + i * u;
     var akt = i === 0;
-    o.push('<rect x="' + x.toFixed(1) + '" y="19" width="' + (u - 2).toFixed(1) + '" height="24" rx="4" fill="' + (akt ? '#ad3a5b' : '#f7e4ea') + '" stroke="#822540" stroke-width="1.2"/>');
-    o.push('<text x="' + (x + (u - 2) / 2).toFixed(1) + '" y="35" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + (akt ? '#fff' : '#822540') + '">' + D.chf(proBlock) + '</text>');
+    o.push('<rect x="' + x.toFixed(1) + '" y="20" width="' + (u - 2).toFixed(1) + '" height="30" rx="4" fill="' + (akt ? '#ad3a5b' : '#f7e4ea') + '" stroke="#822540" stroke-width="1.2"/>');
+    o.push('<text x="' + (x + (u - 2) / 2).toFixed(1) + '" y="40" text-anchor="middle" font-size="' + fs(D.chf(proBlock), u - 2) + '" font-weight="800" fill="' + (akt ? '#fff' : '#822540') + '">' + D.chf(proBlock) + '</text>');
   }
-  o.push('<text x="' + bx + '" y="60" font-size="11" font-weight="800" fill="#822540">Gesucht (' + z + ' ' + (z === 1 ? (SZ[idx].s1 === 'Ei' ? 'Ei' : einh) : einh) + '):</text>');
+  o.push('<text x="' + bx + '" y="68" font-size="13" font-weight="800" fill="#822540">Gesucht (' + z + ' ' + (z === 1 ? (SZ[idx].s1 === 'Ei' ? 'Ei' : einh) : einh) + '):</text>');
   var zu = Math.min(u, bw / Math.max(z, n));
   for (var j = 0; j < z; j++){
     var x2 = bx + j * zu;
-    o.push('<rect x="' + x2.toFixed(1) + '" y="65" width="' + (zu - 2).toFixed(1) + '" height="24" rx="4" fill="#eac1cf" stroke="#822540" stroke-width="1.2"/>');
-    if (zu >= 24) o.push('<text x="' + (x2 + (zu - 2) / 2).toFixed(1) + '" y="81" text-anchor="middle" font-size="10" font-weight="800" fill="#822540">' + D.chf(proBlock) + '</text>');
+    o.push('<rect x="' + x2.toFixed(1) + '" y="74" width="' + (zu - 2).toFixed(1) + '" height="30" rx="4" fill="#eac1cf" stroke="#822540" stroke-width="1.2"/>');
+    if (zu >= 24) o.push('<text x="' + (x2 + (zu - 2) / 2).toFixed(1) + '" y="94" text-anchor="middle" font-size="' + fs(D.chf(proBlock), zu - 2) + '" font-weight="800" fill="#822540">' + D.chf(proBlock) + '</text>');
   }
   o.push('</svg>');
   return o.join('');

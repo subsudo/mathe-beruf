@@ -58,7 +58,7 @@ var SZ = [
   { n1: 'Zement', n2: 'Sand', einh: 'kg', t1: 1, t2: 3, ges: 20 },
   { n1: 'Apfelsaft', n2: 'Mineral', einh: 'l', t1: 2, t2: 3, ges: 10 }
 ];
-var idx = 0, t1 = 1, t2 = 4, ges = 10;
+var idx = 0, t1 = 1, t2 = 4, ges = 10, proTeil = 2;   /* Gesamtmenge = Teile · ganze Menge pro Teil (keine krummen Werte) */
 
 function mischSvg(s, a, b, total){
   var sum = a + b, pro = total / sum;
@@ -69,7 +69,7 @@ function mischSvg(s, a, b, total){
     var x = bx + i * u;
     o.push('<rect x="' + x.toFixed(1) + '" y="22" width="' + (u - 2).toFixed(1) + '" height="30" rx="4" fill="' + (isFirst ? '#ad3a5b' : '#dcecf9') + '" stroke="' + (isFirst ? '#822540' : '#1b65a6') + '" stroke-width="1.3"/>');
     if (u >= 24){
-      o.push('<text x="' + (x + (u - 2) / 2).toFixed(1) + '" y="41" text-anchor="middle" font-size="10.5" font-weight="800" fill="' + (isFirst ? '#fff' : '#1b65a6') + '">' + D.fmt(Math.round(pro * 100) / 100) + '</text>');
+      o.push('<text x="' + (x + (u - 2) / 2).toFixed(1) + '" y="41" text-anchor="middle" font-size="' + (u >= 34 ? 14 : 11.5) + '" font-weight="800" fill="' + (isFirst ? '#fff' : '#1b65a6') + '">' + D.fmt(Math.round(pro * 100) / 100) + '</text>');
     }
   }
   var w1 = a * u;
@@ -82,7 +82,10 @@ function mischSvg(s, a, b, total){
 function render(){
   var s = SZ[idx];
   var sum = t1 + t2;
-  var pro = Math.round((ges / sum) * 100) / 100;
+  ges = sum * proTeil;
+  var pro = proTeil;
+  var gi = document.getElementById('ges');
+  gi.setAttribute('min', String(sum)); gi.setAttribute('step', String(sum)); gi.setAttribute('max', String(sum * 6));
   document.querySelectorAll('#sz .pill').forEach(function(p){
     p.setAttribute('aria-pressed', String(Number(p.dataset.i) === idx));
   });
@@ -98,19 +101,19 @@ function render(){
   document.getElementById('ges').value = String(ges);
   document.getElementById('svg-box').innerHTML = mischSvg(s, t1, t2, ges);
   document.getElementById('komm').textContent =
-    ges + ' ' + s.einh + ' ÷ ' + sum + ' Teile = ' + D.fmt(pro) + ' ' + s.einh + ' pro Teil.';
+    ges + ' ' + s.einh + ' : ' + sum + ' Teile = ' + D.fmt(pro) + ' ' + s.einh + ' pro Teil.';
 }
 
 document.querySelectorAll('#sz .pill').forEach(function(p){
   p.addEventListener('click', function(){
     idx = Number(p.dataset.i);
-    t1 = SZ[idx].t1; t2 = SZ[idx].t2; ges = SZ[idx].ges;
+    t1 = SZ[idx].t1; t2 = SZ[idx].t2; proTeil = SZ[idx].ges / (t1 + t2);
     render();
   });
 });
 document.getElementById('t1').addEventListener('input', function(){ t1 = Number(this.value); render(); });
 document.getElementById('t2').addEventListener('input', function(){ t2 = Number(this.value); render(); });
-document.getElementById('ges').addEventListener('input', function(){ ges = Number(this.value); render(); });
+document.getElementById('ges').addEventListener('input', function(){ proTeil = Math.max(1, Math.round(Number(this.value) / (t1 + t2))); render(); });
 render();
 })();
 </script>

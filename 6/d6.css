@@ -46,13 +46,18 @@
 .ds-zeile.verborgen{opacity:.38}
 .ds-pfeil{padding:2px 8px;border-radius:99px;background:var(--t);color:var(--a-dunkel);font:800 13px var(--ti);white-space:nowrap}
 
-.regler-zeile{display:grid;gap:4px;margin:6px 0}
-.regler-kopf{display:flex;justify-content:space-between;align-items:baseline;font:700 14.5px var(--ti);color:var(--k80)}
-.regler-kopf b{color:var(--a-dunkel);font-variant-numeric:tabular-nums}
+.regler-zeile{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+.regler-kopf{flex:1;display:flex;flex-wrap:wrap;gap:4px 8px;align-items:baseline;font:700 14.5px var(--ti);color:var(--k80)}
+.regler-kopf b{color:var(--a-dunkel);font-size:18px;font-variant-numeric:tabular-nums}
 input[type="range"].d6-range{width:100%;accent-color:var(--a);height:28px;cursor:pointer}
+input.d6-range.ersetzt{display:none}
+.stepper{display:flex;gap:8px;flex:none}
+.stepper button{width:52px;height:48px;border-radius:12px;border:1.5px solid var(--k20);background:#fff;font:800 26px/1 var(--ti);color:var(--a-dunkel);cursor:pointer;touch-action:manipulation}
+.stepper button:active{background:var(--t)}
+.stepper button:disabled{opacity:.3;cursor:default}
 
 .stat-leiste{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;padding:7px 10px;border-radius:var(--r);background:var(--t);font:600 14px/1.2 var(--ti);font-variant-numeric:tabular-nums;color:var(--k80)}
-.stat-leiste b{color:var(--a-dunkel);font-weight:800}
+.stat-leiste b{color:var(--a-dunkel);font-weight:800;white-space:nowrap}
 
 /* Pills, Sticky-Leiste und Weiter-Karte */
 .wz{padding-bottom:0}

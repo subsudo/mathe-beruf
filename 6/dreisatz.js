@@ -183,6 +183,43 @@ function diagrammSvg(xLab, yLab, punkte, opts){
   return o.join('');
 }
 
+/* Schieberegler ersetzen (Entscheid 2026-12-07): Jeder input.d6-range wird zu grossen − / + Knöpfen
+   (mindestens 48 px). Das Eingabefeld bleibt unsichtbar als Datenquelle; die Seite hört weiter auf «input». */
+function stufenknoepfe(inp){
+  /* min, max und step werden bei jedem Klick neu gelesen (die Seite darf sie ändern) */
+  function g(k, d){ var v = Number(inp.getAttribute(k)); return isNaN(v) ? d : v; }
+  var name = inp.getAttribute('aria-label') || '';
+  var box = document.createElement('div');
+  box.className = 'stepper';
+  box.innerHTML = '<button type="button" class="st-minus" aria-label="' + name + ': weniger">−</button>' +
+                  '<button type="button" class="st-plus" aria-label="' + name + ': mehr">+</button>';
+  var minus = box.firstChild, plus = box.lastChild;
+  var desc = Object.getOwnPropertyDescriptor(HTMLInputElement.prototype, 'value');
+  function zustand(){
+    var v = Number(desc.get.call(inp)), step = g('step', 1) || 1;
+    minus.disabled = v - step < g('min', 0) - 1e-9;
+    plus.disabled = v + step > g('max', 100) + 1e-9;
+  }
+  Object.defineProperty(inp, 'value', {
+    get: function(){ return desc.get.call(inp); },
+    set: function(v){ desc.set.call(inp, v); zustand(); }
+  });
+  function schritt(d){
+    var v = Math.min(g('max', 100), Math.max(g('min', 0), Number(inp.value) + d * (g('step', 1) || 1)));
+    inp.value = String(v);
+    inp.dispatchEvent(new Event('input', { bubbles: true }));
+    inp.dispatchEvent(new Event('change', { bubbles: true }));
+  }
+  minus.addEventListener('click', function(){ schritt(-1); });
+  plus.addEventListener('click', function(){ schritt(1); });
+  inp.classList.add('ersetzt');
+  inp.setAttribute('tabindex', '-1');
+  inp.setAttribute('aria-hidden', 'true');
+  inp.parentNode.insertBefore(box, inp);
+  zustand();
+}
+Array.prototype.forEach.call(document.querySelectorAll('input.d6-range'), stufenknoepfe);
+
 MB.d6 = {
   clean: clean,
   fmt: fmt,
