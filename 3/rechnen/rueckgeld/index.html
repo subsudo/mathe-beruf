@@ -1,0 +1,144 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Rückgeld am Rechenstrich · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 3 «Dezimalzahlen», Seite 7: Rückgeld durch schrittweises Ergänzen bis zum nächsten Franken und bis zur Note bestimmen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d3.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 7</span></div>
+ <h1 class="tt">Rückgeld am Rechenstrich</h1>
+ <p class="lead" style="margin-bottom:8px">Zählen Sie vom Preis bis zum nächsten Franken hoch und dann weiter bis zur Note.</p>
+
+ <div class="pills" id="noten" role="group" aria-label="Note wählen">
+  <button type="button" class="pill" data-n="10" aria-pressed="false">CHF 10.–</button>
+  <button type="button" class="pill" data-n="20" aria-pressed="true">CHF 20.–</button>
+  <button type="button" class="pill" data-n="50" aria-pressed="false">CHF 50.–</button>
+  <button type="button" class="pill" data-n="100" aria-pressed="false">CHF 100.–</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Preis: <button type="button" class="chip" id="ch-p" style="min-height:40px;font-size:17px;padding:0 10px">CHF 13.45</button></span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Neuer Preis</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="erkl" id="erkl" style="margin:6px 0 0"></p>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1">1. Bis nächster Franken</button>
+   <button type="button" class="btn" id="b-alle">Alle</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Plus, Minus &amp; Rückgeld (S. 7)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3;
+var note = 20;
+var preis = 13.45;
+var step = 0; // Start ohne Bogen: Schritt 1 -> naechster Franken, Schritt 2 -> Note
+
+function zieleBerechnen(){
+  var nextFr = Math.ceil(preis + 1e-9);
+  if (Math.abs(preis - Math.round(preis)) < 1e-6) return [note];
+  if (nextFr >= note) return [note];
+  return [nextFr, note];
+}
+
+function render(){
+  document.querySelectorAll('#noten .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.n) === note));
+  });
+  document.getElementById('ch-p').textContent = 'CHF ' + D.chf(preis);
+
+  var ziele = zieleBerechnen();
+  var maxStep = ziele.length;
+  if (step > maxStep) step = maxStep;
+
+  document.getElementById('stage').innerHTML = D.rechenstrichSvg(preis, ziele, {
+    stufe: step,
+    summe: step >= maxStep
+  });
+
+  var erkl = document.getElementById('erkl');
+  var rueck = D.clean(note - preis);
+  if (step === 0){
+    erkl.textContent = 'Wie viel fehlt von CHF ' + D.chf(preis) + ' bis CHF ' + D.chf(note) + '? Starten Sie den ersten Sprung.';
+  } else if (step === 1 && ziele.length === 2){
+    var d1 = D.clean(ziele[0] - preis);
+    erkl.innerHTML = 'Schritt 1: Zum nächsten Franken fehlen <b>CHF ' + D.chf(d1) + '</b> (auf CHF ' + D.chf(ziele[0]) + ').';
+  } else {
+    var probe = 'Probe: CHF ' + D.chf(preis) + ' + CHF ' + D.chf(rueck) + ' = CHF ' + D.chf(note) + '.';
+    erkl.innerHTML = 'Rückgeld total: <b>CHF ' + D.chf(rueck) + '</b>. ' + probe;
+  }
+
+  var bn = document.getElementById('b-next');
+  bn.disabled = step >= maxStep;
+  if (step >= maxStep) bn.textContent = 'Fertig ergänzt';
+  else if (step === 0 && ziele.length === 2) bn.textContent = '1. Bis nächster Franken';
+  else bn.textContent = '2. Bis zur Note';
+}
+
+document.querySelectorAll('#noten .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    note = Number(p.dataset.n);
+    if (preis >= note) preis = D.clean(note - 3.55);
+    step = 0;
+    render();
+  });
+});
+document.getElementById('b-zuf').addEventListener('click', function(){
+  var fr = D.r(1, note - 2);
+  var rp = D.r(1, 19) * 5;
+  preis = D.clean(fr + rp / 100);
+  step = 0;
+  render();
+});
+document.getElementById('ch-p').addEventListener('click', function(){
+  D.openBlatt({
+    titel: 'Preis in CHF eingeben',
+    start: D.fmt2(preis),
+    min: 0.05,
+    max: note - 0.05,
+    komma: true,
+    hinweis: 'Wird auf 5 Rp. gerundet (kleiner als CHF ' + D.chf(note) + ')',
+    onOk: function(v){
+      preis = D.runde5(Math.min(note - 0.05, Math.max(0.05, v)));
+      step = 0;
+      render();
+    }
+  });
+});
+document.getElementById('b-next').addEventListener('click', function(){
+  var m = zieleBerechnen().length;
+  if (step < m){ step++; render(); }
+});
+document.getElementById('b-alle').addEventListener('click', function(){
+  step = zieleBerechnen().length;
+  render();
+});
+document.getElementById('b-neu').addEventListener('click', function(){
+  step = 0;
+  render();
+});
+
+render();
+})();
+</script>
+</body>
+</html>

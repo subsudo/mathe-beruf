@@ -1,0 +1,159 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Runden &amp; 5 Rappen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 3 «Dezimalzahlen», Seite 6: Auf 5 Rappen bar runden sowie auf Ganze und Zehntel runden.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d3.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3, r = D.r, wahl = D.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+function rndNicht5(minFr, maxFr){
+  var fr = r(minFr, maxFr);
+  var zehner = r(0, 9) * 10;
+  var einer = wahl([1, 2, 3, 4, 6, 7, 8, 9]);
+  return D.clean(fr + (zehner + einer) / 100);
+}
+
+function genRappen(stufe){
+  var betrag = stufe === 1 ? rndNicht5(2, 19) : stufe === 2 ? rndNicht5(10, 49) : rndNicht5(20, 99);
+  var erg = D.runde5(betrag);
+  var lo = Math.floor(betrag * 10 + 1e-9) / 10;
+  return {
+    art: 'Auf 5 Rappen',
+    satz: 'Die Kasse zeigt <b>CHF ' + D.chf(betrag) + '</b>. Wie viel wird bar bezahlt (auf 5 Rp.)?',
+    frage: [w('Bar: CHF'), '?'],
+    antwort: erg,
+    bild: function(){
+      return D.rundStrahlSvg(betrag, lo, 0.01, 0.05, { stufe: 3, format: 'chf', einheit: 'Rp.' });
+    },
+    weg: [
+      'Nachbarzahlen in 5-Rp.-Schritten sind CHF ' + D.chf(Math.floor(betrag * 20) / 20) + ' und CHF ' + D.chf(Math.floor(betrag * 20) / 20 + 0.05) + '.',
+      'Der nähere Nachbar ist <b>CHF ' + D.chf(erg) + '</b>.'
+    ],
+    tipp: 'Schauen Sie auf die letzte Rappen-Ziffer: 1–2 → 0, 3–7 → 5, 8–9 → 10.',
+    diagnose: function(v){
+      var c = Math.round(v * 100) % 5;
+      if (c !== 0) return 'Barbeträge in der Schweiz enden immer auf 0 oder 5 Rappen!';
+      var unten = Math.floor(betrag * 20) / 20;
+      var oben = D.clean(unten + 0.05);
+      if ((Math.abs(v - unten) < 1e-6 || Math.abs(v - oben) < 1e-6) && Math.abs(v - erg) > 1e-6){
+        return 'Fast! Sie haben zum weiteren statt zum näheren 5-Rappen-Nachbarn gerundet.';
+      }
+    }
+  };
+}
+
+function genGanze(stufe){
+  var basis = stufe === 1 ? r(1, 18) : stufe === 2 ? r(12, 48) : r(25, 99);
+  var dec = stufe === 3 ? r(1, 9) * 10 + r(1, 9) : r(1, 9) * 10;
+  var wert = D.clean(basis + dec / 100);
+  var erg = D.rundeStelle(wert, 0);
+  var einh = wahl(['m', 'kg', 'l', 'CHF']);
+  return {
+    art: 'Auf Ganze',
+    satz: 'Runden Sie <b>' + (einh === 'CHF' ? 'CHF ' + D.chf(wert) : fmt(wert) + ' ' + einh) + '</b> auf Ganze:',
+    frage: ['?', w(einh === 'CHF' ? 'CHF' : einh)],
+    antwort: erg,
+    weg: [
+      'Die Nachbarn sind ' + basis + ' und ' + (basis + 1) + '.',
+      (Math.floor(dec / 10) >= 5 ? 'Ab 5 Zehnteln wird aufgerundet: ' : 'Unter 5 Zehnteln wird abgerundet: ')
+        + (einh === 'CHF' ? '<b>CHF ' + D.chf(erg) + '</b>.' : '<b>' + fmt(erg) + ' ' + einh + '</b>.')
+    ],
+    tipp: 'Die Ziffer gleich nach dem Komma entscheidet: 0 bis 4 abrunden, 5 bis 9 aufrunden.'
+  };
+}
+
+function genZehntel(stufe){
+  var basis = stufe === 1 ? r(1, 12) : r(5, 38);
+  var z1 = stufe === 3 ? wahl([0, 4, 8, 9]) : r(1, 8);
+  var h1 = wahl([1, 2, 3, 4, 5, 6, 7, 8, 9]);
+  var wert = D.clean(basis + z1 / 10 + h1 / 100);
+  var erg = D.rundeStelle(wert, 1);
+  return {
+    art: 'Auf Zehntel',
+    satz: 'Runden Sie <b>' + fmt(wert) + '</b> auf eine Stelle nach dem Komma (Zehntel):',
+    frage: [z(wert), '≈', '?'],
+    antwort: erg,
+    weg: [
+      'Die zweite Stelle nach dem Komma (Hundertstel) ist ' + h1 + '.',
+      (h1 >= 5 ? 'Ab 5 wird aufgerundet: ' : 'Unter 5 bleibt das Zehntel gleich: ') + fmt(wert) + ' ≈ <b>' + fmt(erg) + '</b>.'
+    ],
+    tipp: 'Betrachten Sie die Hundertstel-Ziffer (2. Stelle hinter dem Komma): Ab 5 rundet man auf.'
+  };
+}
+
+function genBeruf(stufe){
+  var roll = r(0, 2);
+  if (roll === 0){
+    var sum = rndNicht5(5, stufe === 1 ? 25 : 85);
+    var erg = D.runde5(sum);
+    var ort = wahl(['Bäckerei', 'Detailhandel', 'Restaurant', 'Kiosk']);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>' + ort + ':</b> Der Bon zeigt CHF ' + D.chf(sum) + '. Wie viel bezahlt die Kundschaft bar?',
+      frage: [w('Bar: CHF'), '?'],
+      antwort: erg,
+      weg: [
+        'Auf 5 Rappen runden: CHF ' + D.chf(sum) + ' → <b>CHF ' + D.chf(erg) + '</b>.'
+      ],
+      tipp: 'Letzte Ziffer: 1/2 wird 0, 3 bis 7 wird 5, 8/9 wird 10.'
+    };
+  }
+  if (roll === 1){
+    var temp = D.clean(r(36, 39) + r(1, 9) / 10 + wahl([1, 2, 3, 4, 5, 6, 7, 8, 9]) / 100);
+    var ergT = D.rundeStelle(temp, 1);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Pflege:</b> Das Thermometer zeigt ' + fmt(temp) + ' °C. Runden Sie für die Kurve auf Zehntel:',
+      frage: ['?', w('°C')],
+      antwort: ergT,
+      weg: [
+        'Auf Zehntel gerundet: ' + fmt(temp) + ' °C ≈ <b>' + fmt(ergT) + ' °C</b>.'
+      ],
+      tipp: 'Schauen Sie auf die zweite Ziffer hinter dem Komma.'
+    };
+  }
+  var gew = D.clean(r(1, 8) + r(1, 9) / 10 + wahl([1, 2, 3, 4, 5, 6, 7, 8, 9]) / 100);
+  var ergG = D.rundeStelle(gew, 1);
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Gemüsebau:</b> Die Waage zeigt ' + fmt(gew) + ' kg. Runden Sie auf 0,1 kg genau:',
+    frage: ['?', w('kg')],
+    antwort: ergG,
+    weg: [
+      'Auf Zehntel (0,1 kg) gerundet: ' + fmt(gew) + ' kg ≈ <b>' + fmt(ergG) + ' kg</b>.'
+    ],
+    tipp: '0,1 kg entspricht einem Zehntel — die Hundertstel-Ziffer entscheidet.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd3-runden',
+  titel: 'Trainer Runden & 5 Rappen',
+  kopf: '<span>Weiter üben · S. 6</span>',
+  lead: 'Zwei Nachbarn suchen und immer zum näheren runden.',
+  komma: true,
+  weiter: { url: 'strahl/', art: 'Ausprobieren', titel: 'Rundungsstrahl & 5 Rappen (S. 6)' },
+  bereiche: [
+    { id: 'rappen', name: 'Auf 5 Rappen', info: 'Barbeträge kaufmännisch runden.', gen: genRappen },
+    { id: 'ganze', name: 'Auf Ganze', info: 'Ohne Nachkommastellen runden.', gen: genGanze },
+    { id: 'zehntel', name: 'Auf Zehntel', info: 'Auf 1 Stelle nach dem Komma runden.', gen: genZehntel },
+    { id: 'beruf', name: 'Im Beruf', info: 'Kasse, Fieberkurve und Waage.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

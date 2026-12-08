@@ -1,0 +1,206 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Taschenrechner-Detektiv · Mathematik für die Berufsschule</title>
+<meta name="description" content="Mini-Spiel zu Dossier 3 «Dezimalzahlen», Seite 9: Ergebnisse auf dem Taschenrechner mit einem schnellen Überschlag überprüfen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d3.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Mini-Spiel · S. 9</span></div>
+ <h1 class="tt">Taschenrechner-Detektiv</h1>
+ <p class="lead" style="margin-bottom:8px">Erst überschlagen, dann vergleichen: Kann die Anzeige stimmen?</p>
+
+ <div class="stat-leiste" aria-live="polite">
+  <span>Aufgabe: <b id="stand">1 / 10</b></span>
+  <span>Punkte: <b id="pkt">0</b></span>
+ </div>
+
+ <div id="spiel-box">
+  <div class="app-karte">
+   <p class="satz" id="satz" style="text-align:center;margin-bottom:6px"></p>
+   <div class="fig-box" id="rech-box"></div>
+   <p class="erkl" id="ueb-hinweis" style="font-size:14px"></p>
+  </div>
+
+  <div class="quiz-opts" id="opts"></div>
+  <p class="meldung" id="meldung" aria-live="polite"></p>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="app-karte hidden" id="ende-box" style="text-align:center;border-color:var(--gut);background:var(--gut-hell)"></div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-tipp">Überschlag-Tipp</button>
+   <button type="button" class="btn prim hidden" id="b-weiter" style="flex:1">Nächste Aufgabe</button>
+   <button type="button" class="btn" id="b-neu">Neue Runde</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../../gemischt/"><span><b>Weiter üben</b><span>Trainer Dezimalzahlen gemischt (S. 10)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3;
+var POOL = [
+  { t: '9,8 m Rohr zu CHF 3.95 pro m', a: 9.8, b: 3.95, ueb: '10 · 4 = 40', echte: '38.71', falsch: '387.1', art: 'komma', geld: true },
+  { t: '4,2 kg Käse zu CHF 24.50 pro kg', a: 4.2, b: 24.50, ueb: '4 · 25 = 100', echte: '102.90', falsch: '10.29', art: 'komma', geld: true },
+  { t: '42,5 l Diesel zu CHF 1.88 pro l', a: 42.5, b: 1.88, ueb: '42 · 2 = 84', echte: '79.90', falsch: '7.99', art: 'komma', geld: true },
+  { t: '3 Flaschen Shampoo zu CHF 12.90', a: 3, b: 12.90, ueb: '3 · 13 = 39', echte: '38.70', falsch: '387.0', art: 'komma', geld: true },
+  { t: '6,5 m Kabel zu CHF 4.10 pro m', a: 6.5, b: 4.10, ueb: '6 · 4 = 24', echte: '26.65', falsch: '26.65', art: 'ok', geld: true },
+  { t: '12 Stunden Aushilfe zu CHF 24.50', a: 12, b: 24.50, ueb: '12 · 25 = 300', echte: '294.00', falsch: '29.40', art: 'komma', geld: true },
+  { t: '5,1 kg Äpfel zu CHF 3.80 pro kg', a: 5.1, b: 3.80, ueb: '5 · 4 = 20', echte: '19.38', falsch: '19.38', art: 'ok', geld: true },
+  { t: '8 Pakete Schrauben zu CHF 9.90', a: 8, b: 9.90, ueb: '8 · 10 = 80', echte: '79.20', falsch: '792.0', art: 'komma', geld: true },
+  { t: '2,9 l Farbe zu CHF 19.50 pro l', a: 2.9, b: 19.50, ueb: '3 · 20 = 60', echte: '56.55', falsch: '5.655', art: 'komma', geld: true },
+  { t: '4,8 m Leiste zu CHF 5.10 pro m', a: 4.8, b: 5.10, ueb: '5 · 5 = 25', echte: '24.48', falsch: '24.48', art: 'ok', geld: true },
+  { t: '19,5 m Stoff zu CHF 8.20 pro m', a: 19.5, b: 8.20, ueb: '20 · 8 = 160', echte: '159.90', falsch: '15.99', art: 'komma', geld: true },
+  { t: '7,2 kg Tomaten zu CHF 4.90 pro kg', a: 7.2, b: 4.90, ueb: '7 · 5 = 35', echte: '35.28', falsch: '35.28', art: 'ok', geld: true }
+];
+
+var runde = [], idx = 0, pkt = 0, step = 0, akt = null;
+
+function starten(){
+  runde = D.shuffle(POOL).slice(0, 10);
+  idx = 0;
+  pkt = 0;
+  document.getElementById('spiel-box').classList.remove('hidden');
+  document.getElementById('ende-box').classList.add('hidden');
+  zeigen();
+}
+
+function zeigen(){
+  akt = runde[idx];
+  step = 0;
+  document.getElementById('stand').textContent = (idx + 1) + ' / ' + runde.length;
+  document.getElementById('pkt').textContent = String(pkt);
+  document.getElementById('satz').innerHTML = '<b>' + akt.t + '</b>';
+  document.getElementById('rech-box').innerHTML = D.rechnerSvg(akt.falsch);
+  document.getElementById('ueb-hinweis').textContent = '';
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  document.getElementById('erkl').textContent = '';
+  document.getElementById('b-weiter').classList.add('hidden');
+  document.getElementById('b-tipp').disabled = false;
+
+  var box = document.getElementById('opts');
+  box.innerHTML = '';
+  var k1 = D.shuffle([
+    { id: 'ok', label: 'Kann stimmen' },
+    { id: 'falsch', label: 'Tippfehler!' }
+  ]);
+  k1.forEach(function(o){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quiz-opt';
+    b.textContent = o.label;
+    b.addEventListener('click', function(){ pruefErste(o.id, b); });
+    box.appendChild(b);
+  });
+}
+
+function pruefErste(wahlId, btn){
+  if (step !== 0) return;
+  var istOk = akt.art === 'ok';
+  var meld = document.getElementById('meldung');
+  if ((wahlId === 'ok') === istOk){
+    btn.classList.add('gut');
+    if (istOk){
+      pkt++;
+      step = 2;
+      document.getElementById('pkt').textContent = String(pkt);
+      document.getElementById('rech-box').innerHTML = D.rechnerSvg(akt.echte, { status: 'ok' });
+      meld.className = 'meldung gut';
+      meld.textContent = 'Stimmt genau!';
+      document.getElementById('erkl').textContent = 'Überschlag: ' + akt.ueb + ' passt zur Anzeige ' + akt.echte + '.';
+      weiterBereit();
+    } else {
+      step = 1;
+      document.getElementById('rech-box').innerHTML = D.rechnerSvg(akt.falsch, { status: 'falsch' });
+      meld.className = 'meldung gut';
+      meld.textContent = 'Gut erkannt! Welcher Wert stimmt?';
+      zeigeKorrektur();
+    }
+  } else {
+    step = 2;
+    btn.classList.add('falsch');
+    meld.className = 'meldung falsch';
+    meld.textContent = istOk ? 'Doch, das stimmt!' : 'Achtung: Das war ein Tippfehler!';
+    document.getElementById('erkl').textContent = 'Überschlag: ' + akt.ueb + ' → richtig ist CHF ' + akt.echte + '.';
+    document.getElementById('rech-box').innerHTML = D.rechnerSvg(akt.echte, { status: 'ok' });
+    weiterBereit();
+  }
+}
+
+function zeigeKorrektur(){
+  var vNum = Number(akt.echte);
+  var o1 = D.dot2(vNum / 10);
+  var o2 = D.dot2(vNum * 10);
+  var opts = D.shuffle([akt.echte, o1 === akt.falsch ? D.dot2(vNum * 10) : o1, o2 === akt.falsch ? D.dot2(vNum / 100) : o2]);
+  var box = document.getElementById('opts');
+  box.innerHTML = '';
+  opts.forEach(function(val){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quiz-opt';
+    b.textContent = val;
+    b.addEventListener('click', function(){
+      if (step !== 1) return;
+      step = 2;
+      var meld = document.getElementById('meldung');
+      if (val === akt.echte){
+        pkt++;
+        b.classList.add('gut');
+        meld.className = 'meldung gut';
+        meld.textContent = 'Genau richtig!';
+      } else {
+        b.classList.add('falsch');
+        meld.className = 'meldung falsch';
+        meld.textContent = 'Knapp daneben.';
+      }
+      document.getElementById('pkt').textContent = String(pkt);
+      document.getElementById('rech-box').innerHTML = D.rechnerSvg(akt.echte, { status: 'ok' });
+      document.getElementById('erkl').textContent = 'Überschlag: ' + akt.ueb + ' → passend ist ' + akt.echte + '.';
+      weiterBereit();
+    });
+    box.appendChild(b);
+  });
+}
+
+function weiterBereit(){
+  var bw = document.getElementById('b-weiter');
+  bw.textContent = idx < runde.length - 1 ? 'Nächste Aufgabe' : 'Auswertung';
+  bw.classList.remove('hidden');
+}
+
+document.getElementById('b-tipp').addEventListener('click', function(){
+  document.getElementById('ueb-hinweis').textContent = 'Überschlag: ' + akt.ueb;
+  this.disabled = true;
+});
+document.getElementById('b-weiter').addEventListener('click', function(){
+  if (idx < runde.length - 1){ idx++; zeigen(); }
+  else {
+    document.getElementById('spiel-box').classList.add('hidden');
+    document.getElementById('b-weiter').classList.add('hidden');
+    var e = document.getElementById('ende-box');
+    e.classList.remove('hidden');
+    e.innerHTML = '<h2 style="margin-top:0;color:var(--gut)">Runde beendet!</h2><p style="font-size:17px"><b>' + pkt + ' von ' + runde.length + '</b> Aufgaben richtig geprüft.</p>';
+  }
+});
+document.getElementById('b-neu').addEventListener('click', starten);
+
+window.DETEKTIV = { start: starten, current: function(){ return akt; } };
+starten();
+})();
+</script>
+</body>
+</html>

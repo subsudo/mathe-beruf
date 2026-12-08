@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Rundungsstrahl &amp; 5 Rappen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 3 «Dezimalzahlen», Seite 6: Auf 5 Rappen, Zehntel und Ganze runden mit Nachbarzahlen und Abständen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d3.css">
+<style>
+#pre .pill{min-height:40px;padding:4px 8px;font-size:13.5px}
+#modi .pill{min-height:42px;padding:4px 10px;font-size:14.5px}
+#rp-regel svg{height:58px}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 6</span></div>
+ <h1 class="tt" style="margin:8px 0 4px">Rundungsstrahl &amp; 5 Rappen</h1>
+ <p class="lead" style="margin-bottom:6px;font-size:15.5px">Suchen Sie die zwei Nachbarn und wählen Sie den näheren.</p>
+
+ <div class="pills" id="modi" role="group" aria-label="Rundungsart wählen">
+  <button type="button" class="pill" data-m="rp" aria-pressed="true">5 Rappen (CHF)</button>
+  <button type="button" class="pill" data-m="z" aria-pressed="false">Auf Zehntel</button>
+  <button type="button" class="pill" data-m="g" aria-pressed="false">Auf Ganze</button>
+ </div>
+
+ <div class="app-karte">
+  <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:4px">
+   <button type="button" class="chip" id="ch-w" aria-label="Wert ändern">CHF 13.47</button>
+   <div class="stepper">
+    <button type="button" id="w-m" aria-label="Wert kleiner">−</button>
+    <button type="button" id="w-p" aria-label="Wert grösser">+</button>
+   </div>
+  </div>
+  <div class="pills" id="pre"></div>
+  <div class="fig-box" id="rp-regel"></div>
+  <div class="stage" id="strahl"></div>
+  <p class="erkl" id="erkl" style="margin:6px 0 0"></p>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1">1. Nachbarn suchen</button>
+   <button type="button" class="btn" id="b-alle">Alle</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Runden &amp; 5 Rappen (S. 6)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3;
+var modus = 'rp';
+var wert = 13.47;
+var step = 0; // Start bei 0: erst Zahl betrachten, dann Schritt fuer Schritt loesen
+
+var PRESETS = {
+  rp: [13.47, 13.42, 13.48, 7.98],
+  z: [1.84, 3.26, 4.95, 2.52],
+  g: [2.7, 6.3, 4.5, 11.8]
+};
+
+function render(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === modus));
+  });
+  document.getElementById('ch-w').textContent = modus === 'rp' ? 'CHF ' + D.chf(wert) : D.fmt(wert);
+
+  var preHtml = PRESETS[modus].map(function(v){
+    var act = Math.abs(v - wert) < 1e-6;
+    return '<button type="button" class="pill" data-v="' + v + '" aria-pressed="' + act + '">' + (modus === 'rp' ? 'CHF ' + D.chf(v) : D.fmt(v)) + '</button>';
+  }).join('');
+  document.getElementById('pre').innerHTML = preHtml;
+  document.querySelectorAll('#pre .pill').forEach(function(b){
+    b.addEventListener('click', function(){ wert = Number(b.dataset.v); step = 0; render(); });
+  });
+
+  var lo, schritt, ziel, format, einh, zielWert, unten, oben;
+  if (modus === 'rp'){
+    lo = Math.floor(wert * 10 + 1e-9) / 10;
+    schritt = 0.01; ziel = 0.05; format = 'chf'; einh = 'Rp.';
+    zielWert = D.runde5(wert);
+    var aktivLast = Math.round(wert * 100) % 10;
+    document.getElementById('rp-regel').classList.remove('hidden');
+    document.getElementById('rp-regel').innerHTML = D.rappenRegelSvg(step >= 1 ? aktivLast : null);
+  } else if (modus === 'z'){
+    lo = Math.floor(wert + 1e-9);
+    var decZ = Math.floor((wert - lo) * 10 + 1e-9);
+    lo = D.clean(lo + decZ * 0.1);
+    schritt = 0.01; ziel = 0.1; format = 'dz'; einh = 'h';
+    zielWert = D.rundeStelle(wert, 1);
+    document.getElementById('rp-regel').classList.add('hidden');
+  } else {
+    lo = Math.floor(wert + 1e-9);
+    schritt = 0.1; ziel = 1; format = 'dz'; einh = 'z';
+    zielWert = D.rundeStelle(wert, 0);
+    document.getElementById('rp-regel').classList.add('hidden');
+  }
+
+  unten = Math.floor(wert / ziel + 1e-9) * ziel;
+  oben = D.clean(unten + ziel);
+  var fTxt = function(v){ return modus === 'rp' ? 'CHF ' + D.chf(v) : D.fmt(v); };
+
+  document.getElementById('strahl').innerHTML = D.rundStrahlSvg(wert, lo, schritt, ziel, {
+    stufe: step, format: format, einheit: einh
+  });
+
+  var erkl = document.getElementById('erkl');
+  if (step === 0) erkl.textContent = 'Wo liegen die beiden Nachbarn? Tippen Sie auf «1. Nachbarn suchen».';
+  else if (step === 1) erkl.innerHTML = 'Schritt 1: Die Nachbarn sind <b>' + fTxt(unten) + '</b> und <b>' + fTxt(oben) + '</b>.';
+  else if (step === 2) erkl.textContent = 'Schritt 2: Abstände vergleichen. Welcher Nachbar liegt näher?';
+  else erkl.innerHTML = 'Schritt 3: Gerundet ergibt sich <b>' + fTxt(zielWert) + '</b> (genau in der Mitte wird aufgerundet).';
+
+  var bn = document.getElementById('b-next');
+  bn.disabled = step >= 3;
+  bn.textContent = step === 0 ? '1. Nachbarn suchen' : step === 1 ? '2. Abstände messen' : step === 2 ? '3. Runden' : 'Fertig gerundet';
+}
+
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    modus = p.dataset.m;
+    wert = PRESETS[modus][0];
+    step = 0;
+    render();
+  });
+});
+document.getElementById('w-m').addEventListener('click', function(){
+  var delta = modus === 'g' ? 0.1 : 0.01;
+  wert = D.clean(Math.max(0.01, wert - delta));
+  step = 0;
+  render();
+});
+document.getElementById('w-p').addEventListener('click', function(){
+  var delta = modus === 'g' ? 0.1 : 0.01;
+  wert = D.clean(Math.min(99.99, wert + delta));
+  step = 0;
+  render();
+});
+document.getElementById('ch-w').addEventListener('click', function(){
+  D.openBlatt({
+    titel: 'Eigenen Wert eingeben',
+    start: modus === 'rp' ? D.fmt2(wert) : D.fmt(wert),
+    min: 0.01,
+    max: 99.99,
+    komma: true,
+    hinweis: 'Bereich: 0,01 bis 99,99',
+    onOk: function(v){
+      wert = modus === 'g' ? D.rundeStelle(v, 1) : D.rundeStelle(v, 2);
+      step = 0;
+      render();
+    }
+  });
+});
+document.getElementById('b-next').addEventListener('click', function(){ if (step < 3){ step++; render(); } });
+document.getElementById('b-alle').addEventListener('click', function(){ step = 3; render(); });
+document.getElementById('b-neu').addEventListener('click', function(){ step = 0; render(); });
+
+render();
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,128 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Grösser oder kleiner? · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 3 «Dezimalzahlen», Seite 8: Erst schätzen, ob das Ergebnis beim Malnehmen oder Teilen mit Zahlen unter 1 grösser oder kleiner wird.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d3.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 8</span></div>
+ <h1 class="tt">Grösser oder kleiner?</h1>
+ <p class="lead" style="margin-bottom:8px">Wählen Sie Zahl und Faktor. Schätzen Sie zuerst, bevor die Lösung sichtbar wird.</p>
+
+ <div class="pills" id="ops" role="group" aria-label="Rechenart wählen">
+  <button type="button" class="pill" data-op="mal" aria-pressed="true">Malnehmen (·)</button>
+  <button type="button" class="pill" data-op="geteilt" aria-pressed="false">Teilen (:)</button>
+ </div>
+
+ <div class="pills" id="faks" role="group" aria-label="Faktor wählen">
+  <button type="button" class="pill" data-f="0.1" aria-pressed="false">0,1</button>
+  <button type="button" class="pill" data-f="0.25" aria-pressed="false">0,25</button>
+  <button type="button" class="pill" data-f="0.5" aria-pressed="true">0,5</button>
+  <button type="button" class="pill" data-f="2" aria-pressed="false">2</button>
+  <button type="button" class="pill" data-f="10" aria-pressed="false">10</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Ausgangswert: <b id="ausg-lab">CHF 4.–</b></span>
+   <button type="button" class="pill" id="b-basis" style="min-height:38px;font-size:14px">Zahl wechseln</button>
+  </div>
+  <div class="fig-box" id="strahl-box"></div>
+  <p class="vs-titel" id="vorher-frage" style="margin:6px 0"></p>
+  <div class="quiz-opts" id="wahl"></div>
+  <div class="stage hidden" id="balken-stage"></div>
+  <p class="meldung" id="meldung"></p>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Mal &amp; Geteilt mit Komma (S. 8)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3;
+var BASEN = [4, 8, 12, 20];
+var bIdx = 0;
+var op = 'mal';
+var fak = 0.5;
+var geloest = false;
+
+function reset(){
+  geloest = false;
+  var basis = BASEN[bIdx];
+  var opTxt = op === 'mal' ? '·' : ':';
+  document.querySelectorAll('#ops .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(p.dataset.op === op)); });
+  document.querySelectorAll('#faks .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(Number(p.dataset.f) === fak)); });
+
+  document.getElementById('ausg-lab').textContent = op === 'mal' ? 'CHF ' + D.chf(basis) : D.fmt(basis) + ' m';
+  document.getElementById('strahl-box').innerHTML = D.faktorStrahlSvg(fak);
+  document.getElementById('vorher-frage').innerHTML =
+    'Rechnung: <b>' + D.fmt(basis) + ' ' + opTxt + ' ' + D.fmt(fak) + '</b>. Wird das Ergebnis grösser oder kleiner als ' + D.fmt(basis) + '?';
+  document.getElementById('balken-stage').classList.add('hidden');
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  document.getElementById('erkl').textContent = '';
+
+  var opts = D.shuffle([
+    { id: 'groesser', lbl: 'Grösser als ' + D.fmt(basis) },
+    { id: 'kleiner', lbl: 'Kleiner als ' + D.fmt(basis) }
+  ]);
+  var box = document.getElementById('wahl');
+  box.innerHTML = '';
+  opts.forEach(function(o){
+    var b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'quiz-opt';
+    b.textContent = o.lbl;
+    b.addEventListener('click', function(){ pruefe(o.id, b); });
+    box.appendChild(b);
+  });
+}
+
+function pruefe(id, btn){
+  if (geloest) return;
+  geloest = true;
+  var basis = BASEN[bIdx];
+  var erg = op === 'mal' ? D.clean(basis * fak) : D.clean(basis / fak);
+  var richtig = erg > basis ? 'groesser' : 'kleiner';
+  var meld = document.getElementById('meldung');
+  if (id === richtig){
+    btn.classList.add('gut');
+    meld.className = 'meldung gut';
+    meld.textContent = 'Richtig geschätzt!';
+  } else {
+    btn.classList.add('falsch');
+    meld.className = 'meldung falsch';
+    meld.textContent = 'Schauen Sie auf die Zahl ' + D.fmt(fak) + ': Sie ist ' + (fak < 1 ? 'kleiner' : 'grösser') + ' als 1.';
+  }
+  document.getElementById('balken-stage').classList.remove('hidden');
+  document.getElementById('balken-stage').innerHTML = D.kabelSvg(op, basis, fak);
+  document.getElementById('erkl').innerHTML =
+    (op === 'mal'
+      ? (fak < 1 ? 'Mal eine Zahl kleiner als 1 macht das Ergebnis <b>kleiner</b>: ' : 'Mal eine Zahl grösser als 1 macht <b>grösser</b>: ')
+      : (fak < 1 ? 'Teilen durch eine Zahl kleiner als 1 fragt, wie oft das Stück hineinpasst — also <b>grösser</b>: ' : 'Teilen durch eine Zahl grösser als 1 macht <b>kleiner</b>: '))
+    + '<b>' + D.fmt(basis) + ' ' + (op === 'mal' ? '·' : ':') + ' ' + D.fmt(fak) + ' = ' + D.fmt(erg) + '</b>.';
+}
+
+document.querySelectorAll('#ops .pill').forEach(function(p){
+  p.addEventListener('click', function(){ op = p.dataset.op; reset(); });
+});
+document.querySelectorAll('#faks .pill').forEach(function(p){
+  p.addEventListener('click', function(){ fak = Number(p.dataset.f); reset(); });
+});
+document.getElementById('b-basis').addEventListener('click', function(){ bIdx = (bIdx + 1) % BASEN.length; reset(); });
+reset();
+})();
+</script>
+</body>
+</html>

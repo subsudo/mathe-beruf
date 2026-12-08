@@ -1,0 +1,179 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Stellenwert &amp; Ordnen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 3 «Dezimalzahlen», Seite 5: Dezimalzahlen vergleichen, Nullen auffüllen, am Zahlenstrahl ablesen und im Beruf anwenden.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d3.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3, r = D.r, wahl = D.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+function mkFallePaar(stufe){
+  var g = stufe === 1 ? r(0, 4) : r(0, 9);
+  var zGross = r(3, 9);
+  var zKlein = r(0, zGross - 1);
+  var hKlein = stufe === 1 ? r(1, 9) : r(2, 9);
+  var hGross = (stufe === 3 && Math.random() < 0.4) ? r(1, 4) : 0;
+  var a = D.clean(g + zGross / 10 + hGross / 100);
+  var b = D.clean(g + zKlein / 10 + hKlein / 100);
+  if (Math.abs(a - b) < 1e-6) b = D.clean(a - 0.1);
+  var swap = Math.random() < 0.5;
+  return { links: swap ? b : a, rechts: swap ? a : b, gross: Math.max(a, b), klein: Math.min(a, b) };
+}
+
+function genGroesser(stufe){
+  var p = mkFallePaar(stufe);
+  return {
+    art: 'Vergleichen',
+    satz: 'Welche Zahl ist grösser: <b>' + fmt(p.links) + '</b> oder <b>' + fmt(p.rechts) + '</b>?',
+    frage: [w('Grösser:'), '?'],
+    antwort: p.gross,
+    bild: function(){
+      return D.stellentafelSvg([p.gross, p.klein], { spalten: 'Ezh', auffuellen: true, hl: 1, vergleich: '>' });
+    },
+    weg: [
+      'Mit gleich vielen Nachkommastellen schreiben: ' + D.fmt2(p.gross) + ' und ' + D.fmt2(p.klein) + '.',
+      'Von links vergleichen: <b>' + fmt(p.gross) + '</b> ist grösser als ' + fmt(p.klein) + '.'
+    ],
+    tipp: 'Füllen Sie gedanklich hinten mit einer Null auf, bis beide Zahlen 2 Stellen hinter dem Komma haben.',
+    diagnose: function(v){
+      if (Math.abs(v - p.klein) < 1e-6){
+        return 'Aufgepasst: Nicht nur die Ziffern hinter dem Komma zählen. ' + fmt(p.gross) + ' hat mehr Zehntel!';
+      }
+    }
+  };
+}
+
+function genStrahl(stufe){
+  var von = stufe === 1 ? r(0, 4) : r(1, 8);
+  var zSub = r(1, 8);
+  var zoom = D.clean(von + zSub / 10);
+  var erg, opts, richtigerHint;
+  if (stufe === 1){
+    var targetZ = r(1, 9);
+    erg = D.clean(von + targetZ / 10);
+    opts = { pfeilOben: erg, pfeilObenLab: '?' };
+    richtigerHint = 'Die obere Linie geht in Zehntel-Schritten (' + fmt(von) + ' ; ' + fmt(von + 0.1) + ' ; …).';
+  } else {
+    var targetH = r(1, 9);
+    erg = D.clean(zoom + targetH / 100);
+    opts = { pfeilUnten: erg, pfeilUntenLab: '?' };
+    richtigerHint = 'Die untere Lupe zeigt den Bereich von ' + fmt(zoom) + ' bis ' + fmt(zoom + 0.1) + ' in Hundertsteln.';
+  }
+  return {
+    art: 'Zahlenstrahl',
+    satz: 'Welche Zahl steht beim Pfeil?',
+    oben: D.lupeSvg(von, zoom, opts),
+    frage: [w('Zahl:'), '?'],
+    antwort: erg,
+    weg: [
+      stufe === 1 ? ('Ab ' + fmt(von) + ' genau ' + Math.round((erg - von) * 10) + ' Zehntel-Striche nach rechts.') : ('In der Lupe ab ' + fmt(zoom) + ' genau ' + Math.round((erg - zoom) * 100) + ' Hundertstel weiter.'),
+      'Der Pfeil zeigt auf <b>' + fmt(erg) + '</b>.'
+    ],
+    tipp: richtigerHint
+  };
+}
+
+function genStelle(stufe){
+  var ganz = stufe === 1 ? r(0, 4) : r(1, 9);
+  var dec = stufe === 1 ? r(1, 9) * 10 : r(11, 98);
+  if (dec % 10 === 0 && stufe > 1) dec += r(1, 8);
+  var zahl = D.clean(ganz + dec / 100);
+  var ziel = ganz + 1;
+  var erg = D.clean(ziel - zahl);
+  return {
+    art: 'Ergänzen',
+    satz: 'Ergänzen Sie auf die nächste ganze Zahl (' + ziel + '):',
+    frage: [z(zahl), '+', '?', '=', z(ziel)],
+    antwort: erg,
+    weg: [
+      'Vom Kommateil bis 100 Hundertstel fehlen ' + Math.round(erg * 100) + ' Hundertstel.',
+      fmt(zahl) + ' + <b>' + fmt(erg) + '</b> = ' + ziel + '.'
+    ],
+    tipp: 'Denken Sie an Rappen: Wie viel fehlt bis CHF ' + D.chf(ziel) + '?'
+  };
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 2);
+  var p = mkFallePaar(stufe);
+  if (typ === 0){
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Schreinerei:</b> Zwei Leisten sind ' + fmt(p.links) + ' m und ' + fmt(p.rechts) + ' m lang. Welche ist länger?',
+      frage: [w('Längere:'), '?', w('m')],
+      antwort: p.gross,
+      bild: function(){
+        return D.stellentafelSvg([p.gross, p.klein], { spalten: 'Ezh', auffuellen: true, hl: 1, vergleich: '>' });
+      },
+      weg: [
+        fmt(p.gross) + ' m = ' + Math.round(p.gross * 100) + ' cm; ' + fmt(p.klein) + ' m = ' + Math.round(p.klein * 100) + ' cm.',
+        'Länger ist <b>' + fmt(p.gross) + ' m</b>.'
+      ],
+      tipp: 'Rechnen Sie gedanklich in Zentimeter um (1 m = 100 cm).',
+      diagnose: function(v){
+        if (Math.abs(v - p.klein) < 1e-6) return fmt(p.klein) + ' m sind nur ' + Math.round(p.klein * 100) + ' cm!';
+      }
+    };
+  }
+  if (typ === 1){
+    var tBasis = r(36, 39);
+    var d1 = r(2, 9) / 10, d2 = r(1, Math.round(d1 * 10) - 1) / 10 + r(1, 9) / 100;
+    var ta = D.clean(tBasis + d1), tb = D.clean(tBasis + d2);
+    var swap = Math.random() < 0.5;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Pflege:</b> Gemessen wurden ' + fmt(swap ? tb : ta) + ' °C und ' + fmt(swap ? ta : tb) + ' °C. Welche Temperatur ist höher?',
+      frage: [w('Höher:'), '?', w('°C')],
+      antwort: ta,
+      weg: [
+        'Stellen angleichen: ' + D.fmt2(ta) + ' °C vs. ' + D.fmt2(tb) + ' °C.',
+        'Höher ist <b>' + fmt(ta) + ' °C</b>.'
+      ],
+      tipp: 'Vergleichen Sie zuerst die Zehntelstelle gleich nach dem Komma.'
+    };
+  }
+  var preisA = D.clean(r(2, 9) + r(3, 9) / 10);
+  var preisB = D.clean(Math.floor(preisA) + (Math.round((preisA % 1) * 10) - 1) / 10 + r(1, 9) / 100);
+  var sw = Math.random() < 0.5;
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Verkauf:</b> Aktion A kostet CHF ' + D.chf(sw ? preisB : preisA) + ', Aktion B kostet CHF ' + D.chf(sw ? preisA : preisB) + '. Wie teuer ist das günstigere Angebot?',
+    frage: [w('CHF'), '?'],
+    antwort: preisB,
+    weg: [
+      'Günstiger ist das kleinere Angebot: <b>CHF ' + D.chf(preisB) + '</b> (' + fmt(preisB) + ' < ' + fmt(preisA) + ').'
+    ],
+    tipp: 'Vergleichen Sie Franken und dann Zehner-Rappen.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd3-verstehen',
+  titel: 'Trainer Stellenwert & Ordnen',
+  kopf: '<span>Weiter üben · S. 5</span>',
+  lead: 'Vergleichen, Nullen auffüllen und Werte am Zahlenstrahl exakt ablesen.',
+  komma: true,
+  weiter: { url: 'lupe/', art: 'Ausprobieren', titel: 'Zahlenstrahl mit Lupe (S. 4)' },
+  bereiche: [
+    { id: 'groesser', name: 'Vergleichen', info: 'Typische Fallen wie 0,9 gegen 0,15 erkennen.', gen: genGroesser },
+    { id: 'strahl', name: 'Zahlenstrahl', info: 'Zehntel und Hundertstel ablesen.', gen: genStrahl },
+    { id: 'stelle', name: 'Ergänzen', info: 'Bis zur nächsten ganzen Zahl ergänzen.', gen: genStelle },
+    { id: 'beruf', name: 'Im Beruf', info: 'Längen, Temperaturen und Preise vergleichen.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,172 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Plus, Minus &amp; Rückgeld · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 3 «Dezimalzahlen», Seite 7: Rückgeld durch Ergänzen berechnen sowie Dezimalzahlen im Kopf addieren und subtrahieren.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d3.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3, r = D.r, wahl = D.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+function genRueckgeld(stufe){
+  var note = stufe === 1 ? wahl([10, 20]) : stufe === 2 ? wahl([20, 50]) : wahl([50, 100]);
+  var fr = r(1, note - 2);
+  var rp = r(1, 19) * 5;
+  var preis = D.clean(fr + rp / 100);
+  var erg = D.clean(note - preis);
+  var nextFr = Math.ceil(preis);
+  return {
+    art: 'Rückgeld',
+    satz: 'Zu bezahlen: <b>CHF ' + D.chf(preis) + '</b>. Gegeben: eine <b>CHF ' + D.chf(note) + '</b>-Note. Wie viel Rückgeld gibt es?',
+    frage: [w('CHF'), '?'],
+    antwort: erg,
+    bild: function(){ return D.rechenstrichSvg(preis, [nextFr, note], { stufe: 2, summe: true }); },
+    weg: [
+      'Bis zum nächsten Franken: + CHF ' + D.chf(D.clean(nextFr - preis)) + ' (ergibt CHF ' + D.chf(nextFr) + ').',
+      'Bis zur Note: + CHF ' + D.chf(note - nextFr) + '.',
+      'Zusammen: <b>CHF ' + D.chf(erg) + '</b> (Probe: CHF ' + D.chf(preis) + ' + CHF ' + D.chf(erg) + ' = CHF ' + D.chf(note) + ').'
+    ],
+    tipp: 'Zählen Sie vom Preis hoch bis CHF ' + D.chf(nextFr) + ', danach bis CHF ' + D.chf(note) + '.',
+    diagnose: function(v){
+      if (Math.abs(v - D.clean(erg + 1)) < 1e-6 || Math.abs(v - D.clean(erg - 1)) < 1e-6){
+        return 'Franken-Übertrag prüfen: Denken Sie daran, dass Sie bereits bis CHF ' + D.chf(nextFr) + ' ergänzt haben.';
+      }
+    }
+  };
+}
+
+function genPlusMinus(stufe){
+  var isPlus = r(0, 1) === 0;
+  var a, b, erg;
+  if (isPlus){
+    a = D.clean(r(1, stufe === 1 ? 8 : 20) + r(1, 9) / 10);
+    b = stufe === 1 ? D.clean(r(1, 5) + r(1, 9) / 10) : D.clean(r(0, 6) + r(1, 9) / 10 + wahl([0, 5]) / 100);
+    if (b === 0) b = 0.25;
+    erg = D.clean(a + b);
+    var falschFalle = D.clean(Math.floor(a) + Math.floor(b) + (Math.round((a % 1) * 10) + Math.round((b % 1) * 100)) / 100);
+    return {
+      art: 'Plus',
+      satz: 'Rechnen Sie im Kopf (gleiche Nachkommastellen denken):',
+      frage: [z(a), '+', z(b), '=', '?'],
+      antwort: erg,
+      weg: [
+        'Mit gleich vielen Stellen: ' + D.fmt2(a) + ' + ' + D.fmt2(b) + ' = <b>' + fmt(erg) + '</b>.'
+      ],
+      tipp: 'Gleich viele Stellen hinter dem Komma machen (z. B. 4,5 als 4,50 denken).',
+      diagnose: function(v){
+        if (Math.abs(v - falschFalle) < 1e-6 && Math.abs(falschFalle - erg) > 1e-6){
+          return 'Achtung: Zehntel und Hundertstel nicht vermischen! ' + fmt(a) + ' = ' + D.fmt2(a) + '.';
+        }
+      }
+    };
+  }
+  var bFr = r(0, stufe === 1 ? 4 : 9);
+  var bDec = stufe === 1 ? r(1, 8) / 10 : D.clean(r(1, 8) / 10 + wahl([0, 5]) / 100);
+  b = D.clean(bFr + bDec);
+  if (b === 0) b = 0.45;
+  erg = D.clean(r(1, 8) + r(1, 9) / 10 + wahl([0, 5]) / 100);
+  a = D.clean(b + erg);
+  return {
+    art: 'Minus',
+    satz: 'Subtrahieren Sie geschickt (ergänzen oder schrittweise):',
+    frage: [z(a), '−', z(b), '=', '?'],
+    antwort: erg,
+    weg: [
+      'Gleich viele Stellen denken: ' + D.fmt2(a) + ' − ' + D.fmt2(b) + ' = <b>' + fmt(erg) + '</b>.'
+    ],
+    tipp: 'Zählen Sie von ' + fmt(b) + ' schrittweise bis ' + fmt(a) + ' hoch.'
+  };
+}
+
+function genErgaenzen(stufe){
+  var a = D.clean(r(1, stufe === 1 ? 6 : 15) + r(1, 9) / 10 + (stufe >= 2 ? wahl([0, 5]) / 100 : 0));
+  var diff = D.clean(r(1, 6) + r(1, 9) / 10 + (stufe === 3 ? wahl([0, 5]) / 100 : 0));
+  var sum = D.clean(a + diff);
+  return {
+    art: 'Ergänzen',
+    satz: 'Welche Zahl fehlt im Kästchen?',
+    frage: [z(a), '+', '?', '=', z(sum)],
+    antwort: diff,
+    weg: [
+      'Von ' + fmt(a) + ' bis ' + fmt(sum) + ' fehlen <b>' + fmt(diff) + '</b> (' + fmt(sum) + ' − ' + fmt(a) + ').'
+    ],
+    tipp: 'Ergänzen Sie zuerst auf die nächste ganze Zahl, dann weiter bis ' + fmt(sum) + '.'
+  };
+}
+
+function genBeruf(stufe){
+  var roll = r(0, 1);
+  if (roll === 0){
+    var p1 = D.clean(r(2, 6) + r(1, 9) * 10 / 100);
+    var p2 = D.clean(r(1, 5) + wahl([15, 25, 45, 65, 85]) / 100);
+    var tot = D.clean(p1 + p2);
+    var note = tot < 10 ? 10 : 20;
+    var rueck = D.clean(note - tot);
+    var askTotal = stufe === 1 || Math.random() < 0.45;
+    if (askTotal){
+      return {
+        art: 'Im Beruf',
+        satz: '<b>Café:</b> Ein Sandwich kostet CHF ' + D.chf(p1) + ' und ein Getränk CHF ' + D.chf(p2) + '. Was kostet es zusammen?',
+        frage: [w('Total: CHF'), '?'],
+        antwort: tot,
+        weg: [
+          'Franken und Rappen zusammen: CHF ' + D.chf(p1) + ' + CHF ' + D.chf(p2) + ' = <b>CHF ' + D.chf(tot) + '</b>.'
+        ],
+        tipp: 'Addieren Sie zuerst die ganzen Franken und danach die Rappen.'
+      };
+    }
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Bäckerei:</b> Einkauf CHF ' + D.chf(p1) + ' und CHF ' + D.chf(p2) + ' (Total CHF ' + D.chf(tot) + '). Sie zahlen mit CHF ' + D.chf(note) + '. Rückgeld?',
+      frage: [w('Rückgeld: CHF'), '?'],
+      antwort: rueck,
+      weg: [
+        'Von CHF ' + D.chf(tot) + ' ergänzen bis CHF ' + D.chf(note) + ' ergibt <b>CHF ' + D.chf(rueck) + '</b>.'
+      ],
+      tipp: 'Zählen Sie vom Total CHF ' + D.chf(tot) + ' bis zum nächsten Franken und dann auf CHF ' + D.chf(note) + '.'
+    };
+  }
+  var lenGes = D.clean(r(3, 8));
+  var teil1 = D.clean(r(1, lenGes - 2) + wahl([25, 4, 65, 75, 85]) / 100);
+  var rest = D.clean(lenGes - teil1);
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Textil / Sanitär:</b> Von ' + fmt(lenGes) + ' m Material werden ' + fmt(teil1) + ' m abgeschnitten. Wie viel bleibt übrig?',
+    frage: ['?', w('m')],
+    antwort: rest,
+    weg: [
+      fmt(lenGes) + ' m − ' + fmt(teil1) + ' m = <b>' + fmt(rest) + ' m</b>.'
+    ],
+    tipp: 'Ergänzen Sie von ' + fmt(teil1) + ' m auf ' + fmt(lenGes) + ' m.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd3-rechnen',
+  titel: 'Trainer Plus, Minus & Rückgeld',
+  kopf: '<span>Weiter üben · S. 7</span>',
+  lead: 'Mit Franken und Rappen rechnen oder bis zur nächsten ganzen Zahl ergänzen.',
+  komma: true,
+  weiter: { url: 'rueckgeld/', art: 'Ausprobieren', titel: 'Rückgeld am Rechenstrich (S. 7)' },
+  bereiche: [
+    { id: 'rueckgeld', name: 'Rückgeld', info: 'Vom Preis schrittweise bis zur Note zählen.', gen: genRueckgeld },
+    { id: 'plusminus', name: 'Plus & Minus', info: 'Kopfrechnen mit gleich vielen Stellen.', gen: genPlusMinus },
+    { id: 'ergaenzen', name: 'Ergänzen', info: 'Fehlende Zahl in der Rechnung finden.', gen: genErgaenzen },
+    { id: 'beruf', name: 'Kassenzettel & Beruf', info: 'Einkauf, Total und Materialreste.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

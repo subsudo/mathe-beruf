@@ -1,0 +1,199 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Mal &amp; Geteilt mit Komma · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 3 «Dezimalzahlen», Seite 8: Vor dem Rechnen einschätzen (grösser oder kleiner?), Komma verschieben und mit 0,5 / 0,25 / 0,1 rechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d3.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3, r = D.r, wahl = D.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+var VS_OPTS = [
+  { id: 'groesser', label: 'Grösser als der Startwert', sub: 'Ergebnis wird grösser' },
+  { id: 'kleiner', label: 'Kleiner als der Startwert', sub: 'Ergebnis wird kleiner' }
+];
+
+function genSchaetzen(stufe){
+  var faelle = [
+    { op: 'mal', f: 0.5, a: r(4, 30) * 2 },
+    { op: 'mal', f: 2, a: r(3, 25) },
+    { op: 'mal', f: 10, a: D.clean(r(1, 29) / 10) },
+    { op: 'mal', f: 0.1, a: r(2, 45) * 10 },
+    { op: 'geteilt', f: 0.5, a: r(2, 24) },
+    { op: 'geteilt', f: 10, a: r(2, 45) }
+  ];
+  var c = stufe === 1 ? wahl(faelle.slice(0, 4)) : wahl(faelle);
+  var erg = c.op === 'mal' ? D.clean(c.a * c.f) : D.clean(c.a / c.f);
+  var richtig = erg > c.a ? 'groesser' : 'kleiner';
+  var opTxt = c.op === 'mal' ? '·' : ':';
+  return {
+    art: 'Erst schätzen',
+    satz: 'Schätzen Sie zuerst: Wird das Ergebnis grösser oder kleiner als <b>' + fmt(c.a) + '</b>?',
+    frage: [z(c.a), opTxt, z(c.f), '=', '?'],
+    antwort: erg,
+    vorstufe: {
+      frage: 'Schritt 1: Wird das Ergebnis grösser oder kleiner?',
+      richtig: richtig,
+      mischen: true,
+      okText: richtig === 'groesser' ? 'Genau, es wird grösser!' : 'Genau, es wird kleiner!',
+      optionen: VS_OPTS,
+      hinweis: function(){
+        if (c.op === 'mal') return 'Beim Malnehmen gilt: Zahl kleiner als 1 macht kleiner, Zahl grösser als 1 macht grösser.';
+        return 'Beim Teilen durch eine Zahl kleiner als 1 passt das Stück öfter hinein → wird grösser!';
+      }
+    },
+    weg: [
+      fmt(c.a) + ' ' + opTxt + ' ' + fmt(c.f) + ' = <b>' + fmt(erg) + '</b>.'
+    ],
+    tipp: 'Schauen Sie auf ' + fmt(c.f) + ': Ist die Zahl kleiner oder grösser als 1?'
+  };
+}
+
+function genKomma(stufe){
+  var pot = stufe === 1 ? 10 : stufe === 2 ? wahl([10, 100]) : wahl([10, 100, 1000]);
+  var isMal = r(0, 1) === 0;
+  if (isMal){
+    var start = stufe === 1 ? D.clean(r(1, 89) / 10) : D.clean(r(12, 950) / 100);
+    var erg = D.clean(start * pot);
+    return {
+      art: 'Komma verschieben',
+      satz: 'Verschieben Sie das Komma nach rechts:',
+      frage: [z(start), '·', z(pot), '=', '?'],
+      antwort: erg,
+      weg: [
+        'Bei · ' + fmt(pot) + ' wandert das Komma nach rechts: ' + fmt(start) + ' · ' + fmt(pot) + ' = <b>' + fmt(erg) + '</b>.'
+      ],
+      tipp: 'Zählen Sie die Nullen von ' + fmt(pot) + ' und schieben Sie das Komma entsprechend nach rechts.'
+    };
+  }
+  var base = stufe === 1 ? r(12, 95) : r(15, 980);
+  var startD = D.clean((base * pot) / 100);
+  var ergD = D.clean(startD / pot);
+  return {
+    art: 'Komma verschieben',
+    satz: 'Verschieben Sie das Komma nach links:',
+    frage: [z(startD), ':', z(pot), '=', '?'],
+    antwort: ergD,
+    weg: [
+      'Bei : ' + fmt(pot) + ' wandert das Komma nach links: ' + fmt(startD) + ' : ' + fmt(pot) + ' = <b>' + fmt(ergD) + '</b>.'
+    ],
+    tipp: 'Durch ' + fmt(pot) + ' teilen heisst: das Komma wandert nach links (Zahl wird kleiner).'
+  };
+}
+
+function genKopf(stufe){
+  var roll = r(0, 2);
+  if (roll === 0){
+    var g = r(2, 35) * 2;
+    if (stufe >= 2) g = r(3, 45);
+    var erg = D.clean(g * 0.5);
+    return {
+      art: 'Im Kopf (· 0,5)',
+      satz: 'Mal 0,5 bedeutet: die Hälfte nehmen.',
+      frage: [z(g), '·', z(0.5), '=', '?'],
+      antwort: erg,
+      weg: ['Die Hälfte von ' + fmt(g) + ' ist <b>' + fmt(erg) + '</b>.'],
+      tipp: 'Rechnen Sie geteilt durch 2.'
+    };
+  }
+  if (roll === 1){
+    var x = r(3, 35);
+    var erg2 = D.clean(x / 0.5);
+    return {
+      art: 'Im Kopf (: 0,5)',
+      satz: 'Wie oft passt 0,5 in ' + fmt(x) + ' hinein?',
+      frage: [z(x), ':', z(0.5), '=', '?'],
+      antwort: erg2,
+      weg: ['In jedes Ganze passt 0,5 zweimal: ' + fmt(x) + ' · 2 = <b>' + fmt(erg2) + '</b>.'],
+      tipp: 'Durch 0,5 teilen ergibt das Doppelte!'
+    };
+  }
+  var m4 = r(2, 24) * 4;
+  var erg3 = D.clean(m4 * 0.25);
+  return {
+    art: 'Im Kopf (· 0,25)',
+    satz: 'Mal 0,25 bedeutet: ein Viertel nehmen (durch 4).',
+    frage: [z(m4), '·', z(0.25), '=', '?'],
+    antwort: erg3,
+    weg: [fmt(m4) + ' : 4 = <b>' + fmt(erg3) + '</b>.'],
+    tipp: '0,25 ist ein Viertel — teilen Sie durch 4.'
+  };
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 2);
+  if (typ === 0){
+    var preisKg = r(12, 38) * 2;
+    var menge = wahl([0.5, 0.25]);
+    if (menge === 0.25) preisKg = r(4, 18) * 4;
+    var erg = D.clean(preisKg * menge);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Käserei:</b> Bergkäse kostet CHF ' + D.chf(preisKg) + ' pro kg. Die Kundschaft kauft ' + fmt(menge) + ' kg. Preis?',
+      frage: [w('CHF'), '?'],
+      antwort: erg,
+      weg: [
+        'CHF ' + D.chf(preisKg) + ' · ' + fmt(menge) + ' = <b>CHF ' + D.chf(erg) + '</b>.'
+      ],
+      tipp: menge === 0.5 ? '0,5 kg ist ein halbes Kilogramm!' : '0,25 kg ist ein Viertelkilogramm (durch 4).'
+    };
+  }
+  if (typ === 1){
+    var lTotal = r(3, 18);
+    var flGroesse = wahl([0.5, 0.25]);
+    var anzFl = D.clean(lTotal / flGroesse);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Labor / Küche:</b> ' + fmt(lTotal) + ' l Flüssigkeit werden in ' + fmt(flGroesse) + '-l-Flaschen abgefüllt. Wie viele Flaschen gibt es?',
+      frage: ['?', w('Flaschen')],
+      antwort: anzFl,
+      weg: [
+        fmt(lTotal) + ' : ' + fmt(flGroesse) + ' = <b>' + fmt(anzFl) + ' Flaschen</b>.'
+      ],
+      tipp: flGroesse === 0.5 ? 'In 1 Liter passen 2 Halbliterflaschen.' : 'In 1 Liter passen 4 Viertelliterflaschen.'
+    };
+  }
+  var stkPreis = D.clean(r(1, 9) + wahl([2, 4, 5, 8]) / 10);
+  var anz = wahl([10, 100]);
+  var ergB = D.clean(stkPreis * anz);
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Elektro:</b> 1 Klemme kostet CHF ' + D.chf(stkPreis) + '. Was kosten ' + anz + ' Stück?',
+    frage: [w('CHF'), '?'],
+    antwort: ergB,
+    weg: [
+      'Komma verschieben: CHF ' + D.chf(stkPreis) + ' · ' + anz + ' = <b>CHF ' + D.chf(ergB) + '</b>.'
+    ],
+    tipp: 'Verschieben Sie das Komma entsprechend der Nullen von ' + anz + ' nach rechts.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd3-maldurch',
+  titel: 'Trainer Mal & Geteilt mit Komma',
+  kopf: '<span>Weiter üben · S. 8</span>',
+  lead: 'Erst einschätzen (grösser oder kleiner als 1?), dann Komma verschieben oder im Kopf rechnen.',
+  komma: true,
+  weiter: { url: 'faktor/', art: 'Ausprobieren', titel: 'Grösser oder kleiner? (S. 8)' },
+  bereiche: [
+    { id: 'schaetzen', name: 'Erst schätzen', info: 'Grösser oder kleiner? Vorstufe + Rechnung.', gen: genSchaetzen },
+    { id: 'komma', name: '· / : 10, 100, 1000', info: 'Komma sicher nach rechts oder links schieben.', gen: genKomma },
+    { id: 'kopf', name: 'Mit 0,5 & 0,25', info: 'Halbe und Viertel geschickt im Kopf.', gen: genKopf },
+    { id: 'beruf', name: 'Im Beruf', info: 'Käserei, Abfüllen und 10er-/100er-Pack.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

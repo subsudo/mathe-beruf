@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Zahlenstrahl mit Lupe · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 3 «Dezimalzahlen», Seite 4: Zahlenstrahl mit Lupe (Zehntel und Hundertstel) und Stellenwerttafel mit Meterstab.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d3.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 4</span></div>
+ <h1 class="tt">Zahlenstrahl mit Lupe</h1>
+ <p class="lead" style="margin-bottom:8px">Zoomen Sie in Zehntel und Hundertstel hinein und füllen Sie fehlende Nullen am Ende auf.</p>
+
+ <div class="pills" id="tabs" role="group" aria-label="Modus wählen">
+  <button type="button" class="pill" data-t="lupe" aria-pressed="true">1. Lupe (Zahlenstrahl)</button>
+  <button type="button" class="pill" data-t="tafel" aria-pressed="false">2. Tafel &amp; Meterstab</button>
+ </div>
+
+ <section id="ans-lupe">
+  <div class="app-karte">
+   <div style="display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:6px">
+    <span style="font:700 15px var(--ti);color:var(--k60)">Aktuelle Zahl:</span>
+    <button type="button" class="chip" id="ch-val" aria-label="Zahl über Tastenfeld wählen">2,40</button>
+   </div>
+   <div class="stage" id="lupe-stage"></div>
+   <div class="regler-zeile">
+    <div class="regler-kopf"><span>Zehntel:</span><b id="z-lab">0,4</b></div>
+    <div class="stepper">
+     <button type="button" id="zm" aria-label="Zehntel minus 0,1">−</button>
+     <button type="button" id="zp" aria-label="Zehntel plus 0,1">+</button>
+    </div>
+   </div>
+   <div class="regler-zeile">
+    <div class="regler-kopf"><span>Hundertstel:</span><b id="h-lab">0,00</b></div>
+    <div class="stepper">
+     <button type="button" id="hm" aria-label="Hundertstel minus 0,01">−</button>
+     <button type="button" id="hp" aria-label="Hundertstel plus 0,01">+</button>
+    </div>
+   </div>
+   <p class="erkl" id="lupe-info" style="margin:4px 0 0"></p>
+  </div>
+ </section>
+
+ <section id="ans-tafel" class="hidden">
+  <div class="pills" id="bsp" role="group" aria-label="Beispiel wählen">
+   <button type="button" class="pill" data-i="0" aria-pressed="true">0,9 m vs. 0,15 m</button>
+   <button type="button" class="pill" data-i="1" aria-pressed="false">0,8 m vs. 0,12 m</button>
+   <button type="button" class="pill" data-i="2" aria-pressed="false">0,4 m vs. 0,35 m</button>
+   <button type="button" class="pill" data-i="3" aria-pressed="false">0,6 m vs. 0,09 m</button>
+  </div>
+  <div class="app-karte">
+   <div class="stage" id="tafel-stage"></div>
+   <div class="fig-box" id="meter-stage"></div>
+   <p class="erkl" id="tafel-erkl"></p>
+  </div>
+ </section>
+
+ <div class="leiste" id="leiste-tafel" style="display:none">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="t-next" style="flex:1">1. In Tafel eintragen</button>
+   <button type="button" class="btn" id="t-alle">Alle</button>
+   <button type="button" class="btn" id="t-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Stellenwert &amp; Ordnen (S. 5)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../dezimal.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d3;
+var tab = 'lupe';
+var val = 2.40;
+var shownVal = 2.40;
+var animId = null;
+
+var PAARE = [
+  { a: '0,9', b: '0,15' },
+  { a: '0,8', b: '0,12' },
+  { a: '0,4', b: '0,35' },
+  { a: '0,6', b: '0,09' }
+];
+var pIdx = 0;
+var step = 0; // Start auf 0: erst Meterstab zeigen, Schritt fuer Schritt aufloesen
+
+function fmt2(x){
+  return D.fmt2(x);
+}
+
+function animateTo(ziel){
+  val = D.clean(Math.max(0, Math.min(9.99, ziel)));
+  if (animId) cancelAnimationFrame(animId);
+  var von = shownVal;
+  if (MB.reduziert || Math.abs(val - von) < 0.001){
+    shownVal = val;
+    renderLupe();
+    return;
+  }
+  var t0 = null, dur = 260;
+  function tick(t){
+    if (t0 === null) t0 = t;
+    var p = Math.min(1, (t - t0) / dur);
+    var e = 1 - Math.pow(1 - p, 2);
+    shownVal = D.clean(von + (val - von) * e);
+    renderLupe();
+    if (p < 1) animId = requestAnimationFrame(tick);
+    else { animId = null; shownVal = val; renderLupe(); }
+  }
+  animId = requestAnimationFrame(tick);
+}
+
+function renderLupe(){
+  var g = Math.floor(val + 1e-9);
+  var z = Math.floor((val * 10 + 1e-6)) % 10;
+  var h = Math.round(val * 100) % 10;
+  var zoomStart = D.clean(g + z / 10);
+  if (zoomStart > g + 0.9 + 1e-6) zoomStart = D.clean(g + 0.9);
+  document.getElementById('ch-val').textContent = fmt2(val);
+  document.getElementById('z-lab').textContent = '0,' + z;
+  document.getElementById('h-lab').textContent = '0,0' + h;
+  document.getElementById('zm').disabled = val < 0.1 - 1e-9;
+  document.getElementById('zp').disabled = val > 9.89 + 1e-9;
+  document.getElementById('hm').disabled = val < 0.01 - 1e-9;
+  document.getElementById('hp').disabled = val > 9.98 + 1e-9;
+
+  var mShow = (shownVal >= zoomStart - 1e-6 && shownVal <= zoomStart + 0.1 + 1e-6) ? shownVal : val;
+  document.getElementById('lupe-stage').innerHTML = D.lupeSvg(g, zoomStart, { marker: mShow });
+  document.getElementById('lupe-info').innerHTML =
+    '<b>' + fmt2(val) + '</b> = ' + g + ' Einer, <b>' + z + ' Zehntel</b> und <b>' + h + ' Hundertstel</b>'
+    + (h === 0 ? ' (kurz: ' + D.fmt(val) + ').' : '.');
+}
+
+function renderTafel(){
+  var q = PAARE[pIdx];
+  document.querySelectorAll('#bsp .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.i) === pIdx));
+  });
+  var va = Number(q.a.replace(',', '.')), vb = Number(q.b.replace(',', '.'));
+  document.getElementById('meter-stage').innerHTML = D.meterstabSvg([
+    { val: q.a, label: q.a + ' m = ' + Math.round(va * 100) + ' cm' },
+    { val: q.b, label: q.b + ' m = ' + Math.round(vb * 100) + ' cm' }
+  ]);
+  var tafelBox = document.getElementById('tafel-stage');
+  var erkl = document.getElementById('tafel-erkl');
+  if (step === 0){
+    tafelBox.innerHTML = '<p style="margin:12px 6px;font:700 15.5px var(--ti);color:var(--k80);text-align:center">Welche Leiste ist länger: <b>' + q.a + ' m</b> oder <b>' + q.b + ' m</b>?</p>';
+    erkl.textContent = 'Prüfen Sie am Meterstab und tragen Sie beide Zahlen Schritt für Schritt in die Tafel ein.';
+  } else if (step === 1){
+    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh' });
+    erkl.textContent = 'Schritt 1: Komma unter Komma in die Tafel schreiben.';
+  } else if (step === 2){
+    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh', auffuellen: true });
+    erkl.textContent = 'Schritt 2: Fehlende Hundertstel hinten mit 0 auffüllen (' + q.a + ' = ' + q.a + '0).';
+  } else {
+    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh', auffuellen: true, hl: 1, vergleich: '>' });
+    erkl.innerHTML = 'Schritt 3: Von links vergleichen: <b>' + q.a + '0 > ' + q.b + '</b> (' + Math.round(va * 100) + ' cm > ' + Math.round(vb * 100) + ' cm).';
+  }
+  var bn = document.getElementById('t-next');
+  bn.disabled = step >= 3;
+  bn.textContent = step === 0 ? '1. In Tafel eintragen' : step === 1 ? '2. Mit Null auffüllen' : step === 2 ? '3. Von links vergleichen' : 'Fertig gelöst';
+}
+
+function setTab(t){
+  tab = t;
+  document.querySelectorAll('#tabs .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.t === t));
+  });
+  document.getElementById('ans-lupe').classList.toggle('hidden', t !== 'lupe');
+  document.getElementById('ans-tafel').classList.toggle('hidden', t !== 'tafel');
+  document.getElementById('leiste-tafel').style.display = t === 'tafel' ? '' : 'none';
+  if (t === 'lupe') renderLupe();
+  else renderTafel();
+}
+
+document.querySelectorAll('#tabs .pill').forEach(function(p){
+  p.addEventListener('click', function(){ setTab(p.dataset.t); });
+});
+document.getElementById('zm').addEventListener('click', function(){ animateTo(val - 0.1); });
+document.getElementById('zp').addEventListener('click', function(){ animateTo(val + 0.1); });
+document.getElementById('hm').addEventListener('click', function(){ animateTo(val - 0.01); });
+document.getElementById('hp').addEventListener('click', function(){ animateTo(val + 0.01); });
+document.getElementById('ch-val').addEventListener('click', function(){
+  D.openBlatt({
+    titel: 'Zahl für den Zahlenstrahl',
+    start: D.fmt(val),
+    min: 0,
+    max: 9.99,
+    komma: true,
+    hinweis: 'Bereich: 0 bis 9,99',
+    onOk: function(v){ animateTo(Math.round(v * 100) / 100); }
+  });
+});
+
+document.querySelectorAll('#bsp .pill').forEach(function(p){
+  p.addEventListener('click', function(){ pIdx = Number(p.dataset.i); step = 0; renderTafel(); });
+});
+document.getElementById('t-next').addEventListener('click', function(){ if (step < 3){ step++; renderTafel(); } });
+document.getElementById('t-alle').addEventListener('click', function(){ step = 3; renderTafel(); });
+document.getElementById('t-neu').addEventListener('click', function(){ step = 0; renderTafel(); });
+
+setTab('lupe');
+})();
+</script>
+</body>
+</html>
