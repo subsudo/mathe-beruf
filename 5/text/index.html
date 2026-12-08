@@ -1,0 +1,313 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Vom Text zur Gleichung · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 17: Deutsche Ausdrücke in Gleichungen übersetzen, Typen unterscheiden und lösen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, w = D.wort;
+
+function genWortliste(stufe){
+  var typ = r(0, 3);
+  var x = stufe === 1 ? r(3, 12) : r(5, 22);
+  if (typ === 0){
+    var b = r(3, 15), c = 2 * x + b;
+    return {
+      art: 'Wortliste',
+      satz: '«Das <b>Doppelte</b> einer Zahl und <b>' + b + ' mehr</b> ergibt <b>' + c + '</b>.» Wie heisst die Zahl?',
+      frage: [w('x ='), '?'],
+      antwort: x,
+      vorstufe: {
+        frage: 'Welche Gleichung passt zum Text?',
+        richtig: 'ok',
+        mischen: true,
+        okText: 'Genau: Das Doppelte ist 2 · x, und ' + b + ' mehr ist + ' + b + '.',
+        optionen: [
+          { id: 'ok', label: '2 · x + ' + b + ' = ' + c },
+          { id: 'f1', label: 'x + 2 + ' + b + ' = ' + c },
+          { id: 'f2', label: '2 · x − ' + b + ' = ' + c }
+        ],
+        hinweis: function(){ return '«Das Doppelte» heisst 2-mal (2 · x), «' + b + ' mehr» heisst + ' + b + '.'; }
+      },
+      weg: [
+        D.glrHtml([
+          ['2 · x + ' + b, String(c), '− ' + b],
+          ['2 · x', String(2 * x), ': 2'],
+          { l: 'x', r: String(x), u: '', hl: true }
+        ], { probe: '2 · ' + x + ' + ' + b + ' = ' + c + ' ✓' })
+      ],
+      tipp: 'Gleichung: 2 · x + ' + b + ' = ' + c + '.'
+    };
+  }
+  if (typ === 1){
+    var b1 = r(2, 12), c1 = 3 * x - b1;
+    return {
+      art: 'Wortliste',
+      satz: '«Das <b>Dreifache</b> einer Zahl, um <b>' + b1 + ' weniger</b>, ist <b>' + c1 + '</b>.» Welche Zahl ist gemeint?',
+      frage: [w('x ='), '?'],
+      antwort: x,
+      vorstufe: {
+        frage: 'Welche Gleichung passt zum Text?',
+        richtig: 'ok',
+        mischen: true,
+        okText: 'Genau: 3 · x − ' + b1 + ' = ' + c1 + '!',
+        optionen: [
+          { id: 'ok', label: '3 · x − ' + b1 + ' = ' + c1 },
+          { id: 'f1', label: '3 · x + ' + b1 + ' = ' + c1 },
+          { id: 'f2', label: 'x + 3 − ' + b1 + ' = ' + c1 }
+        ],
+        hinweis: function(){ return 'Das Dreifache ist 3 · x; um ' + b1 + ' weniger ist − ' + b1 + '.'; }
+      },
+      weg: [
+        D.glrHtml([
+          ['3 · x − ' + b1, String(c1), '+ ' + b1],
+          ['3 · x', String(3 * x), ': 3'],
+          { l: 'x', r: String(x), u: '', hl: true }
+        ], { probe: '3 · ' + x + ' − ' + b1 + ' = ' + c1 + ' ✓' })
+      ],
+      tipp: 'Gleichung: 3 · x − ' + b1 + ' = ' + c1 + '.'
+    };
+  }
+  if (typ === 2){
+    var h = r(4, 15), x2 = 2 * h, add = r(2, 9), c2 = h + add;
+    return {
+      art: 'Wortliste',
+      satz: '«Die <b>Hälfte</b> einer Zahl plus <b>' + add + '</b> ergibt <b>' + c2 + '</b>.» Wie gross ist die Zahl?',
+      frage: [w('x ='), '?'],
+      antwort: x2,
+      vorstufe: {
+        frage: 'Welche Gleichung passt zum Text?',
+        richtig: 'ok',
+        mischen: true,
+        okText: 'Genau: Die Hälfte ist x : 2!',
+        optionen: [
+          { id: 'ok', label: 'x : 2 + ' + add + ' = ' + c2 },
+          { id: 'f1', label: '2 · x + ' + add + ' = ' + c2 },
+          { id: 'f2', label: 'x − 2 + ' + add + ' = ' + c2 }
+        ],
+        hinweis: function(){ return '«Die Hälfte» bedeutet durch 2 teilen (x : 2).'; }
+      },
+      weg: [
+        D.glrHtml([
+          ['x : 2 + ' + add, String(c2), '− ' + add],
+          ['x : 2', String(h), '· 2'],
+          { l: 'x', r: String(x2), u: '', hl: true }
+        ], { probe: x2 + ' : 2 + ' + add + ' = ' + c2 + ' ✓' })
+      ],
+      tipp: 'Erst − ' + add + ', dann mal 2 rechnen.'
+    };
+  }
+  var fak = r(4, 6), tot = fak * x;
+  return {
+    art: 'Wortliste',
+    satz: '«<b>' + fak + '-mal</b> eine Zahl ergibt <b>' + tot + '</b>.» Wie heisst die Zahl?',
+    frage: [w('x ='), '?'],
+    antwort: x,
+    vorstufe: {
+      frage: 'Welche Gleichung passt zum Text?',
+      richtig: 'ok',
+      mischen: true,
+      okText: 'Genau: ' + fak + '-mal heisst ' + fak + ' · x!',
+      optionen: [
+        { id: 'ok', label: fak + ' · x = ' + tot },
+        { id: 'f1', label: 'x + ' + fak + ' = ' + tot }
+      ],
+      hinweis: function(){ return fak + '-mal ist Multiplikation (' + fak + ' · x), nicht Plus!'; }
+    },
+    weg: [D.glrHtml([[fak + ' · x', String(tot), ': ' + fak], { l: 'x', r: String(x), u: '', hl: true }], { probe: fak + ' · ' + x + ' = ' + tot + ' ✓' })],
+    tipp: 'Teilen Sie ' + tot + ' durch ' + fak + '.'
+  };
+}
+
+function genWelchePasst(stufe){
+  // Spiegelt D5 S. 17 Aufg. 10-13: gleiche Zahl mit +, -, *, :
+  var k = stufe === 1 ? r(3, 6) : r(4, 9);
+  var mode = r(0, 3);
+  var x, rhs, satz, gutId, probe, wegRows, unit = '';
+  if (mode === 0){
+    var p = r(6, 15);
+    x = k * p;
+    rhs = p;
+    satz = '<b>Rechnung teilen:</b> ' + k + ' Personen teilen eine Rechnung von CHF x.– gleichmässig auf. Jede bezahlt CHF ' + p + '.–.';
+    gutId = 'div';
+    probe = x + ' : ' + k + ' = ' + p + ' ✓';
+    wegRows = [['x : ' + k, String(p), '· ' + k], { l: 'x', r: String(x), u: '', hl: true }];
+  } else if (mode === 1){
+    x = r(6, 16);
+    rhs = k * x;
+    satz = '<b>Einkauf:</b> ' + k + ' gleiche Werkzeuge kosten zusammen CHF ' + rhs + '.–. Was kostet eines?';
+    gutId = 'mul';
+    probe = k + ' · ' + x + ' = ' + rhs + ' ✓';
+    wegRows = [[k + ' · x', String(rhs), ': ' + k], { l: 'x', r: String(x), u: '', hl: true }];
+  } else if (mode === 2){
+    x = r(10, 35);
+    rhs = x + k;
+    satz = '<b>Vorrat:</b> Nach einer Lieferung von ' + k + ' Paketen sind es ' + rhs + ' Stück. Wie viele waren es vorher?';
+    gutId = 'plus';
+    probe = x + ' + ' + k + ' = ' + rhs + ' ✓';
+    wegRows = [['x + ' + k, String(rhs), '− ' + k], { l: 'x', r: String(x), u: '', hl: true }];
+  } else {
+    var rest = r(8, 28);
+    x = rest + k;
+    rhs = rest;
+    satz = '<b>Zuschnitt:</b> Von einer ' + 'x m langen Rolle werden ' + k + ' m abgeschnitten. Es bleiben ' + rest + ' m.';
+    gutId = 'minus';
+    probe = x + ' − ' + k + ' = ' + rest + ' ✓';
+    wegRows = [['x − ' + k, String(rest), '+ ' + k], { l: 'x', r: String(x), u: '', hl: true }];
+  }
+
+  return {
+    art: 'Welche Gleichung passt?',
+    satz: satz,
+    frage: [w('x ='), '?'],
+    antwort: x,
+    vorstufe: {
+      frage: 'Welche der vier Gleichungen beschreibt diese Situation?',
+      richtig: gutId,
+      mischen: false,
+      okText: 'Genau! Jetzt noch nach x auflösen.',
+      optionen: [
+        { id: 'plus', label: 'x + ' + k + ' = ' + rhs },
+        { id: 'minus', label: 'x − ' + k + ' = ' + rhs },
+        { id: 'mul', label: k + ' · x = ' + rhs },
+        { id: 'div', label: 'x : ' + k + ' = ' + rhs }
+      ],
+      hinweis: function(){ return 'Überlegen Sie genau: Wird etwas dazugelegt (+), weggenommen (−), vervielfacht (·) oder verteilt (:)?'; }
+    },
+    weg: [D.glrHtml(wegRows, { probe: probe })],
+    tipp: 'Achten Sie auf das Signalwort: aufteilen (:), gleich viel kosten (·), Lieferung (+), abschneiden (−).'
+  };
+}
+
+function genAlltag(stufe){
+  var typ = r(0, 3);
+  var mult = stufe === 1 ? 1 : stufe === 2 ? 2 : 3;
+  if (typ === 0){
+    var anz = r(3, 6), heft = r(2, 6) * mult, mappe = r(4, 10), tot = anz * heft + mappe;
+    return {
+      art: 'Alltag ★',
+      satz: '<b>Schulmaterial:</b> ' + anz + ' gleiche Hefte und eine Mappe für CHF ' + mappe + '.– kosten CHF ' + tot + '.–. Preis eines Hefts?',
+      frage: [w('CHF'), '?'],
+      antwort: heft,
+      weg: [D.glrHtml([[anz + ' · x + ' + mappe, String(tot), '− ' + mappe], [anz + ' · x', String(anz * heft), ': ' + anz], { l: 'x', r: String(heft), u: '', hl: true }], { probe: anz + ' · ' + heft + ' + ' + mappe + ' = ' + tot + ' ✓' })],
+      tipp: 'x = Preis eines Hefts → ' + anz + ' · x + ' + mappe + ' = ' + tot + '.'
+    };
+  }
+  if (typ === 1){
+    var kisten = r(3, 7), pal = r(12, 24), kGew = r(6, 15) * mult, tot2 = kisten * kGew + pal;
+    return {
+      art: 'Beruf ★',
+      satz: '<b>Lager:</b> ' + kisten + ' gleiche Kisten auf einer ' + pal + '-kg-Palette wiegen zusammen ' + tot2 + ' kg. Gewicht einer Kiste?',
+      frage: ['?', w('kg')],
+      antwort: kGew,
+      weg: [D.glrHtml([[kisten + ' · x + ' + pal, String(tot2), '− ' + pal], [kisten + ' · x', String(kisten * kGew), ': ' + kisten], { l: 'x', r: String(kGew), u: '', hl: true }], { probe: kisten + ' · ' + kGew + ' + ' + pal + ' = ' + tot2 + ' ✓' })],
+      tipp: 'x = Gewicht einer Kiste → ' + kisten + ' · x + ' + pal + ' = ' + tot2 + '.'
+    };
+  }
+  if (typ === 2){
+    var tage = r(3, 6), extra = r(5, 14), etappe = r(8, 22) * mult, tot3 = tage * etappe + extra;
+    return {
+      art: 'Alltag ★',
+      satz: '<b>Velotour:</b> Nach ' + tage + ' gleich langen Tagesetappen und einer Schlussstrecke von ' + extra + ' km sind es ' + tot3 + ' km. Tagesetappe?',
+      frage: ['?', w('km')],
+      antwort: etappe,
+      weg: [D.glrHtml([[tage + ' · x + ' + extra, String(tot3), '− ' + extra], [tage + ' · x', String(tage * etappe), ': ' + tage], { l: 'x', r: String(etappe), u: '', hl: true }], { probe: tage + ' · ' + etappe + ' + ' + extra + ' = ' + tot3 + ' ✓' })],
+      tipp: 'Rechnen Sie (' + tot3 + ' − ' + extra + ') : ' + tage + '.'
+    };
+  }
+  var pers = r(3, 5), grund = r(20, 45), karten = r(14, 28) * mult, summe = pers * karten + grund;
+  return {
+    art: 'Alltag ★',
+    satz: '<b>Ausflug:</b> ' + pers + ' gleich teure Eintritte und CHF ' + grund + '.– für Snacks kosten CHF ' + summe + '.–. Preis pro Eintritt?',
+    frage: [w('CHF'), '?'],
+    antwort: karten,
+    weg: [D.glrHtml([[pers + ' · x + ' + grund, String(summe), '− ' + grund], [pers + ' · x', String(pers * karten), ': ' + pers], { l: 'x', r: String(karten), u: '', hl: true }], { probe: pers + ' · ' + karten + ' + ' + grund + ' = ' + summe + ' ✓' })],
+    tipp: 'Erst CHF ' + grund + '.– abziehen, dann durch ' + pers + ' teilen.'
+  };
+}
+
+function genKnifflig(stufe){
+  var typ = r(0, 2);
+  if (typ === 0){
+    var rest = stufe === 1 ? r(6, 15) : r(10, 30);
+    var ab = r(3, 9), halb = rest + ab, x = 2 * halb;
+    return {
+      art: 'Knifflige Texte ★★',
+      satz: '<b>Textilatelier:</b> Von einer Stoffrolle wird genau die Hälfte verwendet, dann nochmals ' + ab + ' m für Muster. Es bleiben ' + rest + ' m. Länge am Anfang?',
+      frage: ['?', w('m')],
+      antwort: x,
+      weg: [
+        D.glrHtml([
+          ['x : 2 − ' + ab, String(rest), '+ ' + ab],
+          ['x : 2', String(halb), '· 2'],
+          { l: 'x', r: String(x), u: '', hl: true }
+        ], { probe: x + ' : 2 − ' + ab + ' = ' + rest + ' ✓' })
+      ],
+      tipp: 'Gleichung: x : 2 − ' + ab + ' = ' + rest + '. Erst + ' + ab + ', dann · 2!'
+    };
+  }
+  if (typ === 1){
+    var teil = stufe === 1 ? r(15, 35) : r(25, 65);
+    var bonus = r(5, 15), fl = 3 * teil - bonus;
+    return {
+      art: 'Knifflige Texte ★★',
+      satz: '<b>Labor:</b> Eine Flasche wird auf 3 Messbecher gleich aufgeteilt. Jeder Becher bekommt ' + teil + ' ml, allerdings fehlen am Schluss ' + bonus + ' ml zur vollen Portion im 3. Becher. Inhalt der Flasche?',
+      frage: ['?', w('ml')],
+      antwort: fl,
+      weg: [
+        D.glrHtml([
+          ['(x + ' + bonus + ') : 3', String(teil), ''],
+          ['x + ' + bonus, String(3 * teil), '− ' + bonus],
+          { l: 'x', r: String(fl), u: '', hl: true }
+        ], { probe: '(' + fl + ' + ' + bonus + ') : 3 = ' + teil + ' ✓' })
+      ],
+      tipp: '3 volle Portionen wären ' + (3 * teil) + ' ml — davon ' + bonus + ' ml abziehen.'
+    };
+  }
+  var diff = r(4, 12), kleiner = stufe === 1 ? r(6, 15) : r(10, 35), summe = 2 * kleiner + diff;
+  return {
+    art: 'Knifflige Texte ★★',
+    satz: '<b>Schichtplan:</b> Zwei Lernende arbeiten zusammen ' + summe + ' h. Lea arbeitet ' + diff + ' h länger als Marco. Wie viele h arbeitet Marco?',
+    frage: ['?', w('h')],
+    antwort: kleiner,
+    weg: [
+      D.glrHtml([
+        ['x + x + ' + diff, String(summe), ''],
+        ['2 · x + ' + diff, String(summe), '− ' + diff],
+        ['2 · x', String(2 * kleiner), ': 2'],
+        { l: 'x', r: String(kleiner), u: '', hl: true }
+      ], { probe: kleiner + ' + ' + (kleiner + diff) + ' = ' + summe + ' ✓' })
+    ],
+    tipp: 'Marco = x, Lea = x + ' + diff + '. Zusammen: 2 · x + ' + diff + ' = ' + summe + '.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-text',
+  titel: 'Trainer Vom Text zur Gleichung',
+  kopf: 'Dossier 8 · Weiter üben · S. 17',
+  lead: 'Text in Zeichen übersetzen, passende Gleichung wählen und lösen.',
+  bereiche: [
+    { id: 'wort', name: 'Wortliste', info: 'Doppelte, Hälfte, mehr', gen: genWortliste },
+    { id: 'wahl', name: 'Welche Gleichung?', info: '+, −, · oder : wählen', gen: genWelchePasst },
+    { id: 'alltag', name: 'Alltag & Beruf ★', info: 'Zwei-Schritt-Texte', gen: genAlltag },
+    { id: 'kniff', name: 'Knifflige Texte ★★', info: 'Hälfte & Vergleich', gen: genKnifflig }
+  ],
+  weiter: { art: 'Ausprobieren', titel: 'Text-Übersetzer (S. 16)', url: 'streifen/' }
+});
+})();
+</script>
+</body>
+</html>

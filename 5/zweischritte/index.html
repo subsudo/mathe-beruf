@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Zwei Schritte · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 11: Zweischrittgleichungen mit der richtigen Reihenfolge (+/− zuerst, dann ·/:) lösen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, wahl = D.wahl, w = D.wort;
+
+function genPlusZuerst(stufe){
+  var a = stufe === 1 ? r(2, 4) : stufe === 2 ? r(3, 7) : r(4, 12);
+  var x = stufe === 1 ? r(2, 10) : stufe === 2 ? r(4, 16) : r(6, 25);
+  var b = stufe === 1 ? r(2, 15) : stufe === 2 ? r(6, 40) : r(12, 80);
+  var c = a * x + b;
+  var lhs = a + ' · x + ' + b;
+  return {
+    art: 'Plus zuerst weg',
+    satz: 'Zuerst − ' + b + ', dann : ' + a + ':',
+    frage: [w(lhs + ' = ' + c), w('→'), w('x ='), '?'],
+    antwort: x,
+    diagnose: function(val){
+      if (val === Math.floor((c + b) / a)) return 'Achtung: Bei +' + b + ' müssen Sie − ' + b + ' rechnen, nicht +' + b + '!';
+      return 'Schritt 1: ' + c + ' − ' + b + ' = ' + (a * x) + '. Schritt 2: ' + (a * x) + ' : ' + a + '.';
+    },
+    weg: [
+      D.glrHtml([
+        [lhs, String(c), '− ' + b],
+        [a + ' · x', String(a * x), ': ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: a + ' · ' + x + ' + ' + b + ' = ' + c + ' ✓' })
+    ],
+    tipp: 'Räumen Sie zuerst +' + b + ' mit − ' + b + ' weg, erst danach durch ' + a + ' teilen.'
+  };
+}
+
+function genMinusZuerst(stufe){
+  var a = stufe === 1 ? r(2, 4) : stufe === 2 ? r(3, 7) : r(4, 11);
+  var x = stufe === 1 ? r(3, 12) : stufe === 2 ? r(5, 18) : r(7, 25);
+  var b = r(2, Math.min(a * x - 2, stufe === 1 ? 15 : 45));
+  var c = a * x - b;
+  var lhs = a + ' · x − ' + b;
+  return {
+    art: 'Minus zuerst weg',
+    satz: 'Zuerst + ' + b + ', dann : ' + a + ':',
+    frage: [w(lhs + ' = ' + c), w('→'), w('x ='), '?'],
+    antwort: x,
+    diagnose: function(val){
+      if (val === Math.floor((c - b) / a)) return 'Achtung: Bei −' + b + ' müssen Sie + ' + b + ' rechnen!';
+      return 'Schritt 1: ' + c + ' + ' + b + ' = ' + (a * x) + '. Dann durch ' + a + ' teilen.';
+    },
+    weg: [
+      D.glrHtml([
+        [lhs, String(c), '+ ' + b],
+        [a + ' · x', String(a * x), ': ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: a + ' · ' + x + ' − ' + b + ' = ' + c + ' ✓' })
+    ],
+    tipp: 'Zuerst − ' + b + ' mit + ' + b + ' wegräumen, dann durch ' + a + ' teilen.'
+  };
+}
+
+function genZuerst(stufe){
+  var isPlus = r(0, 1) === 0;
+  var a = stufe === 1 ? r(2, 4) : r(3, 8);
+  var x = stufe === 1 ? r(3, 10) : r(5, 16);
+  var b = stufe === 1 ? r(3, 14) : r(8, 35);
+  while (b % a === 0) b++; // damit Teilen zuerst sichtbar krumm wäre
+  if (!isPlus && b >= a * x) b = a * x - 3;
+  var c = isPlus ? (a * x + b) : (a * x - b);
+  var lhs = a + ' · x ' + (isPlus ? '+ ' : '− ') + b;
+  var umf1 = isPlus ? ('− ' + b) : ('+ ' + b);
+  return {
+    art: 'Was zuerst?',
+    satz: 'Entscheiden Sie die Reihenfolge und lösen Sie:',
+    frage: [w(lhs + ' = ' + c), w('→'), w('x ='), '?'],
+    antwort: x,
+    vorstufe: {
+      frage: 'Schritt 1: Welche Umformung machen Sie zuerst?',
+      richtig: 'zuerst',
+      mischen: true,
+      okText: 'Genau! Zuerst + und − wegräumen (| ' + umf1 + ').',
+      optionen: [
+        { id: 'zuerst', label: '| ' + umf1, sub: 'einzelne Zahl zuerst weg' },
+        { id: 'teilen', label: '| : ' + a, sub: 'gleich durch ' + a + ' teilen' },
+        { id: 'falschZ', label: '| ' + (isPlus ? '+ ' : '− ') + b, sub: 'Zahl dazuzählen/abziehen' }
+      ],
+      hinweis: function(optId){
+        return optId === 'teilen'
+          ? 'Teilen Sie noch nicht! Erst +' + b + '/−' + b + ' wegräumen.'
+          : 'Nehmen Sie die Gegenoperation: | ' + umf1 + '.';
+      }
+    },
+    weg: [
+      D.glrHtml([
+        [lhs, String(c), umf1],
+        [a + ' · x', String(a * x), ': ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: a + ' · ' + x + ' ' + (isPlus ? '+ ' : '− ') + b + ' = ' + c + ' ✓' })
+    ],
+    tipp: 'Immer zuerst | ' + umf1 + ', dann | : ' + a + '.'
+  };
+}
+
+function genBeruf(stufe){
+  var mult = stufe === 1 ? 1 : stufe === 2 ? 2 : 4;
+  var typ = r(0, 3);
+  if (typ === 0){
+    var anz = r(2, 5), grund = r(20, 45), p = r(8, 22) * mult, tot = anz * p + grund;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Coiffeur:</b> Haarschnitt CHF ' + grund + '.– und ' + anz + ' gleiche Pflegeprodukte kosten zusammen CHF ' + tot + '.–. Preis pro Produkt?',
+      frage: [w('CHF'), '?'],
+      antwort: p,
+      weg: [
+        D.glrHtml([
+          [anz + ' · x + ' + grund, String(tot), '− ' + grund],
+          [anz + ' · x', String(anz * p), ': ' + anz],
+          { l: 'x', r: String(p), u: '', hl: true }
+        ], { probe: anz + ' · ' + p + ' + ' + grund + ' = ' + tot + ' ✓' })
+      ],
+      tipp: 'Gleichung: ' + anz + ' · x + ' + grund + ' = ' + tot + '.'
+    };
+  }
+  if (typ === 1){
+    var eimer = r(2, 5), rest = r(2, 8), l = r(5, 15) * mult, tot2 = eimer * l + rest;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Malerei:</b> Für die Fassade braucht es ' + eimer + ' gleiche Kübel Farbe und noch ' + rest + ' l Rest. Total ' + tot2 + ' l. Inhalt pro Kübel?',
+      frage: ['?', w('l')],
+      antwort: l,
+      weg: [
+        D.glrHtml([
+          [eimer + ' · x + ' + rest, String(tot2), '− ' + rest],
+          [eimer + ' · x', String(eimer * l), ': ' + eimer],
+          { l: 'x', r: String(l), u: '', hl: true }
+        ], { probe: eimer + ' · ' + l + ' + ' + rest + ' = ' + tot2 + ' ✓' })
+      ],
+      tipp: 'Erst − ' + rest + ', dann durch ' + eimer + ' teilen.'
+    };
+  }
+  if (typ === 2){
+    var kisten = r(3, 8), pal = r(15, 25), kGew = r(12, 35) * mult, tot3 = kisten * kGew + pal;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Transport:</b> Eine Palette wiegt ' + pal + ' kg. Mit ' + kisten + ' gleichen Kartons beträgt das Gewicht ' + tot3 + ' kg. Gewicht eines Kartons?',
+      frage: ['?', w('kg')],
+      antwort: kGew,
+      weg: [
+        D.glrHtml([
+          [kisten + ' · x + ' + pal, String(tot3), '− ' + pal],
+          [kisten + ' · x', String(kisten * kGew), ': ' + kisten],
+          { l: 'x', r: String(kGew), u: '', hl: true }
+        ], { probe: kisten + ' · ' + kGew + ' + ' + pal + ' = ' + tot3 + ' ✓' })
+      ],
+      tipp: 'Zuerst das Palettengewicht (' + pal + ' kg) abziehen.'
+    };
+  }
+  var tische = r(3, 6), rab = r(10, 30), stuhl = r(20, 45) * mult, rech = tische * stuhl - rab;
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Event:</b> ' + tische + ' gleiche Tische kosten nach Abzug von CHF ' + rab + '.– Rabatt noch CHF ' + rech + '.–. Preis pro Tisch?',
+    frage: [w('CHF'), '?'],
+    antwort: stuhl,
+    weg: [
+      D.glrHtml([
+        [tische + ' · x − ' + rab, String(rech), '+ ' + rab],
+        [tische + ' · x', String(tische * stuhl), ': ' + tische],
+        { l: 'x', r: String(stuhl), u: '', hl: true }
+      ], { probe: tische + ' · ' + stuhl + ' − ' + rab + ' = ' + rech + ' ✓' })
+    ],
+    tipp: 'Zuerst den Rabatt wieder dazuzählen (+ ' + rab + '), dann durch ' + tische + ' teilen.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-zweischritte',
+  titel: 'Trainer Zwei Schritte',
+  kopf: 'Dossier 8 · Weiter üben · S. 11',
+  lead: 'Erst + und − wegräumen, dann durch den Faktor vor x teilen.',
+  bereiche: [
+    { id: 'plus', name: 'Plus zuerst weg', info: 'a · x + b = c', gen: genPlusZuerst },
+    { id: 'minus', name: 'Minus zuerst weg', info: 'a · x − b = c', gen: genMinusZuerst },
+    { id: 'zuerst', name: 'Was zuerst?', info: 'Reihenfolge wählen', gen: genZuerst },
+    { id: 'beruf', name: 'Im Beruf', info: 'Coiffeur, Malerei, Transport', gen: genBeruf }
+  ],
+  weiter: { art: 'Ausprobieren', titel: 'Zwei Schritte am Streifen (S. 10)', url: 'streifen/' }
+});
+})();
+</script>
+</body>
+</html>

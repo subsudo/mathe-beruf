@@ -1,0 +1,189 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Plus &amp; Minus · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 7: Gleichungen mit Plus und Minus auf beiden Seiten lösen, Umformung wählen und typische Fehler erkennen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, wahl = D.wahl, fmt = D.fmt, w = D.wort;
+
+function genPlus(stufe){
+  var x = stufe === 1 ? r(3, 25) : stufe === 2 ? r(12, 65) : r(25, 180);
+  var a = stufe === 1 ? r(3, 19) : stufe === 2 ? r(8, 38) : r(15, 95);
+  var b = x + a;
+  var links = r(0, 1) === 0 ? ('x + ' + a) : (a + ' + x');
+  return {
+    art: 'Plus weg (−)',
+    satz: 'Lösen Sie Schritt für Schritt nach x auf:',
+    frage: [w(links + ' = ' + b), w('→'), w('x ='), '?'],
+    antwort: x,
+    diagnose: function(val){
+      if (val === b + a) return 'Achtung: Sie haben +' + a + ' statt −' + a + ' gerechnet!';
+      return 'Gegenteil von +' + a + ' ist −' + a + ' auf beiden Seiten.';
+    },
+    weg: [
+      D.glrHtml([
+        [links, String(b), '− ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: x + ' + ' + a + ' = ' + b + ' ✓' })
+    ],
+    tipp: 'Um +' + a + ' wegzunehmen, rechnen Sie auf beiden Seiten − ' + a + '.'
+  };
+}
+
+function genMinus(stufe){
+  var x = stufe === 1 ? r(10, 35) : stufe === 2 ? r(20, 85) : r(40, 220);
+  var a = stufe === 1 ? r(3, 18) : stufe === 2 ? r(9, 39) : r(15, 85);
+  var b = x - a;
+  if (b < 2){ b = r(3, 15); x = b + a; }
+  var links = 'x − ' + a;
+  return {
+    art: 'Minus weg (+)',
+    satz: 'Lösen Sie Schritt für Schritt nach x auf:',
+    frage: [w(links + ' = ' + b), w('→'), w('x ='), '?'],
+    antwort: x,
+    diagnose: function(val){
+      if (val === Math.abs(b - a)) return 'Achtung: Das Gegenteil von −' + a + ' ist +' + a + '!';
+      return 'Auf beiden Seiten +' + a + ' rechnen.';
+    },
+    weg: [
+      D.glrHtml([
+        [links, String(b), '+ ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: x + ' − ' + a + ' = ' + b + ' ✓' })
+    ],
+    tipp: 'Bei x − ' + a + ' ist x grösser als ' + b + '. Rechnen Sie +' + a + '.'
+  };
+}
+
+function genUmformung(stufe){
+  var isPlus = r(0, 1) === 0;
+  var a = stufe === 1 ? r(4, 18) : r(12, 48);
+  var b = stufe === 1 ? r(6, 30) : r(15, 75);
+  var x = isPlus ? r(5, 45) : (b + a);
+  var rhs = isPlus ? (x + a) : b;
+  var lhs = isPlus ? ('x + ' + a) : ('x − ' + a);
+  var richtig = isPlus ? 'minus' : 'plus';
+  var umfStr = isPlus ? ('− ' + a) : ('+ ' + a);
+  var falschStr = isPlus ? ('+ ' + a) : ('− ' + a);
+
+  return {
+    art: 'Umformung wählen',
+    satz: 'Welcher Schritt kommt hinter den Strich?',
+    frage: [w(lhs + ' = ' + rhs), w('→'), w('x ='), '?'],
+    antwort: x,
+    vorstufe: {
+      frage: 'Schritt 1: Was schreiben Sie hinter den Strich?',
+      richtig: richtig,
+      mischen: true,
+      okText: 'Genau: | ' + umfStr + ' auf beiden Seiten!',
+      optionen: [
+        { id: 'minus', label: '| − ' + a, sub: 'auf beiden Seiten abziehen' },
+        { id: 'plus', label: '| + ' + a, sub: 'auf beiden Seiten dazuzählen' }
+      ],
+      hinweis: function(){
+        return 'Vorsicht: Das Gegenteil von ' + (isPlus ? '+' : '−') + ' ist ' + (isPlus ? '−' : '+') + '! (' + umfStr + ')';
+      }
+    },
+    diagnose: function(val){
+      var fVal = isPlus ? (rhs + a) : Math.max(0, rhs - a);
+      if (val === fVal) return 'Falsches Gegenteil gerechnet! Rechnen Sie | ' + umfStr + '.';
+      return 'Rechnen Sie ' + rhs + ' ' + umfStr + '.';
+    },
+    weg: [
+      D.glrHtml([
+        [lhs, String(rhs), umfStr],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: x + ' ' + (isPlus ? '+ ' : '− ') + a + ' = ' + rhs + ' ✓' })
+    ],
+    tipp: 'Gegenoperation von ' + lhs + ' ist | ' + umfStr + ' (nicht | ' + falschStr + ').'
+  };
+}
+
+function genBeruf(stufe){
+  var mult = stufe === 1 ? 1 : stufe === 2 ? 2 : 5;
+  var typ = r(0, 4);
+  if (typ === 0){
+    var da = r(4, 15) * mult, x = r(5, 24) * mult, tot = da + x;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Kühlraum:</b> Es liegen ' + da + ' kg Käse bereit. Nach der Lieferung sind es ' + tot + ' kg. Wie viele kg wurden geliefert?',
+      frage: ['?', w('kg')],
+      antwort: x,
+      weg: [D.glrHtml([['x + ' + da, String(tot), '− ' + da], { l: 'x', r: String(x), u: '', hl: true }], { probe: x + ' + ' + da + ' = ' + tot + ' ✓' })],
+      tipp: 'Gleichung: x + ' + da + ' = ' + tot + '. Rechnen Sie − ' + da + '.'
+    };
+  }
+  if (typ === 1){
+    var weg = r(6, 18) * mult, rest = r(8, 25) * mult, start = weg + rest;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Nähatelier:</b> Von einer Stoffrolle werden ' + weg + ' m zugeschnitten. Es bleiben ' + rest + ' m übrig. Wie lang war die Rolle?',
+      frage: ['?', w('m')],
+      antwort: start,
+      weg: [D.glrHtml([['x − ' + weg, String(rest), '+ ' + weg], { l: 'x', r: String(start), u: '', hl: true }], { probe: start + ' − ' + weg + ' = ' + rest + ' ✓' })],
+      tipp: 'Gleichung: x − ' + weg + ' = ' + rest + '. Zählen Sie +' + weg + ' dazu.'
+    };
+  }
+  if (typ === 2){
+    var gestr = r(12, 28) * mult, fl = r(8, 20) * mult, tot2 = gestr + fl;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Malerei:</b> Eine Wand hat ' + tot2 + ' m². ' + gestr + ' m² sind bereits gestrichen. Wie viele m² fehlen noch?',
+      frage: ['?', w('m²')],
+      antwort: fl,
+      weg: [D.glrHtml([[gestr + ' + x', String(tot2), '− ' + gestr], { l: 'x', r: String(fl), u: '', hl: true }], { probe: gestr + ' + ' + fl + ' = ' + tot2 + ' ✓' })],
+      tipp: 'Gleichung: ' + gestr + ' + x = ' + tot2 + '. Ziehen Sie ' + gestr + ' ab.'
+    };
+  }
+  if (typ === 3){
+    var verl = r(15, 65) * mult, neu = r(80, 180) * mult, alt = verl + neu;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Werkstatt:</b> Bei einer Montage werden ' + verl + ' Schrauben verbraucht. Es bleiben ' + neu + ' Stück in der Box. Wie viele waren es vorher?',
+      frage: ['?', w('Schrauben')],
+      antwort: alt,
+      weg: [D.glrHtml([['x − ' + verl, String(neu), '+ ' + verl], { l: 'x', r: String(alt), u: '', hl: true }], { probe: alt + ' − ' + verl + ' = ' + neu + ' ✓' })],
+      tipp: 'Verbraucht heisst minus: x − ' + verl + ' = ' + neu + '.'
+    };
+  }
+  var preis = r(25, 95) * mult, rabatt = r(5, 20) * mult, bezahlt = preis - rabatt;
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Verkauf:</b> Nach CHF ' + rabatt + '.– Rabatt kostet das Werkzeug noch CHF ' + bezahlt + '.–. Ursprünglicher Preis?',
+    frage: [w('CHF'), '?'],
+    antwort: preis,
+    weg: [D.glrHtml([['x − ' + rabatt, String(bezahlt), '+ ' + rabatt], { l: 'x', r: String(preis), u: '', hl: true }], { probe: preis + ' − ' + rabatt + ' = ' + bezahlt + ' ✓' })],
+    tipp: 'Nach Abzug des Rabatts bleibt CHF ' + bezahlt + '.–. Addieren Sie CHF ' + rabatt + '.–.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-plusminus',
+  titel: 'Trainer Plus & Minus',
+  kopf: 'Dossier 8 · Weiter üben · S. 7',
+  lead: 'Plus wegnehmen mit Minus, Minus wegnehmen mit Plus — immer auf beiden Seiten.',
+  bereiche: [
+    { id: 'plus', name: 'Plus weg (−)', info: 'x + a = b lösen', gen: genPlus },
+    { id: 'minus', name: 'Minus weg (+)', info: 'x − a = b lösen', gen: genMinus },
+    { id: 'umf', name: 'Umformung wählen', info: 'Gegenoperation prüfen', gen: genUmformung },
+    { id: 'beruf', name: 'Im Beruf', info: 'Küche, Atelier, Malerei', gen: genBeruf }
+  ],
+  weiter: { art: 'Ausprobieren', titel: 'Waage: Plus & Minus (S. 6)', url: 'waage/' }
+});
+})();
+</script>
+</body>
+</html>

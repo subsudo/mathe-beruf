@@ -28,6 +28,17 @@
    <button type="button" class="pill" data-np="leeren" aria-pressed="false">Leeren</button>
   </div>
   <p class="regel">Tippen Sie genau <b>6 Felder</b> an (aktuell <b id="n-anz">6</b>/6). Gleiche Farbe = Gegenseiten beim Würfel.</p>
+  <div class="stage" id="buehne-fold" style="margin-bottom:8px"></div>
+  <div class="leiste" style="margin-bottom:10px">
+   <div class="zeile">
+    <button type="button" class="btn" id="b-flat" style="flex:1">Aufklappen (0°)</button>
+    <button type="button" class="btn prim" id="b-fold" style="flex:2">Zum Würfel falten (90°)</button>
+   </div>
+   <div class="zeile">
+    <button type="button" class="btn" id="b-rot-l" style="flex:1">Drehen ⟲</button>
+    <button type="button" class="btn" id="b-rot-r" style="flex:1">Drehen ⟳</button>
+   </div>
+  </div>
   <div class="stage">
    <div class="net-wrap">
     <div class="net-grid" id="net-grid" role="group" aria-label="5 mal 4 Felder für Würfelnetz"></div>
@@ -78,19 +89,62 @@ var NORM_PAIR = {
   '1,0,0': ['p2', '2'], '-1,0,0': ['p2', '5'],
   '0,1,0': ['p3', '3'], '0,-1,0': ['p3', '4']
 };
-var S = { tab: 'netz', preset: 'kreuz', cells: PRESETS.kreuz.map(function(c){ return c.slice(); }), bIdx: 0, view: 'kopf' };
+var S = { tab: 'netz', preset: 'kreuz', cells: PRESETS.kreuz.map(function(c){ return c.slice(); }), bIdx: 0, view: 'kopf', foldAng: 90, yaw: -34, pairCls: {} };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneFold(){
+  document.getElementById('buehne-fold').innerHTML = D.cubeNetFoldSvg(S.cells, S.foldAng, { yaw: S.yaw, pitch: 28, pairCls: S.pairCls });
+}
+
+function animFold(zielAng){
+  stopAnim();
+  var von = S.foldAng;
+  if (MB.reduziert || Math.abs(zielAng - von) < 0.5){ S.foldAng = zielAng; render(); return; }
+  var dauer = 900, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.foldAng = von + (zielAng - von) * e;
+    zeichneFold();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.foldAng = zielAng; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
+
+function animYaw(delta){
+  stopAnim();
+  var von = S.yaw, ziel = von + delta;
+  if (MB.reduziert){ S.yaw = ziel; zeichneFold(); return; }
+  var dauer = 380, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.yaw = von + delta * e;
+    zeichneFold();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.yaw = ziel; zeichneFold(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function hasCell(r, c){
   return S.cells.some(function(x){ return x[0] === r && x[1] === c; });
 }
 
 function toggleCell(r, c){
+  stopAnim();
   S.preset = '';
   var idx = -1;
   S.cells.forEach(function(x, i){ if (x[0] === r && x[1] === c) idx = i; });
   if (idx >= 0) S.cells.splice(idx, 1);
   else if (S.cells.length < 6) S.cells.push([r, c]);
-  render();
+  if (S.cells.length === 6){ S.foldAng = 0; render(); animFold(90); }
+  else { S.foldAng = 0; render(); }
 }
 
 function render(){
@@ -102,6 +156,7 @@ function render(){
     document.querySelectorAll('#n-presets .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(p.dataset.np === S.preset)); });
     document.getElementById('n-anz').textContent = String(S.cells.length);
     var res = S.cells.length === 6 ? D.isValidCubeNet(S.cells) : null;
+    S.pairCls = {};
     var grid = document.getElementById('net-grid');
     grid.innerHTML = '';
     for (var r = 0; r < 4; r++){
@@ -116,7 +171,10 @@ function render(){
             if (res.overlaps.indexOf(k) >= 0){ cls += ' bad'; txt = '✗'; }
             else if (res.valid && res.faceMap[k]){
               var pr = NORM_PAIR[res.faceMap[k]];
-              if (pr){ cls += ' ' + pr[0]; txt = pr[1]; }
+              if (pr){
+                cls += ' ' + pr[0]; txt = pr[1];
+                S.cells.forEach(function(rc, ci){ if (rc[0] === rr && rc[1] === cc) S.pairCls[ci] = pr[0]; });
+              }
             }
           }
           btn.className = cls;
@@ -127,6 +185,11 @@ function render(){
         })(r, c);
       }
     }
+    zeichneFold();
+    document.getElementById('b-flat').disabled = S.cells.length === 0 || S.foldAng <= 1;
+    document.getElementById('b-fold').disabled = S.cells.length === 0 || S.foldAng >= 89;
+    document.getElementById('b-rot-l').disabled = S.cells.length === 0;
+    document.getElementById('b-rot-r').disabled = S.cells.length === 0;
     var msg = document.getElementById('n-msg');
     if (S.cells.length < 6){
       msg.className = 'meldung';
@@ -148,14 +211,21 @@ function render(){
   }
 }
 
-document.querySelectorAll('#tabs .pill').forEach(function(p){ p.addEventListener('click', function(){ S.tab = p.dataset.tab; render(); }); });
+document.querySelectorAll('#tabs .pill').forEach(function(p){ p.addEventListener('click', function(){ stopAnim(); S.tab = p.dataset.tab; render(); }); });
 document.querySelectorAll('#n-presets .pill').forEach(function(p){
   p.addEventListener('click', function(){
+    stopAnim();
     S.preset = p.dataset.np;
     S.cells = (PRESETS[S.preset] || []).map(function(c){ return c.slice(); });
+    S.foldAng = 0;
     render();
+    if (S.cells.length === 6) animFold(90);
   });
 });
+document.getElementById('b-flat').addEventListener('click', function(){ animFold(0); });
+document.getElementById('b-fold').addEventListener('click', function(){ animFold(90); });
+document.getElementById('b-rot-l').addEventListener('click', function(){ animYaw(-45); });
+document.getElementById('b-rot-r').addEventListener('click', function(){ animYaw(45); });
 document.querySelectorAll('#b-presets .pill').forEach(function(p){
   p.addEventListener('click', function(){ S.bIdx = Number(p.dataset.bp); render(); });
 });
@@ -163,7 +233,9 @@ document.querySelectorAll('#b-views .pill').forEach(function(p){
   p.addEventListener('click', function(){ S.view = p.dataset.v; render(); });
 });
 
+S.foldAng = 0;
 render();
+animFold(90);
 })();
 </script>
 </body>

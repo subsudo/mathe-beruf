@@ -1,0 +1,212 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Gleichungen gemischt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 19: Alle Gleichungstypen, Formeln und Berufsaufgaben gemischt trainieren.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, w = D.wort;
+
+function genEinfach(stufe){
+  var typ = r(0, 3);
+  var num = stufe === 1 ? r(3, 12) : stufe === 2 ? r(6, 22) : r(9, 45);
+  if (typ === 0){
+    var x = r(4, 30), b = x + num;
+    return {
+      art: 'Einfache Gleichung (+)',
+      satz: 'Lösen Sie im Kopf oder Schritt für Schritt:',
+      frage: [w('x + ' + num + ' = ' + b), w('→'), w('x ='), '?'],
+      antwort: x,
+      weg: [D.glrHtml([['x + ' + num, String(b), '− ' + num], { l: 'x', r: String(x), u: '', hl: true }], { probe: x + ' + ' + num + ' = ' + b + ' ✓' })],
+      tipp: 'Beide Seiten − ' + num + ' rechnen.'
+    };
+  }
+  if (typ === 1){
+    var rest = r(4, 25), x2 = rest + num;
+    return {
+      art: 'Einfache Gleichung (−)',
+      satz: 'Lösen Sie im Kopf oder Schritt für Schritt:',
+      frage: [w('x − ' + num + ' = ' + rest), w('→'), w('x ='), '?'],
+      antwort: x2,
+      weg: [D.glrHtml([['x − ' + num, String(rest), '+ ' + num], { l: 'x', r: String(x2), u: '', hl: true }], { probe: x2 + ' − ' + num + ' = ' + rest + ' ✓' })],
+      tipp: 'Beide Seiten + ' + num + ' rechnen.'
+    };
+  }
+  if (typ === 2){
+    var a = stufe === 1 ? r(2, 6) : r(3, 12), x3 = r(3, 15), p = a * x3;
+    return {
+      art: 'Einfache Gleichung (·)',
+      satz: 'Lösen Sie auf:',
+      frage: [w(a + ' · x = ' + p), w('→'), w('x ='), '?'],
+      antwort: x3,
+      weg: [D.glrHtml([[a + ' · x', String(p), ': ' + a], { l: 'x', r: String(x3), u: '', hl: true }], { probe: a + ' · ' + x3 + ' = ' + p + ' ✓' })],
+      tipp: 'Beide Seiten : ' + a + ' teilen.'
+    };
+  }
+  var t = stufe === 1 ? r(2, 5) : r(3, 9), res = r(3, 14), x4 = t * res;
+  return {
+    art: 'Einfache Gleichung (:)',
+    satz: 'Lösen Sie auf:',
+    frage: [w('x : ' + t + ' = ' + res), w('→'), w('x ='), '?'],
+    antwort: x4,
+    weg: [D.glrHtml([['x : ' + t, String(res), '· ' + t], { l: 'x', r: String(x4), u: '', hl: true }], { probe: x4 + ' : ' + t + ' = ' + res + ' ✓' })],
+    tipp: 'Beide Seiten · ' + t + ' nehmen.'
+  };
+}
+
+function genZweiSchritte(stufe){
+  var isPlus = r(0, 1) === 0;
+  var a = stufe === 1 ? r(2, 4) : stufe === 2 ? r(3, 7) : r(4, 12);
+  var x = stufe === 1 ? r(2, 9) : stufe === 2 ? r(4, 15) : r(5, 20);
+  var b = isPlus ? r(3, stufe === 1 ? 15 : 40) : r(2, Math.min(a * x - 2, stufe === 1 ? 12 : 35));
+  var c = isPlus ? (a * x + b) : (a * x - b);
+  var lhs = a + ' · x ' + (isPlus ? '+ ' : '− ') + b;
+  var umf1 = isPlus ? ('− ' + b) : ('+ ' + b);
+  return {
+    art: 'Zwei Schritte',
+    satz: 'Zuerst +/− wegräumen, dann teilen:',
+    frage: [w(lhs + ' = ' + c), w('→'), w('x ='), '?'],
+    antwort: x,
+    weg: [
+      D.glrHtml([
+        [lhs, String(c), umf1],
+        [a + ' · x', String(a * x), ': ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: a + ' · ' + x + ' ' + (isPlus ? '+ ' : '− ') + b + ' = ' + c + ' ✓' })
+    ],
+    tipp: 'Schritt 1: | ' + umf1 + ', Schritt 2: | : ' + a + '.'
+  };
+}
+
+function genBeideUndFormel(stufe){
+  if (r(0, 1) === 0){
+    var c = stufe === 1 ? r(1, 3) : r(2, 5);
+    var diff = r(2, 5), a = c + diff, x = r(3, 12);
+    var b = r(2, 12), d = diff * x + b;
+    var lhs = a + ' · x + ' + b, rhs = (c === 1 ? 'x' : c + ' · x') + ' + ' + d;
+    return {
+      art: 'x auf beiden Seiten',
+      satz: 'Nehmen Sie zuerst die kleinere Anzahl x auf beiden Seiten weg:',
+      frage: [w(lhs + ' = ' + rhs), w('→'), w('x ='), '?'],
+      antwort: x,
+      weg: [
+        D.glrHtml([
+          [lhs, rhs, '− ' + (c === 1 ? 'x' : c + ' · x')],
+          [diff + ' · x + ' + b, String(d), '− ' + b],
+          [diff + ' · x', String(diff * x), ': ' + diff],
+          { l: 'x', r: String(x), u: '', hl: true }
+        ], { probe: (a * x + b) + ' = ' + (c * x + d) + ' ✓' })
+      ],
+      tipp: 'Erst − ' + (c === 1 ? 'x' : c + ' · x') + ', dann − ' + b + ', dann : ' + diff + '.'
+    };
+  }
+  var a2 = r(4, 14), b2 = r(3, 12), u = 2 * a2 + 2 * b2;
+  return {
+    art: 'Formel',
+    satz: 'Rechteckumfang <b>u = 2 · a + 2 · b</b>. Gegeben: u = ' + u + ' m, a = ' + a2 + ' m. Breite b?',
+    frage: [w('b ='), '?', w('m')],
+    antwort: b2,
+    weg: [
+      D.glrHtml([
+        ['2 · ' + a2 + ' + 2 · b', String(u), ''],
+        [(2 * a2) + ' + 2 · b', String(u), '− ' + (2 * a2)],
+        ['2 · b', String(2 * b2), ': 2'],
+        { l: 'b', r: b2 + ' m', u: '', hl: true }
+      ], { probe: '2 · ' + a2 + ' + 2 · ' + b2 + ' = ' + u + ' ✓' })
+    ],
+    tipp: 'Rechnen Sie (' + u + ' − ' + (2 * a2) + ') : 2.'
+  };
+}
+
+function genBerufGemischt(stufe){
+  var typ = r(0, 4);
+  if (typ === 0){
+    var port = r(120, 220), ges = r(400, 900);
+    var verbr = r(2, 5) * 10 + 100;
+    var r2 = r(80, 240);
+    var ziel = verbr + r2;
+    var rest = ziel; // Küche wie D5 S. 19
+    var p = r(15, 45) * 10, k = r(80, 180), verbraucht = p - k;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Küche:</b> Im Vorrat sind ' + p + ' g Butter. Nach dem Backen bleiben ' + k + ' g übrig. Wie viel wurde verbraucht?',
+      frage: ['?', w('g')],
+      antwort: verbraucht,
+      weg: [D.glrHtml([[p + ' − x', String(k), ''], { l: 'x', r: p + ' − ' + k + ' = ' + verbraucht + ' g', u: '', hl: true }], { probe: p + ' − ' + verbraucht + ' = ' + k + ' ✓' })],
+      tipp: 'Rechnen Sie ' + p + ' − ' + k + '.'
+    };
+  }
+  if (typ === 1){
+    var karten = r(3, 6), grund = r(4, 15), p1 = r(6, 18), tot = karten * p1 + grund;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Detailhandel:</b> ' + karten + ' gleiche Artikel und eine Geschenkbox für CHF ' + grund + '.– kosten zusammen CHF ' + tot + '.–. Preis pro Artikel?',
+      frage: [w('CHF'), '?'],
+      antwort: p1,
+      weg: [D.glrHtml([[karten + ' · x + ' + grund, String(tot), '− ' + grund], [karten + ' · x', String(karten * p1), ': ' + karten], { l: 'x', r: String(p1), u: '', hl: true }], { probe: karten + ' · ' + p1 + ' + ' + grund + ' = ' + tot + ' ✓' })],
+      tipp: 'Gleichung: ' + karten + ' · x + ' + grund + ' = ' + tot + '.'
+    };
+  }
+  if (typ === 2){
+    var v = D.wahl([60, 75, 80, 90]), t = r(2, 6), s = v * t;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Transport:</b> Ein Lieferwagen fährt ' + s + ' km mit Durchschnittstempo ' + v + ' km/h. Wie lange dauert die Fahrt?',
+      frage: ['?', w('h')],
+      antwort: t,
+      weg: [D.glrHtml([[v + ' · t', String(s), ': ' + v], { l: 't', r: t + ' h', u: '', hl: true }], { probe: v + ' · ' + t + ' = ' + s + ' ✓' })],
+      tipp: 'Formel s = v · t → ' + s + ' : ' + v + '.'
+    };
+  }
+  if (typ === 3){
+    var b1 = r(2, 4), b2 = b1 + r(2, 4), x = r(3, 9), f = (b2 - b1) * x;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Druckerei:</b> Angebot A: CHF ' + f + '.– Fixpreis plus CHF ' + b1 + '.–/Stück. Angebot B: CHF ' + b2 + '.–/Stück. Bei wie vielen Stück gleich teuer?',
+      frage: ['?', w('Stück')],
+      antwort: x,
+      weg: [D.glrHtml([[b2 + ' · x', b1 + ' · x + ' + f, '− ' + b1 + ' · x'], [(b2 - b1) + ' · x', String(f), ': ' + (b2 - b1)], { l: 'x', r: String(x), u: '', hl: true }], { probe: (b2 * x) + ' = ' + (b1 * x + f) + ' ✓' })],
+      tipp: 'Gleichung: ' + b2 + ' · x = ' + b1 + ' · x + ' + f + '.'
+    };
+  }
+  var flaeche = r(4, 12) * 10, st = r(3, 8), proTag = r(10, 30), rest = flaeche;
+  var tage = r(3, 6), tagM = r(15, 35), noch = r(10, 30), total = tage * tagM + noch;
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Baustelle:</b> Eine Wand hat ' + total + ' m². Der Maler arbeitet ' + tage + ' Tage gleich schnell. Danach fehlen noch ' + noch + ' m². Wie viele m² pro Tag?',
+    frage: ['?', w('m²')],
+    antwort: tagM,
+    weg: [D.glrHtml([[tage + ' · x + ' + noch, String(total), '− ' + noch], [tage + ' · x', String(tage * tagM), ': ' + tage], { l: 'x', r: String(tagM), u: '', hl: true }], { probe: tage + ' · ' + tagM + ' + ' + noch + ' = ' + total + ' ✓' })],
+    tipp: 'Erst ' + total + ' − ' + noch + ', dann durch ' + tage + ' teilen.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-gemischt',
+  titel: 'Trainer Gleichungen gemischt',
+  kopf: 'Dossier 8 · Weiter üben · S. 19',
+  lead: 'Alle Gleichungstypen, Formeln und Berufsaufgaben als Training vor dem Test.',
+  bereiche: [
+    { id: 'einfach', name: 'Einfache Gleichungen', info: '+, −, ·, : gemischt', gen: genEinfach },
+    { id: 'zwei', name: 'Zwei Schritte', info: 'a · x ± b = c', gen: genZweiSchritte },
+    { id: 'beide', name: 'Beidseitig & Formeln', info: 'x auf beiden Seiten, u', gen: genBeideUndFormel },
+    { id: 'beruf', name: 'Im Beruf gemischt', info: 'Textaufgaben querbeet', gen: genBerufGemischt }
+  ],
+  weiter: { art: 'Vorlage', titel: 'Handyabo-Vergleich & Vorlage (S. 18)', url: '../abo/' }
+});
+})();
+</script>
+</body>
+</html>

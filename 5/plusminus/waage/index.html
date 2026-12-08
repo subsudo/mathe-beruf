@@ -1,0 +1,230 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Waage: Plus &amp; Minus · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Gleichungen», Seite 6: Was Sie links tun, müssen Sie auch rechts tun, sonst kippt die Waage.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d5.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 6</span></div>
+ <h1 class="tt">Waage: Plus &amp; Minus</h1>
+ <p class="lead" style="margin-bottom:6px">Immer auf <b>beiden Seiten</b> dasselbe rechnen, sonst kippt die Waage.</p>
+
+ <div class="pills zwei" id="modi" role="group" aria-label="Gleichungsart">
+  <button type="button" class="pill" data-m="plus" aria-pressed="true">Plus (x + 4 = 13)</button>
+  <button type="button" class="pill" data-m="minus" aria-pressed="false">Minus (x − 3 = 5)</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Aufgabe: <b id="eq-label">x + 4 = 13</b></span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Neue Zahlen</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="meldung" id="meldung"></p>
+  <div id="raster"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-nur-links">Nur links</button>
+   <button type="button" class="btn prim" id="b-beide" style="flex:1">Beide Seiten − 4</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Plus &amp; Minus (S. 7)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var PLUS_BSP = [
+  { x: 9, opVal: 4 },
+  { x: 7, opVal: 5 },
+  { x: 6, opVal: 3 },
+  { x: 8, opVal: 4 },
+  { x: 5, opVal: 6 }
+];
+var MINUS_BSP = [
+  { x: 8, opVal: 3 },
+  { x: 9, opVal: 4 },
+  { x: 7, opVal: 2 },
+  { x: 10, opVal: 5 },
+  { x: 6, opVal: 3 }
+];
+
+var modus = 'plus';
+var idx = 0;
+var cur = PLUS_BSP[0];
+// status: 'start' | 'gekippt' | 'anim' | 'geloest'
+var st = 'start';
+var waage = D.createWaage(document.getElementById('stage'));
+
+function getEq(){
+  if (modus === 'plus'){
+    var rechts = cur.x + cur.opVal;
+    return {
+      lStart: 'x + ' + cur.opVal,
+      rStart: String(rechts),
+      umf: '− ' + cur.opVal,
+      probe: cur.x + ' + ' + cur.opVal + ' = ' + rechts + ' ✓',
+      rechts: rechts
+    };
+  }
+  var rMinus = cur.x - cur.opVal;
+  return {
+    lStart: 'x − ' + cur.opVal,
+    rStart: String(rMinus),
+    umf: '+ ' + cur.opVal,
+    probe: cur.x + ' − ' + cur.opVal + ' = ' + rMinus + ' ✓',
+    rechts: rMinus
+  };
+}
+
+function renderUI(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === modus));
+  });
+  var eq = getEq();
+  document.getElementById('eq-label').textContent = eq.lStart + ' = ' + eq.rStart;
+  var bNur = document.getElementById('b-nur-links');
+  var bBeide = document.getElementById('b-beide');
+  var meld = document.getElementById('meldung');
+  var rBox = document.getElementById('raster');
+
+  bNur.disabled = (st !== 'start');
+  bBeide.disabled = (st === 'anim' || st === 'geloest');
+  bBeide.textContent = st === 'gekippt' ? ('Auch rechts ' + eq.umf) : ('Beide Seiten ' + eq.umf);
+
+  if (st === 'start'){
+    meld.className = 'meldung';
+    meld.textContent = modus === 'plus' ? 'Ziel: x allein links. Was passiert bei «Nur links» vs. «Beide Seiten»?' : 'Bei x fehlt ' + cur.opVal + '. Gegenteil von − ist +.';
+    rBox.innerHTML = D.glrHtml([[eq.lStart, eq.rStart, eq.umf]], { hl: 0 });
+  } else if (st === 'gekippt'){
+    meld.className = 'meldung falsch';
+    meld.textContent = 'Aus dem Gleichgewicht! Rechts fehlt derselbe Schritt.';
+    rBox.innerHTML = D.glrHtml([[eq.lStart, eq.rStart, 'nur links?']], { hl: 0 });
+  } else if (st === 'geloest'){
+    meld.className = 'meldung gut';
+    meld.textContent = 'Im Gleichgewicht! x = ' + cur.x + '.';
+    rBox.innerHTML = D.glrHtml([
+      [eq.lStart, eq.rStart, eq.umf],
+      { l: 'x', r: String(cur.x), u: '', hl: true, neu: true }
+    ], { probe: eq.probe, probeNeu: true });
+  }
+}
+
+function resetStage(){
+  st = 'start';
+  var eq = getEq();
+  waage.set({
+    a: 1,
+    b: modus === 'plus' ? cur.opVal : 0,
+    c: 0,
+    d: eq.rechts,
+    xVal: cur.x,
+    remSide: null, remCount: 0, remProgress: 0,
+    addSide: null, addCount: 0, addProgress: 1,
+    tiltDeg: 0,
+    status: 'gut',
+    subLeft: modus === 'plus' ? 'x + ' + cur.opVal : 'x − ' + cur.opVal + ' (fehlt)',
+    subRight: String(eq.rechts),
+    eqText: ''
+  });
+  renderUI();
+}
+
+document.getElementById('b-nur-links').addEventListener('click', function(){
+  if (st !== 'start') return;
+  st = 'anim';
+  renderUI();
+  var eq = getEq();
+  if (modus === 'plus'){
+    waage.set({ status: 'falsch', subLeft: 'x (nur links weg)', subRight: String(eq.rechts) });
+    waage.animateRemove('links', cur.opVal, 11, function(){
+      st = 'gekippt';
+      renderUI();
+    });
+  } else {
+    waage.set({ status: 'falsch', subLeft: 'x (nur links + ' + cur.opVal + ')', subRight: String(eq.rechts) });
+    waage.animateAdd('links', cur.opVal, -11, function(){
+      st = 'gekippt';
+      renderUI();
+    });
+  }
+});
+
+document.getElementById('b-beide').addEventListener('click', function(){
+  if (st === 'anim' || st === 'geloest') return;
+  var eq = getEq();
+  var wasTipped = (st === 'gekippt');
+  st = 'anim';
+  renderUI();
+
+  if (modus === 'plus'){
+    if (wasTipped){
+      // Rechts noch nachziehen
+      waage.set({ status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+      waage.animateRemove('rechts', cur.opVal, 0, function(){
+        waage.set({ a: 1, b: 0, c: 0, d: cur.x, remSide: null, remCount: 0, status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+        st = 'geloest';
+        renderUI();
+      });
+    } else {
+      waage.set({ status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+      waage.animateRemove('beide', cur.opVal, 0, function(){
+        waage.set({ a: 1, b: 0, c: 0, d: cur.x, remSide: null, remCount: 0, status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+        st = 'geloest';
+        renderUI();
+      });
+    }
+  } else {
+    if (wasTipped){
+      waage.set({ d: cur.x, status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+      waage.animateAdd('rechts', cur.opVal, 0, function(){
+        waage.set({ a: 1, b: 0, c: 0, d: cur.x, addSide: null, addCount: 0, status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+        st = 'geloest';
+        renderUI();
+      });
+    } else {
+      waage.set({ b: cur.opVal, d: cur.x, status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+      waage.animateAdd('beide', cur.opVal, 0, function(){
+        waage.set({ a: 1, b: 0, c: 0, d: cur.x, addSide: null, addCount: 0, status: 'gut', subLeft: 'x', subRight: String(cur.x) });
+        st = 'geloest';
+        renderUI();
+      });
+    }
+  }
+});
+
+document.getElementById('b-neu').addEventListener('click', resetStage);
+document.getElementById('b-zuf').addEventListener('click', function(){
+  idx++;
+  cur = modus === 'plus' ? PLUS_BSP[idx % PLUS_BSP.length] : MINUS_BSP[idx % MINUS_BSP.length];
+  resetStage();
+});
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    modus = p.dataset.m;
+    idx = 0;
+    cur = modus === 'plus' ? PLUS_BSP[0] : MINUS_BSP[0];
+    resetStage();
+  });
+});
+
+resetStage();
+window.D5_APP = { getState: function(){ return { modus: modus, st: st, deg: waage.deg }; } };
+})();
+</script>
+</body>
+</html>

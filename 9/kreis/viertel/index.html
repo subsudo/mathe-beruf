@@ -1,0 +1,188 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Kreisdiagramm: Viertel &amp; Anzahl · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 9 «Umgang mit Daten», Seite 7: Kreisdiagramme über Hälften und Viertel ablesen und Anzahlen aus der Gesamtzahl berechnen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d9.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 7</span></div>
+ <h1 class="tt">Kreisdiagramm: Viertel &amp; Anzahl</h1>
+ <p class="lead" style="margin-bottom:8px">Lesen Sie Anteile über Hälften (50 %) und Viertel (25 %) ab und rechnen Sie damit die Anzahl.</p>
+
+ <div class="pills" id="pre" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-k="praxis" aria-pressed="true">Praxis</button>
+  <button type="button" class="pill" data-k="abfall" aria-pressed="false">Werkstatt-Abfall</button>
+  <button type="button" class="pill" data-k="kantine" aria-pressed="false">Kantine</button>
+  <button type="button" class="pill" data-k="schicht" aria-pressed="false">Schichtplan</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Gesamtzahl (100 %):</span>
+   <div class="pills" id="tots" style="margin:0" role="group" aria-label="Gesamtzahl wählen">
+    <button type="button" class="pill" data-t="20" aria-pressed="false">20</button>
+    <button type="button" class="pill" data-t="40" aria-pressed="true">40</button>
+    <button type="button" class="pill" data-t="80" aria-pressed="false">80</button>
+    <button type="button" class="pill" data-t="100" aria-pressed="false">100</button>
+    <button type="button" class="pill" data-t="200" aria-pressed="false">200</button>
+   </div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1">1. Viertel-Linien denken</button>
+   <button type="button" class="btn" id="b-alle">Alle</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../../durchschnitt/"><span><b>Weiter üben</b><span>Trainer Durchschnitt &amp; Kreis (S. 9)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9;
+var PRESETS = {
+  praxis: {
+    titel: 'Praxisassistentin',
+    defTot: 40, focus: 1,
+    teile: [{ lab: 'Kontrolle', pct: 50 }, { lab: 'Impfung', pct: 25 }, { lab: 'Blutentnahme', pct: 25 }]
+  },
+  abfall: {
+    titel: 'Werkstatt-Abfall',
+    defTot: 200, focus: 1,
+    teile: [{ lab: 'Metall', pct: 75 }, { lab: 'Rest', pct: 25 }]
+  },
+  kantine: {
+    titel: 'Bezahlen in der Kantine',
+    defTot: 80, focus: 2,
+    teile: [{ lab: 'Karte', pct: 50 }, { lab: 'Twint', pct: 25 }, { lab: 'Bar', pct: 25 }]
+  },
+  schicht: {
+    titel: 'Schichtplan',
+    defTot: 40, focus: 0,
+    teile: [{ lab: 'Früh', pct: 25 }, { lab: 'Tag', pct: 25 }, { lab: 'Spät', pct: 25 }, { lab: 'Nacht', pct: 25 }]
+  }
+};
+
+var curKey = 'praxis';
+var total = 40;
+var hlIdx = 1;
+var step = 0; // 0: Start, 1: Viertel-Linien, 2: Anteil ablesen, 3: Anzahl rechnen
+var aktAnim = null;
+
+function stopAnim(){ if (aktAnim){ aktAnim.stop(); aktAnim = null; } }
+
+function bruchWort(pct){
+  return pct === 25 ? 'ein Viertel (: 4)' : pct === 50 ? 'die Hälfte (: 2)' : pct === 75 ? 'drei Viertel (3 · ein Viertel)' : 'der ganze Kreis';
+}
+
+function render(vOp, pop){
+  document.querySelectorAll('#pre .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.k === curKey));
+  });
+  document.querySelectorAll('#tots .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(Number(b.dataset.t) === total));
+  });
+
+  var p = PRESETS[curKey];
+  var teile = p.teile.map(function(t){
+    return { lab: t.lab, pct: t.pct, val: Math.round(total * t.pct / 100) };
+  });
+  var curTeile = teile[hlIdx] || teile[0];
+
+  document.getElementById('stage').innerHTML = D.kreisSvg(teile, {
+    total: total,
+    viertelLinien: step >= 1 ? (vOp != null ? vOp : 1) : 0,
+    hlIdx: step >= 2 ? hlIdx : null,
+    hlPop: step >= 2 ? (pop != null ? pop : 1) : 0,
+    zeigProzent: step >= 2,
+    zeigWerte: step >= 3,
+    klickbar: true
+  });
+
+  var erkl = document.getElementById('erkl');
+  if (step === 0){
+    erkl.textContent = 'Ganzer Kreis = ' + total + ' = 100 %. Tippen Sie ein Stück an oder starten Sie Schritt 1.';
+  } else if (step === 1){
+    erkl.textContent = 'Schritt 1: Das Kreuz teilt den Kreis in 4 gleich grosse Viertel zu je 25 %.';
+  } else if (step === 2){
+    erkl.innerHTML = 'Schritt 2 (Anteil): <b>' + curTeile.lab + '</b> ist ' + bruchWort(curTeile.pct) + ' = <b>' + curTeile.pct + ' %</b>.';
+  } else {
+    var rechnung = curTeile.pct === 50 ? (total + ' : 2 = <b>' + curTeile.val + '</b>')
+      : curTeile.pct === 25 ? (total + ' : 4 = <b>' + curTeile.val + '</b>')
+      : ('(1 Viertel = ' + (total / 4) + '), 3 · ' + (total / 4) + ' = <b>' + curTeile.val + '</b>');
+    erkl.innerHTML = 'Schritt 3 (Anzahl): ' + curTeile.pct + ' % von ' + total + ' → ' + rechnung + '. Kontrolle: Summe = ' + total + '.';
+  }
+
+  var bn = document.getElementById('b-next');
+  bn.disabled = step >= 3;
+  bn.textContent = step === 0 ? '1. Viertel-Linien denken' : step === 1 ? '2. Anteil ablesen' : step === 2 ? '3. Anzahl rechnen' : 'Fertig gelöst';
+}
+
+document.querySelectorAll('#pre .pill').forEach(function(b){
+  b.addEventListener('click', function(){
+    stopAnim();
+    curKey = b.dataset.k;
+    var p = PRESETS[curKey];
+    total = p.defTot;
+    hlIdx = p.focus;
+    step = 0;
+    render(0, 0);
+  });
+});
+document.querySelectorAll('#tots .pill').forEach(function(b){
+  b.addEventListener('click', function(){
+    total = Number(b.dataset.t);
+    render(1, 1);
+  });
+});
+document.getElementById('stage').addEventListener('click', function(e){
+  var g = e.target.closest('[data-idx]');
+  if (!g) return;
+  stopAnim();
+  hlIdx = Number(g.dataset.idx);
+  if (step < 2) step = 3;
+  aktAnim = D.anim(240, function(pop){ render(1, pop); }, function(){ aktAnim = null; });
+});
+document.getElementById('b-next').addEventListener('click', function(){
+  if (step >= 3) return;
+  stopAnim();
+  step++;
+  if (step === 1){
+    aktAnim = D.anim(300, function(v){ render(v, 0); }, function(){ aktAnim = null; });
+  } else if (step === 2){
+    aktAnim = D.anim(260, function(pop){ render(1, pop); }, function(){ aktAnim = null; });
+  } else {
+    render(1, 1);
+  }
+});
+document.getElementById('b-alle').addEventListener('click', function(){
+  stopAnim();
+  step = 3;
+  aktAnim = D.anim(280, function(p){ render(p, p); }, function(){ aktAnim = null; });
+});
+document.getElementById('b-neu').addEventListener('click', function(){
+  stopAnim();
+  step = 0;
+  render(0, 0);
+});
+
+render(0, 0);
+})();
+</script>
+</body>
+</html>

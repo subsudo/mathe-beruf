@@ -38,6 +38,7 @@
    <button type="button" class="btn" id="b-alt" style="flex:1">Schnitt drehen</button>
    <button type="button" class="btn prim" id="b-next" style="flex:2">Nächster Schritt</button>
   </div>
+  <div class="zeile" id="r-split" style="display:none"><button type="button" class="btn" id="b-split" style="flex:1">Teile zusammenschieben</button></div>
  </div>
 
  <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer L-Formen &amp; Aussparungen (S. 7)</span></span><span aria-hidden="true">›</span></a>
@@ -54,7 +55,36 @@ var PRESETS = [
   { W: 8, H: 6, cutW: 5, cutH: 2 },
   { W: 7, H: 4, cutW: 4, cutH: 2 }
 ];
-var S = { pIdx: 0, mode: 'masse', reveal: false, vert: false };
+var S = { pIdx: 0, mode: 'masse', reveal: false, vert: false, sep: 1, ergProg: 1 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichne(){
+  var P = PRESETS[S.pIdx];
+  var opts = { mode: S.mode, reveal: S.reveal };
+  if (S.mode === 'zerlegen_h' || S.mode === 'zerlegen_v') opts.sep = S.sep;
+  if (S.mode === 'ergaenzen') opts.ergProg = S.ergProg;
+  document.getElementById('buehne').innerHTML = D.lFormSvg(P.W, P.H, P.cutW, P.cutH, opts);
+}
+
+function animiere(prop, ziel, dauer){
+  stopAnim();
+  var von = S[prop];
+  if (MB.reduziert || Math.abs(ziel - von) < 0.01){ S[prop] = ziel; render(); return; }
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S[prop] = von + (ziel - von) * e;
+    zeichne();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S[prop] = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   var P = PRESETS[S.pIdx];
@@ -69,15 +99,21 @@ function render(){
   });
 
   var bAlt = document.getElementById('b-alt');
+  var rSplit = document.getElementById('r-split');
+  var bSplit = document.getElementById('b-split');
   if (S.mode === 'masse'){
     bAlt.textContent = S.reveal ? 'Verstecken (?)' : 'Masse ? zeigen';
     bAlt.disabled = false;
+    rSplit.style.display = 'none';
   } else if (S.mode === 'zerlegen_h' || S.mode === 'zerlegen_v'){
     bAlt.textContent = S.mode === 'zerlegen_h' ? 'Senkrecht schneiden' : 'Waagrecht schneiden';
     bAlt.disabled = false;
+    rSplit.style.display = '';
+    bSplit.textContent = S.sep > 0.5 ? 'Teile zusammenschieben' : 'Teile auseinander schieben';
   } else {
-    bAlt.textContent = 'Grosses Rechteck';
-    bAlt.disabled = true;
+    bAlt.textContent = S.ergProg > 0.5 ? 'Ecke wegziehen' : 'Ecke einschieben';
+    bAlt.disabled = false;
+    rSplit.style.display = 'none';
   }
 
   var reg = document.getElementById('regel');
@@ -106,29 +142,39 @@ function render(){
     res = 'Kontrolle: ' + gross + ' − ' + ecke + ' = <b>' + total + ' m²</b> (gleich wie Zerlegen!)';
   }
 
-  document.getElementById('buehne').innerHTML = D.lFormSvg(P.W, P.H, P.cutW, P.cutH, { mode: S.mode, reveal: S.reveal });
+  zeichne();
   document.getElementById('schritte').innerHTML = schr.join('');
   document.getElementById('res').innerHTML = res;
 }
 
+function starteModusAnim(){
+  if (S.mode === 'zerlegen_h' || S.mode === 'zerlegen_v'){ S.sep = 0; render(); animiere('sep', 1, 650); }
+  else if (S.mode === 'ergaenzen'){ S.ergProg = 0; render(); animiere('ergProg', 1, 650); }
+  else render();
+}
+
 document.querySelectorAll('#presets .pill').forEach(function(b){
-  b.addEventListener('click', function(){ S.pIdx = Number(b.dataset.p); S.reveal = false; render(); });
+  b.addEventListener('click', function(){ stopAnim(); S.pIdx = Number(b.dataset.p); S.reveal = false; render(); });
 });
 document.querySelectorAll('#modi .pill').forEach(function(b){
-  b.addEventListener('click', function(){ S.mode = b.dataset.m; if (S.mode !== 'masse') S.reveal = true; render(); });
+  b.addEventListener('click', function(){ stopAnim(); S.mode = b.dataset.m; if (S.mode !== 'masse') S.reveal = true; starteModusAnim(); });
 });
 document.getElementById('b-alt').addEventListener('click', function(){
-  if (S.mode === 'masse') S.reveal = !S.reveal;
-  else if (S.mode === 'zerlegen_h') S.mode = 'zerlegen_v';
-  else if (S.mode === 'zerlegen_v') S.mode = 'zerlegen_h';
-  render();
+  stopAnim();
+  if (S.mode === 'masse'){ S.reveal = !S.reveal; render(); }
+  else if (S.mode === 'zerlegen_h'){ S.mode = 'zerlegen_v'; starteModusAnim(); }
+  else if (S.mode === 'zerlegen_v'){ S.mode = 'zerlegen_h'; starteModusAnim(); }
+  else { animiere('ergProg', S.ergProg > 0.5 ? 0 : 1, 600); }
+});
+document.getElementById('b-split').addEventListener('click', function(){
+  animiere('sep', S.sep > 0.5 ? 0 : 1, 600);
 });
 document.getElementById('b-next').addEventListener('click', function(){
-  if (S.mode === 'masse' && !S.reveal){ S.reveal = true; }
-  else if (S.mode === 'masse'){ S.mode = 'zerlegen_h'; }
-  else if (S.mode === 'zerlegen_h' || S.mode === 'zerlegen_v'){ S.mode = 'ergaenzen'; }
-  else { S.mode = 'masse'; S.reveal = false; }
-  render();
+  stopAnim();
+  if (S.mode === 'masse' && !S.reveal){ S.reveal = true; render(); }
+  else if (S.mode === 'masse'){ S.mode = 'zerlegen_h'; starteModusAnim(); }
+  else if (S.mode === 'zerlegen_h' || S.mode === 'zerlegen_v'){ S.mode = 'ergaenzen'; starteModusAnim(); }
+  else { S.mode = 'masse'; S.reveal = false; render(); }
 });
 
 render();

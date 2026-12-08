@@ -1,0 +1,106 @@
+/* Dossier 9 «Umgang mit Daten»: Tintenblau-Palette (#2a4470) und gemeinsame Komponenten (nach gemeinsam/stil.css laden). */
+:root{
+ --a:#2a4470;
+ --a-dunkel:#1d3152;
+ --t:#e5e9f1;
+ --af:#bcc7da;
+ --mk:#c24b17;
+}
+
+/* Verhindert 0-px-Kollaps bei SVGs in Flex-Containern */
+.fig-box{display:flex;justify-content:center;align-items:center;margin:4px 0 6px}
+.fig-box svg,.oben svg{width:100%;height:118px;display:block;overflow:visible}
+.oben{display:flex;justify-content:center;align-items:center;margin:2px 0 6px}
+.stage{background:var(--t);border-radius:var(--r);padding:10px 8px;margin:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stage svg{width:100%;max-height:240px;height:auto;display:block;overflow:visible}
+.stage svg text,.oben svg text,.weg svg text,.fig-box svg text{font-family:var(--tx);font-variant-numeric:tabular-nums}
+.weg svg{width:100%;max-height:132px;display:block;margin:6px auto 2px;overflow:visible}
+
+/* Kompakte Trainer-Ergaenzungen */
+.kachel{min-height:64px;padding:8px 12px}
+.kachel b{font-size:18px}
+.kachel span{font-size:14px}
+h1{margin-top:10px;font-size:24px}
+.tkopf{padding:2px 0 4px}
+.aufgabe{min-height:0;padding:2px 0 4px}
+.art{margin-bottom:4px}
+.frage{font-size:26px;gap:4px 8px}
+.satz+.frage{font-size:24px}
+.satz{margin:0 0 4px;font-size:16.5px;line-height:1.32;color:var(--k80);width:100%}
+.rm{min-height:22px;margin-top:4px;font-size:17px}
+.tippzeile{margin-top:3px;font-size:15px}
+.tasten{gap:6px}
+.tasten button{min-height:48px;font-size:23px}
+.unter{margin-top:6px}
+
+/* Ausprobieren: Karten, Pills, Stepper, Chips, Tabellen, Blatt */
+.wz{padding-bottom:0}
+.wz .fuss{padding-bottom:16px}
+.app-karte{margin:8px 0;padding:10px 12px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff}
+.stat-leiste{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:6px 0;padding:7px 10px;border-radius:var(--r);background:var(--t);font:600 14px/1.2 var(--ti);font-variant-numeric:tabular-nums;color:var(--k80);flex-wrap:wrap}
+.stat-leiste b{color:var(--a-dunkel);font-weight:800;white-space:nowrap}
+
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.pill{min-height:44px;min-width:48px;padding:6px 11px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 14.5px var(--ti);color:var(--k);cursor:pointer;transition:border-color .14s ease,background .14s ease}
+.pill:hover{border-color:var(--a)}
+.pill[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+
+.regler-zeile{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+.regler-kopf{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0;font:700 15px var(--ti);color:var(--k80)}
+.regler-kopf b{color:var(--a-dunkel);font-variant-numeric:tabular-nums;font-size:17px;white-space:nowrap}
+.stepper{display:flex;gap:6px;flex:none}
+.stepper button{width:48px;height:46px;border-radius:12px;border:1.5px solid var(--a);background:var(--t);font:800 24px/1 var(--ti);color:var(--a-dunkel);cursor:pointer;touch-action:manipulation;padding:0;display:grid;place-items:center}
+.stepper button:active:not(:disabled){background:var(--af)}
+.stepper button:disabled{opacity:.32;cursor:default}
+
+.chip{font:800 20px/1.1 var(--ti);min-width:2.4em;min-height:44px;padding:0 12px;border:2px solid var(--a);border-radius:10px;background:var(--t);color:var(--k);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-variant-numeric:tabular-nums}
+.chip:active{transform:translateY(1px)}
+
+.meldung{min-height:24px;margin:6px 0 2px;font:700 16.5px/1.3 var(--ti);text-align:center}
+.meldung.gut{color:var(--gut)}
+.meldung.falsch{color:var(--falsch)}
+.erkl{margin:4px 0 6px;font-size:15px;line-height:1.35;color:var(--k80);text-align:center}
+.erkl b{color:var(--a-dunkel)}
+
+.d9-tab{width:100%;border-collapse:collapse;font:600 14.5px/1.25 var(--tx);font-variant-numeric:tabular-nums;margin:6px 0}
+.d9-tab th,.d9-tab td{border:1px solid var(--k20);padding:6px 7px;text-align:left;background:#fff}
+.d9-tab th{background:var(--t);font:700 13.5px var(--ti);color:var(--a-dunkel)}
+.d9-tab td.num,.d9-tab th.num{text-align:right;white-space:nowrap}
+.d9-tab tr.tot td{background:var(--t);font-weight:800}
+.d9-tab svg{display:block;height:20px;width:auto}
+
+.quiz-opts{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin:8px 0}
+.quiz-opt{min-height:54px;padding:10px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;color:var(--k);font:700 15.5px/1.25 var(--ti);font-variant-numeric:tabular-nums;cursor:pointer;text-align:center;transition:border-color .14s ease,background .14s ease}
+.quiz-opt:hover{border-color:var(--a);background:var(--t)}
+.quiz-opt.gut{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.quiz-opt.falsch{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:8px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{display:flex;gap:8px;flex-wrap:wrap}
+.leiste .btn{padding:0 12px;font-size:15.5px;min-height:48px}
+
+/* Bottom-Sheet Ziffern-Tastatur fuer eigene Werte */
+.blatt-hg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.blatt{width:100%;max-width:480px;background:#fff;border-radius:16px 16px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.bkopf{display:flex;justify-content:space-between;align-items:center;font:800 18px var(--ti)}
+.bkopf .x{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;cursor:pointer;margin-right:-10px}
+.bkopf .x svg{width:22px;height:22px}
+.bwert{margin:4px auto 2px;min-height:54px;max-width:240px;border:2.5px solid var(--a);border-radius:12px;display:grid;place-items:center;font:800 32px var(--ti);font-variant-numeric:tabular-nums}
+.bhin{text-align:center;margin:4px 0 8px;font-size:14px;color:var(--k60)}
+.bhin.fehler{color:var(--falsch);font-weight:700}
+
+@media (min-height:720px){
+ .fig-box svg,.oben svg{height:164px}
+ .satz{font-size:19px}
+ .frage{font-size:34px}
+ .tasten button{min-height:54px}
+}
+@media (max-height:700px){
+ .fig-box svg,.oben svg{height:112px}
+ .stage{padding:7px 6px}
+ .stage svg{max-height:205px}
+ .satz{margin:0 0 5px;font-size:15.5px}
+ .frage{font-size:24px;margin:2px 0}
+ .rm{margin-bottom:4px;min-height:22px}
+ .rm:empty{margin-bottom:0}
+}

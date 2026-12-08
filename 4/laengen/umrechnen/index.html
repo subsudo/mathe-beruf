@@ -61,9 +61,34 @@ var FAK = [1000, 10, 10, 10];
 var NAMEN = ['Kilometer', 'Meter', 'Dezimeter', 'Zentimeter', 'Millimeter'];
 var BSPE = [[3.5, 1, 3], [2.4, 0, 1], [450, 3, 1], [85, 4, 2], [1.8, 2, 4], [7500, 1, 0]];
 
-var S = { val: 3.5, von: 1, bis: 3, step: 0 };
+var S = { val: 3.5, von: 1, bis: 3, step: 0, animStep: 0 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
 
 function totalSteps(){ return Math.abs(S.bis - S.von); }
+
+function zeichneStage(){
+  document.getElementById('stage').innerHTML = D.leisteSvg(EINH, FAK, { von: S.von, bis: S.bis, step: S.step, prog: S.animStep, namen: NAMEN });
+}
+
+function animLeiste(ziel, dauer){
+  stopAnim();
+  var von = S.animStep, diff = Math.abs(ziel - von);
+  if (MB.reduziert || diff < 0.01){ S.animStep = ziel; render(); return; }
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.animStep = von + (ziel - von) * e;
+    zeichneStage();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.animStep = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function renderPills(id, sel, cb){
   var box = document.getElementById(id);
@@ -80,15 +105,15 @@ function renderPills(id, sel, cb){
 }
 
 function render(){
-  renderPills('p-von', S.von, function(i){ S.von = i; S.step = 0; render(); });
-  renderPills('p-bis', S.bis, function(i){ S.bis = i; S.step = 0; render(); });
+  renderPills('p-von', S.von, function(i){ stopAnim(); S.von = i; S.step = 0; S.animStep = 0; render(); });
+  renderPills('p-bis', S.bis, function(i){ stopAnim(); S.bis = i; S.step = 0; S.animStep = 0; render(); });
   document.getElementById('c-val').textContent = D.fmt(S.val);
   document.getElementById('lbl-von').textContent = EINH[S.von];
   document.getElementById('lbl-bis').textContent = EINH[S.bis];
 
   var tot = totalSteps();
   var dir = S.bis > S.von ? 1 : S.bis < S.von ? -1 : 0;
-  document.getElementById('stage').innerHTML = D.leisteSvg(EINH, FAK, { von: S.von, bis: S.bis, step: S.step, namen: NAMEN });
+  zeichneStage();
 
   var cur = S.val, zeilen = [];
   for (var s = 0; s < Math.min(S.step, tot); s++){
@@ -120,24 +145,28 @@ function render(){
 }
 
 document.getElementById('c-val').addEventListener('click', function(){
+  stopAnim();
   D.blatt({
     titel: 'Zahl ändern', wert: S.val, komma: true, min: 0.01, max: 99999,
     hinweis: 'Geben Sie eine Länge zwischen 0,01 und 99 999 ein.',
-    onOk: function(v){ S.val = D.clean(v); S.step = 0; render(); }
+    onOk: function(v){ S.val = D.clean(v); S.step = 0; S.animStep = 0; render(); }
   });
 });
 document.getElementById('btn-rnd').addEventListener('click', function(){
+  stopAnim();
   var b = MB.wahl(BSPE);
-  S.val = b[0]; S.von = b[1]; S.bis = b[2]; S.step = 0; render();
+  S.val = b[0]; S.von = b[1]; S.bis = b[2]; S.step = 0; S.animStep = 0; render();
 });
 document.getElementById('btn-step').addEventListener('click', function(){
-  if (S.step < totalSteps()){ S.step++; render(); }
+  if (S.step < totalSteps()){ S.step++; render(); animLeiste(S.step, 420); }
 });
 document.getElementById('btn-all').addEventListener('click', function(){
-  S.step = totalSteps(); render();
+  var tot = totalSteps(), rest = tot - S.step;
+  S.step = tot; render();
+  if (rest > 0) animLeiste(tot, Math.min(1100, rest * 360));
 });
 document.getElementById('btn-reset').addEventListener('click', function(){
-  S.step = 0; render();
+  stopAnim(); S.step = 0; S.animStep = 0; render();
 });
 
 render();

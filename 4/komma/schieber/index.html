@@ -29,7 +29,7 @@
 
  <div class="pills" id="p-ops" role="group" aria-label="Rechenart wählen"></div>
 
- <p class="regel" id="regel">Mal 100: jede 0 schiebt das Komma um <b>1 Stelle nach rechts</b>.</p>
+ <p class="regel" id="regel">Das Komma bleibt fest: Bei · 10 wandern die Ziffern <b>1 Stelle nach links</b>.</p>
 
  <div class="stage" id="stage"></div>
  <ol class="schritte" id="schritte"></ol>
@@ -57,7 +57,12 @@ var OPS = [
   { l: ': 10', k: -1 }, { l: ': 100', k: -2 }, { l: ': 1000', k: -3 }
 ];
 var BSPE = [[2.35, 2], [4.5, 3], [0.8, 1], [45, -2], [3.2, -1], [125, -3]];
-var S = { valStr: '2,35', val: 2.35, k: 2, step: 0 };
+var S = { valStr: '2,35', val: 2.35, k: 2, step: 0, shift: 0 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
 
 function parseParts(s){
   var norm = s.replace('.', ',').replace(/^0+(?=[1-9])/, '');
@@ -65,6 +70,27 @@ function parseParts(s){
   var p = norm.split(',');
   var ganz = p[0] || '0', dec = p[1] || '';
   return { ziffern: ganz + dec, kommaPos: ganz.length };
+}
+
+function zeichneStage(){
+  var pts = parseParts(S.valStr);
+  document.getElementById('stage').innerHTML = D.kommaSchieberSvg(pts.ziffern, pts.kommaPos, S.k, S.shift);
+}
+
+function animShift(zielShift, dauer){
+  stopAnim();
+  var von = S.shift, diff = Math.abs(zielShift - von);
+  if (MB.reduziert || diff < 0.01){ S.shift = zielShift; render(); return; }
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.shift = von + (zielShift - von) * e;
+    zeichneStage();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.shift = zielShift; render(); }
+  }
+  anim = requestAnimationFrame(bild);
 }
 
 function render(){
@@ -75,7 +101,7 @@ function render(){
     b.type = 'button'; b.className = 'pill';
     b.setAttribute('aria-pressed', String(op.k === S.k));
     b.textContent = op.l;
-    b.addEventListener('click', function(){ S.k = op.k; S.step = 0; render(); });
+    b.addEventListener('click', function(){ stopAnim(); S.k = op.k; S.step = 0; S.shift = 0; render(); });
     opsBox.appendChild(b);
   });
 
@@ -83,8 +109,7 @@ function render(){
   document.getElementById('c-val').textContent = D.fmt(S.val);
   document.getElementById('lbl-op').textContent = (dir > 0 ? '· ' : ': ') + Math.pow(10, tot);
 
-  var pts = parseParts(S.valStr);
-  document.getElementById('stage').innerHTML = D.kommaSvg(pts.ziffern, pts.kommaPos, S.k, S.step);
+  zeichneStage();
 
   var cur = S.val, zeilen = [];
   for (var s = 0; s < Math.min(S.step, tot); s++){
@@ -98,8 +123,8 @@ function render(){
   document.getElementById('lbl-erg').textContent = fertig ? D.fmt(cur) : '?';
   document.getElementById('resultat').innerHTML = fertig
     ? '<span class="zahl">' + D.fmt(S.val) + ' ' + (dir > 0 ? '· ' : ': ') + Math.pow(10, tot) + ' = <b>' + D.fmt(cur) + '</b></span>'
-    : 'Sprung ' + S.step + ' von ' + tot + '.';
-  document.getElementById('regel').innerHTML = (dir > 0 ? '<b>Mal ' : '<b>Durch ') + Math.pow(10, tot) + ':</b> Komma um <b>' + tot + (tot === 1 ? ' Stelle' : ' Stellen') + (dir > 0 ? ' nach rechts' : ' nach links') + '</b>.';
+    : 'Schritt ' + S.step + ' von ' + tot + '.';
+  document.getElementById('regel').innerHTML = (dir > 0 ? '<b>Mal ' : '<b>Durch ') + Math.pow(10, tot) + ':</b> Das Komma bleibt fest · Ziffern wandern um <b>' + tot + (tot === 1 ? ' Stelle' : ' Stellen') + (dir > 0 ? ' nach links' : ' nach rechts') + '</b>.';
 
   document.getElementById('btn-step').disabled = fertig;
   document.getElementById('btn-all').disabled = fertig;
@@ -107,24 +132,29 @@ function render(){
 }
 
 document.getElementById('c-val').addEventListener('click', function(){
+  stopAnim();
   D.blatt({
     titel: 'Zahl ändern', wert: S.valStr, komma: true, min: 0.01, max: 9999,
     hinweis: 'z. B. 2,35 oder 45 oder 0,8',
-    onOk: function(v, raw){ S.val = D.clean(v); S.valStr = raw.replace(/,$/, '') || '0'; S.step = 0; render(); }
+    onOk: function(v, raw){ S.val = D.clean(v); S.valStr = raw.replace(/,$/, '') || '0'; S.step = 0; S.shift = 0; render(); }
   });
 });
 document.getElementById('btn-rnd').addEventListener('click', function(){
+  stopAnim();
   var b = MB.wahl(BSPE);
-  S.val = b[0]; S.valStr = String(b[0]).replace('.', ','); S.k = b[1]; S.step = 0; render();
+  S.val = b[0]; S.valStr = String(b[0]).replace('.', ','); S.k = b[1]; S.step = 0; S.shift = 0; render();
 });
 document.getElementById('btn-step').addEventListener('click', function(){
-  if (S.step < Math.abs(S.k)){ S.step++; render(); }
+  var tot = Math.abs(S.k), dir = S.k > 0 ? 1 : -1;
+  if (S.step < tot){ S.step++; render(); animShift(dir * S.step, 420); }
 });
 document.getElementById('btn-all').addEventListener('click', function(){
-  S.step = Math.abs(S.k); render();
+  var tot = Math.abs(S.k), dir = S.k > 0 ? 1 : -1, rest = tot - S.step;
+  S.step = tot; render();
+  if (rest > 0) animShift(dir * tot, Math.min(1100, rest * 360));
 });
 document.getElementById('btn-reset').addEventListener('click', function(){
-  S.step = 0; render();
+  S.step = 0; render(); animShift(0, 420);
 });
 
 render();

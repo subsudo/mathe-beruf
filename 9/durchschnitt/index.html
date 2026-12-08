@@ -1,0 +1,183 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Durchschnitt &amp; Kreis · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 9 «Umgang mit Daten», Seite 9: Durchschnitt berechnen (auch mit 0), rückwärts schliessen und Kreisdiagramme auswerten.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d9.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9, r = D.r, wahl = D.wahl, fmt = D.fmt, w = D.wort;
+
+function genSchnitt(stufe){
+  var n = stufe === 1 ? 3 : stufe === 2 ? 4 : wahl([4, 5]);
+  var target = stufe === 1 ? r(3, 9) : D.clean(r(2, 12) + (Math.random() < 0.35 ? 0.5 : 0));
+  var sum = Math.round(target * n);
+  var arr = [];
+  var rest = sum;
+  for (var i = 0; i < n - 1; i++){
+    var v = (stufe >= 2 && i === 1 && Math.random() < 0.45 && rest <= (n - 1) * 14) ? 0 : r(Math.max(0, Math.floor(target - 4)), Math.min(rest, Math.ceil(target + 4)));
+    arr.push(v);
+    rest -= v;
+  }
+  arr.push(rest);
+  arr = D.shuffle(arr);
+  var mitNull = arr.indexOf(0) >= 0;
+  var ohnNull = mitNull && n > 1 ? D.clean(sum / (n - 1)) : null;
+  return {
+    art: 'Durchschnitt',
+    satz: 'Berechnen Sie den Durchschnitt dieser ' + n + ' Zahlen: <b>' + arr.join('; ') + '</b>.',
+    frage: [w('Durchschnitt:'), '?'],
+    antwort: target,
+    bild: function(){
+      return Math.max.apply(null, arr) <= 12 ? D.ausgleichSvg(arr, { prog: 1, showAvgLine: true }) : '';
+    },
+    weg: [
+      'Zusammenzählen: ' + arr.join(' + ') + ' = ' + sum + '.',
+      'Durch die Anzahl (' + n + (mitNull ? ', auch die 0 zählt mit' : '') + ') teilen: ' + sum + ' : ' + n + ' = <b>' + fmt(target) + '</b>.'
+    ],
+    tipp: 'Alle Zahlen zusammenzählen, dann durch ' + n + ' teilen' + (mitNull ? ' (die 0 zählt beim Zählen der Werte mit!).' : '.'),
+    diagnose: function(v){
+      if (ohnNull != null && Math.abs(v - ohnNull) < 1e-6){
+        return 'Aufgepasst: Auch die 0 zählt als eigener Wert! Es sind ' + n + ' Werte, nicht ' + (n - 1) + '.';
+      }
+    }
+  };
+}
+
+function genRueckwaerts(stufe){
+  var n = stufe === 1 ? 3 : 4;
+  var avg = r(4, stufe === 1 ? 7 : 10);
+  var sum = avg * n;
+  var arr = [];
+  var rSum = 0;
+  for (var i = 0; i < n - 1; i++){
+    var v = r(Math.max(1, avg - 2), Math.min(14, avg + 2));
+    arr.push(v);
+    rSum += v;
+  }
+  var fehlt = sum - rSum;
+  if (fehlt < 0 || fehlt > 18){
+    arr = stufe === 1 ? [4, 6] : [4, 5, 6];
+    avg = 5;
+    sum = avg * arr.length + avg;
+    fehlt = 5;
+    n = arr.length + 1;
+    rSum = sum - fehlt;
+  }
+  return {
+    art: 'Rückwärts',
+    satz: 'Die ersten ' + (n - 1) + ' Werte sind <b>' + arr.join(', ') + '</b>. Mit dem nächsten Wert ist der Durchschnitt genau <b>' + avg + '</b>. Welcher Wert kam dazu?',
+    frage: [w('Fehlender Wert:'), '?'],
+    antwort: fehlt,
+    weg: [
+      n + ' Werte mit Durchschnitt ' + avg + ' geben zusammen: ' + n + ' · ' + avg + ' = ' + sum + '.',
+      'Bisherige Werte: ' + arr.join(' + ') + ' = ' + rSum + '. Es fehlt: ' + sum + ' − ' + rSum + ' = <b>' + fehlt + '</b>.'
+    ],
+    tipp: 'Rechnen Sie zuerst die Gesamtsumme aus: ' + n + ' · ' + avg + '.'
+  };
+}
+
+function genKreis(stufe){
+  var total = stufe === 1 ? wahl([20, 40]) : stufe === 2 ? wahl([40, 80, 100]) : wahl([80, 120, 200]);
+  var muster = wahl([
+    { teile: [{ lab: 'Karte', pct: 50 }, { lab: 'Twint', pct: 25 }, { lab: 'Bar', pct: 25 }], idx: r(0, 2) },
+    { teile: [{ lab: 'Metall', pct: 75 }, { lab: 'Rest', pct: 25 }], idx: r(0, 1) },
+    { teile: [{ lab: 'Vormittag', pct: 50 }, { lab: 'Nachmittag', pct: 25 }, { lab: 'Abend', pct: 25 }], idx: r(1, 2) }
+  ]);
+  var ziel = muster.teile[muster.idx];
+  var erg = Math.round(total * ziel.pct / 100);
+  return {
+    art: 'Kreisdiagramm',
+    satz: 'Insgesamt sind es <b>' + total + '</b>. Wie viele gehören zu <b>«' + ziel.lab + '»</b>?',
+    oben: D.kreisSvg(muster.teile, { total: total, viertelLinien: 0.7 }),
+    frage: [w(ziel.lab + ':'), '?'],
+    antwort: erg,
+    bild: function(){
+      var full = muster.teile.map(function(t){ return { lab: t.lab, pct: t.pct, val: Math.round(total * t.pct / 100) }; });
+      return D.kreisSvg(full, { total: total, viertelLinien: 1, hlIdx: muster.idx, zeigProzent: true, zeigWerte: true });
+    },
+    weg: [
+      '«' + ziel.lab + '» ist im Kreis ' + (ziel.pct === 50 ? 'die Hälfte (50 %)' : ziel.pct === 25 ? 'ein Viertel (25 %)' : 'drei Viertel (75 %)') + '.',
+      ziel.pct + ' % von ' + total + ' = <b>' + erg + '</b>.'
+    ],
+    tipp: 'Teilen Sie den Kreis gedanklich in 4 Viertel (je 25 %).'
+  };
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 2);
+  if (typ === 0){
+    var tage = stufe === 1 ? [3, 0, 5, 4] : wahl([[2, 0, 4, 6], [4, 0, 2, 2], [3, 0, 1, 4, 2]]);
+    var sum = tage.reduce(function(a, b){ return a + b; }, 0);
+    var erg = D.clean(sum / tage.length);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Büro:</b> Reklamationen an ' + tage.length + ' Tagen: <b>' + tage.join('; ') + '</b>. Wie viele sind es im Durchschnitt pro Tag?',
+      frage: [w('Ø pro Tag:'), '?'],
+      antwort: erg,
+      weg: [
+        'Total: ' + tage.join(' + ') + ' = ' + sum + '.',
+        'Auch der Tag mit 0 zählt mit (' + tage.length + ' Tage): ' + sum + ' : ' + tage.length + ' = <b>' + fmt(erg) + '</b>.'
+      ],
+      tipp: 'Zählen Sie unbedingt auch den Tag mit 0 mit!'
+    };
+  }
+  if (typ === 1){
+    var v = stufe === 1 ? wahl([8, 12, 15]) : wahl([12, 14, 18, 25]);
+    var tot = v * 4;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Schreinerei:</b> Ein Viertel (25 %) aller Bretter ist aus Eiche. Das sind <b>' + v + '</b> Bretter. Wie viele Bretter sind es total?',
+      frage: [w('Total:'), '?', w('Bretter')],
+      antwort: tot,
+      weg: [
+        'Ein Viertel = ' + v + ' Bretter.',
+        'Der ganze Bestand (4 Viertel): 4 · ' + v + ' = <b>' + tot + '</b> Bretter.'
+      ],
+      tipp: 'Ein Viertel mal 4 ergibt das Ganze (100 %).'
+    };
+  }
+  var noten = wahl([[4, 5, 6, 5], [4.5, 5.5, 5, 5], [4, 6, 5, 5]]);
+  var sN = noten.reduce(function(a, b){ return a + b; }, 0);
+  var avgN = D.clean(sN / noten.length);
+  return {
+    art: 'Berufsschule',
+    satz: '<b>Notenschnitt:</b> Vier Prüfungen ergaben ' + noten.map(fmt).join('; ') + '. Wie ist der Durchschnitt?',
+    frage: [w('Schnitt:'), '?'],
+    antwort: avgN,
+    weg: [
+      'Summe: ' + sN + ', geteilt durch 4 Prüfungen = <b>' + fmt(avgN) + '</b>.'
+    ],
+    tipp: 'Alle 4 Noten addieren und durch 4 teilen.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd9-durchschnitt',
+  titel: 'Trainer Durchschnitt & Kreis',
+  kopf: '<span>Weiter üben · S. 9</span>',
+  lead: 'Durchschnitt berechnen (auch mit 0), rückwärts rechnen und Kreisdiagramme über Viertel lösen.',
+  komma: true,
+  weiter: { url: 'ausgleich/', art: 'Ausprobieren', titel: 'Säulen ausgleichen (S. 9)' },
+  bereiche: [
+    { id: 'schnitt', name: 'Durchschnitt', info: 'Zusammenzählen und durch die Anzahl teilen (inkl. 0).', gen: genSchnitt },
+    { id: 'rueckwaerts', name: 'Rückwärts', info: 'Den fehlenden Wert zum gewünschten Schnitt finden.', gen: genRueckwaerts },
+    { id: 'kreis', name: 'Kreisdiagramm', info: 'Anteile am Kreis über Hälften und Viertel berechnen.', gen: genKreis },
+    { id: 'beruf', name: 'Im Beruf', info: 'Büro, Schreinerei und Berufsschul-Noten.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

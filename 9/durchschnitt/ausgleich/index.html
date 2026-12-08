@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Durchschnitt: Säulen ausgleichen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 9 «Umgang mit Daten», Seite 9: Kästchen wandern von grossen zu kleinen Säulen, bis alle gleich hoch auf dem Durchschnitt stehen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d9.css">
+<style>
+.saeulen-edit{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:6px;margin-top:6px}
+.ed-card{display:flex;align-items:center;justify-content:space-between;padding:5px 8px;border:1px solid var(--k20);border-radius:var(--r);background:var(--t);font:700 14px var(--ti)}
+.ed-card .stepper button{width:40px;height:38px;font-size:20px;background:#fff}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 9</span></div>
+ <h1 class="tt">Durchschnitt: Säulen ausgleichen</h1>
+ <p class="lead" style="margin-bottom:8px">Gleichen Sie die Säulen gerecht aus: Kästchen von hohen Säulen wandern in tiefe, bis alle gleich hoch sind.</p>
+
+ <div class="pills" id="pre" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-k="service" aria-pressed="true">Service (5, 3, 6, 2)</button>
+  <button type="button" class="pill" data-k="nuller" aria-pressed="false">Mit 0! (3, 0, 5, 4)</button>
+  <button type="button" class="pill" data-k="noten" aria-pressed="false">Noten (5, 4, 6, 5)</button>
+  <button type="button" class="pill" data-k="drei" aria-pressed="false">3 Tage (7, 3, 5)</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span id="st-sum">Total: <b>16</b></span>
+   <span id="st-anz">Anzahl Werte: <b>4</b></span>
+   <span id="st-avg">Ø = <b>4</b></span>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="saeulen-edit" id="edits"></div>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-aus" style="flex:1">Säulen ausgleichen</button>
+   <button type="button" class="btn" id="b-reset">Zurück</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Durchschnitt &amp; Kreis (S. 9)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9;
+var PRESETS = {
+  service: { werte: [5, 3, 6, 2], labels: ['Mo', 'Di', 'Mi', 'Do'] },
+  nuller: { werte: [3, 0, 5, 4], labels: ['Mo', 'Di', 'Mi', 'Do'] },
+  noten: { werte: [5, 4, 6, 5], labels: ['N1', 'N2', 'N3', 'N4'] },
+  drei: { werte: [7, 3, 5], labels: ['Tag 1', 'Tag 2', 'Tag 3'] }
+};
+
+var curKey = 'service';
+var werte = [5, 3, 6, 2];
+var labels = ['Mo', 'Di', 'Mi', 'Do'];
+var prog = 0; // 0 = Ausgangszustand, 1 = ausgeglichen
+var aktAnim = null;
+
+function stopAnim(){ if (aktAnim){ aktAnim.stop(); aktAnim = null; } }
+
+function loadPreset(k){
+  stopAnim();
+  curKey = k;
+  werte = PRESETS[k].werte.slice();
+  labels = PRESETS[k].labels.slice();
+  prog = 0;
+  render();
+}
+
+function render(){
+  document.querySelectorAll('#pre .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.k === curKey));
+  });
+  var sum = werte.reduce(function(a, b){ return a + b; }, 0);
+  var n = werte.length;
+  var avg = D.clean(sum / n);
+  document.getElementById('st-sum').innerHTML = 'Total: <b>' + sum + '</b>';
+  document.getElementById('st-anz').innerHTML = 'Anzahl Werte: <b>' + n + '</b>';
+  document.getElementById('st-avg').innerHTML = 'Ø = <b>' + D.fmt(avg) + '</b>';
+
+  document.getElementById('stage').innerHTML = D.ausgleichSvg(werte, {
+    labels: labels,
+    prog: prog,
+    showAvgLine: prog > 0.15
+  });
+
+  document.getElementById('edits').innerHTML = werte.map(function(w, i){
+    return '<div class="ed-card"><span>' + labels[i] + ': ' + w + '</span>'
+      + '<div class="stepper"><button type="button" data-i="' + i + '" data-d="-1" aria-label="' + labels[i] + ' minus 1">−</button>'
+      + '<button type="button" data-i="' + i + '" data-d="1" aria-label="' + labels[i] + ' plus 1">+</button></div></div>';
+  }).join('');
+
+  var hatNull = werte.indexOf(0) >= 0;
+  var minW = Math.min.apply(null, werte), maxW = Math.max.apply(null, werte);
+  var erkl = document.getElementById('erkl');
+  if (prog < 0.05){
+    erkl.innerHTML = 'Rechnung: (' + werte.join(' + ') + ') : ' + n + ' = ' + sum + ' : ' + n + '. Drücken Sie auf <b>Säulen ausgleichen</b>.'
+      + (hatNull ? ' <b>Wichtig:</b> Die 0 zählt bei den ' + n + ' Werten mit!' : '');
+  } else {
+    erkl.innerHTML = '<b>Ausgeglichen!</b> ' + sum + ' : ' + n + ' = <b>' + D.fmt(avg) + '</b>. Kontrolle: ' + D.fmt(avg) + ' liegt zwischen ' + minW + ' und ' + maxW + '.'
+      + (hatNull ? ' Auch die 0 hat beim Teilen mitgezählt.' : '');
+  }
+
+  document.getElementById('b-aus').disabled = prog >= 0.99;
+  document.getElementById('b-aus').textContent = prog >= 0.99 ? 'Ausgeglichen (Ø ' + D.fmt(avg) + ')' : 'Säulen ausgleichen';
+}
+
+document.querySelectorAll('#pre .pill').forEach(function(b){
+  b.addEventListener('click', function(){ loadPreset(b.dataset.k); });
+});
+document.getElementById('edits').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-i]');
+  if (!b) return;
+  stopAnim();
+  var i = Number(b.dataset.i), d = Number(b.dataset.d);
+  werte[i] = Math.max(0, Math.min(10, werte[i] + d));
+  prog = 0;
+  render();
+});
+document.getElementById('b-aus').addEventListener('click', function(){
+  stopAnim();
+  var von = prog;
+  aktAnim = D.anim(720, function(e){
+    prog = von + (1 - von) * e;
+    render();
+  }, function(){ aktAnim = null; prog = 1; render(); });
+});
+document.getElementById('b-reset').addEventListener('click', function(){
+  stopAnim();
+  var von = prog;
+  if (von <= 0.01){ prog = 0; render(); return; }
+  aktAnim = D.anim(420, function(e){
+    prog = von * (1 - e);
+    render();
+  }, function(){ aktAnim = null; prog = 0; render(); });
+});
+
+loadPreset('service');
+})();
+</script>
+</body>
+</html>

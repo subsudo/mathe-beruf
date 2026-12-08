@@ -1,0 +1,211 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer x auf beiden Seiten · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 13: x auf der Seite mit weniger x beidseitig wegnehmen, dann Schritt für Schritt lösen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, w = D.wort;
+
+function xTerm(k){ return k === 1 ? 'x' : (k + ' · x'); }
+
+function genOhneZahlLinks(stufe){
+  var c = stufe === 1 ? r(1, 3) : r(2, 5);
+  var diff = stufe === 1 ? r(2, 4) : r(2, 6);
+  var a = c + diff;
+  var x = stufe === 1 ? r(2, 9) : stufe === 2 ? r(3, 14) : r(5, 20);
+  var d = diff * x;
+  var lhs = xTerm(a);
+  var rhs = xTerm(c) + ' + ' + d;
+  return {
+    art: 'Ohne Zahl links',
+    satz: 'Nehmen Sie zuerst ' + xTerm(c) + ' auf beiden Seiten weg:',
+    frage: [w(lhs + ' = ' + rhs), w('→'), w('x ='), '?'],
+    antwort: x,
+    weg: [
+      D.glrHtml([
+        [lhs, rhs, '− ' + xTerm(c)],
+        [xTerm(diff), String(d), ': ' + diff],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: (a * x) + ' = ' + (c * x + d) + ' ✓' })
+    ],
+    tipp: 'Rechts stehen weniger x (' + xTerm(c) + '). Rechnen Sie auf beiden Seiten − ' + xTerm(c) + '.'
+  };
+}
+
+function genBeideZahlen(stufe){
+  var c = stufe === 1 ? r(1, 3) : r(2, 6);
+  var diff = stufe === 1 ? r(2, 4) : r(2, 6);
+  var a = c + diff;
+  var x = stufe === 1 ? r(2, 8) : stufe === 2 ? r(3, 12) : r(4, 18);
+  var b = stufe === 1 ? r(2, 10) : r(4, 25);
+  var d = diff * x + b;
+  var lhs = xTerm(a) + ' + ' + b;
+  var rhs = xTerm(c) + ' + ' + d;
+  return {
+    art: 'Zahl auf beiden Seiten',
+    satz: 'Zuerst x weg, dann die einzelne Zahl, dann teilen:',
+    frage: [w(lhs + ' = ' + rhs), w('→'), w('x ='), '?'],
+    antwort: x,
+    weg: [
+      D.glrHtml([
+        [lhs, rhs, '− ' + xTerm(c)],
+        [xTerm(diff) + ' + ' + b, String(d), '− ' + b],
+        [xTerm(diff), String(diff * x), ': ' + diff],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: (a * x + b) + ' = ' + (c * x + d) + ' ✓' })
+    ],
+    tipp: 'Schritt 1: − ' + xTerm(c) + '. Schritt 2: − ' + b + '. Schritt 3: : ' + diff + '.'
+  };
+}
+
+function genWenigerX(stufe){
+  var xLinks = r(0, 1) === 0;
+  var kl = stufe === 1 ? r(1, 3) : r(2, 5);
+  var diff = r(2, 5);
+  var gr = kl + diff;
+  var x = r(3, 14);
+  var bKl = r(2, 12);
+  var dSum = diff * x + bKl; // falls xLinks=true -> kl·x + dSum = gr·x + bKl (sonst negativ vermeiden: einfach gr·x + bKl = kl·x + dSum)
+  var lhs = xTerm(gr) + ' + ' + bKl;
+  var rhs = xTerm(kl) + ' + ' + dSum;
+  var wegStr = '− ' + xTerm(kl);
+  var falschWeg = '− ' + xTerm(gr);
+  var probeSum = gr * x + bKl;
+
+  return {
+    art: 'Welche Seite weniger x?',
+    satz: 'Wählen Sie zuerst die Umformung ohne negative x:',
+    frage: [w(lhs + ' = ' + rhs), w('→'), w('x ='), '?'],
+    antwort: x,
+    vorstufe: {
+      frage: 'Welche Umformung nimmt x von der Seite mit weniger x weg?',
+      richtig: 'kl',
+      mischen: true,
+      okText: 'Genau: | ' + wegStr + '!',
+      optionen: [
+        { id: 'kl', label: '| ' + wegStr, sub: kl + ' ist kleiner als ' + gr },
+        { id: 'gr', label: '| ' + falschWeg, sub: 'würde auf einer Seite negativ' }
+      ],
+      hinweis: function(){ return 'Nehmen Sie ' + xTerm(kl) + ' weg, weil ' + kl + ' kleiner als ' + gr + ' ist.'; }
+    },
+    weg: [
+      D.glrHtml([
+        [lhs, rhs, wegStr],
+        [xTerm(diff) + ' + ' + bKl, String(dSum), '− ' + bKl],
+        [xTerm(diff), String(diff * x), ': ' + diff],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: probeSum + ' = ' + probeSum + ' ✓' })
+    ],
+    tipp: 'Immer die kleinere Anzahl x auf beiden Seiten wegnehmen (| ' + wegStr + ').'
+  };
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 3);
+  var x = stufe === 1 ? r(3, 8) : stufe === 2 ? r(4, 12) : r(5, 16);
+  if (typ === 0){
+    var grund = r(8, 20), pA = r(2, 4), pB = pA + r(2, 4);
+    while ((grund) % (pB - pA) !== 0) grund++;
+    x = grund / (pB - pA);
+    return {
+      art: 'Im Beruf: Vergleichen',
+      satz: '<b>Velomiete:</b> Tarif A: CHF ' + grund + '.– Grundpreis und CHF ' + pA + '.– pro h. Tarif B: CHF ' + pB + '.– pro h. Nach wie vielen h kosten beide gleich viel?',
+      frage: ['?', w('h')],
+      antwort: x,
+      weg: [
+        D.glrHtml([
+          [pB + ' · x', pA + ' · x + ' + grund, '− ' + pA + ' · x'],
+          [xTerm(pB - pA), String(grund), pB - pA > 1 ? (': ' + (pB - pA)) : ''],
+          pB - pA > 1 ? { l: 'x', r: String(x), u: '', hl: true } : null
+        ].filter(Boolean), { probe: (pB * x) + ' = ' + (pA * x + grund) + ' ✓' })
+      ],
+      tipp: 'Gleichung: ' + pB + ' · x = ' + pA + ' · x + ' + grund + '. Erst − ' + pA + ' · x.'
+    };
+  }
+  if (typ === 1){
+    var g1 = r(12, 30), g2 = r(4, 9), c1 = r(1, 3), diff = r(2, 4), c2 = c1 + diff;
+    var restG = diff * x;
+    g1 = g2 + restG;
+    return {
+      art: 'Im Beruf: Vergleichen',
+      satz: '<b>Druckerei:</b> Maschine A hat CHF ' + g1 + '.– Grundpreis und CHF ' + c1 + '.– pro Kopie. Maschine B hat CHF ' + g2 + '.– und CHF ' + c2 + '.– pro Kopie. Wann gleich teuer?',
+      frage: ['?', w('Kopien')],
+      antwort: x,
+      weg: [
+        D.glrHtml([
+          [c2 + ' · x + ' + g2, c1 + ' · x + ' + g1, '− ' + xTerm(c1)],
+          [diff + ' · x + ' + g2, String(g1), '− ' + g2],
+          [diff + ' · x', String(restG), ': ' + diff],
+          { l: 'x', r: String(x), u: '', hl: true }
+        ], { probe: (c2 * x + g2) + ' = ' + (c1 * x + g1) + ' ✓' })
+      ],
+      tipp: 'Setzen Sie beide Kosten gleich: ' + c2 + ' · x + ' + g2 + ' = ' + c1 + ' · x + ' + g1 + '.'
+    };
+  }
+  if (typ === 2){
+    var tagA = r(2, 4), tagB = tagA + r(2, 3), diff2 = tagB - tagA, grundA = diff2 * x;
+    return {
+      art: 'Im Beruf: Vergleichen',
+      satz: '<b>Taxi:</b> Taxi A kostet CHF ' + grundA + '.– Grundtaxe und CHF ' + tagA + '.– pro km. Taxi B kostet CHF ' + tagB + '.– pro km. Bei wie vielen km kosten beide gleich viel?',
+      frage: ['?', w('km')],
+      antwort: x,
+      weg: [
+        D.glrHtml([
+          [tagB + ' · x', tagA + ' · x + ' + grundA, '− ' + tagA + ' · x'],
+          [diff2 + ' · x', String(grundA), ': ' + diff2],
+          { l: 'x', r: String(x), u: '', hl: true }
+        ], { probe: (tagB * x) + ' = ' + (tagA * x + grundA) + ' ✓' })
+      ],
+      tipp: 'Gleichung: ' + tagB + ' · x = ' + tagA + ' · x + ' + grundA + '.'
+    };
+  }
+  var m1 = r(15, 35), m2 = m1 + r(10, 20), diffM = r(2, 5), p1 = r(2, 5), p2 = p1 + diffM;
+  var grundDiff = diffM * x;
+  m2 = m1 + grundDiff;
+  return {
+    art: 'Im Beruf: Vergleichen',
+    satz: '<b>Fitness:</b> Abo 1: CHF ' + m2 + '.– pro Monat und CHF ' + p1 + '.– pro Kurs. Abo 2: CHF ' + m1 + '.– und CHF ' + p2 + '.– pro Kurs. Ab wie vielen Kursen gleich teuer?',
+    frage: ['?', w('Kurse')],
+    antwort: x,
+    weg: [
+      D.glrHtml([
+        [p2 + ' · x + ' + m1, p1 + ' · x + ' + m2, '− ' + p1 + ' · x'],
+        [diffM + ' · x + ' + m1, String(m2), '− ' + m1],
+        [diffM + ' · x', String(grundDiff), ': ' + diffM],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: (p2 * x + m1) + ' = ' + (p1 * x + m2) + ' ✓' })
+    ],
+    tipp: 'Zuerst ' + p1 + ' · x auf beiden Seiten wegnehmen, dann − ' + m1 + '.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-beideseiten',
+  titel: 'Trainer x auf beiden Seiten',
+  kopf: 'Dossier 8 · Weiter üben · S. 13',
+  lead: 'Immer zuerst x auf der Seite mit weniger x wegnehmen.',
+  bereiche: [
+    { id: 'ohne', name: 'Ohne Zahl links', info: 'a · x = c · x + d', gen: genOhneZahlLinks },
+    { id: 'beide', name: 'Zahl beidseitig', info: 'a · x + b = c · x + d', gen: genBeideZahlen },
+    { id: 'weniger', name: 'Weniger x wählen', info: 'Erste Umformung prüfen', gen: genWenigerX },
+    { id: 'beruf', name: 'Im Beruf', info: 'Tarife & Abos vergleichen', gen: genBeruf }
+  ],
+  weiter: { art: 'Ausprobieren', titel: 'Streifen: x auf beiden Seiten (S. 13)', url: 'streifen/' }
+});
+})();
+</script>
+</body>
+</html>

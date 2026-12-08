@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Zwei Schritte am Streifen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Gleichungen», Seite 10: Zuerst + und − wegräumen, dann · und :, sonst bleibt ein Rest.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d5.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 10</span></div>
+ <h1 class="tt">Zwei Schritte am Streifen</h1>
+ <p class="lead" style="margin-bottom:6px">Zuerst <b>+</b> und <b>−</b> weg, danach erst <b>·</b> und <b>:</b>.</p>
+
+ <div class="pills zwei" id="modi" role="group" aria-label="Beispielart">
+  <button type="button" class="pill" data-m="plus" aria-pressed="true">Plus: 3 · x + 40</button>
+  <button type="button" class="pill" data-m="minus" aria-pressed="false">Minus: 4 · x − 12</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Aufgabe: <b id="eq-label">3 · x + 40 = 85</b></span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Neue Gleichung</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="vs-titel" id="schritt-frage" style="margin-top:4px">Welchen Schritt machen Sie zuerst?</p>
+  <div class="pills" id="schritt-wahl"></div>
+  <p class="meldung" id="meldung"></p>
+  <div id="raster"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn" id="b-neu" style="flex:1">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Zwei Schritte (S. 11)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var PLUS_BSP = [
+  { a: 3, b: 40, x: 15 },
+  { a: 4, b: 20, x: 12 },
+  { a: 5, b: 15, x: 9 },
+  { a: 2, b: 30, x: 14 }
+];
+var MINUS_BSP = [
+  { a: 4, b: -12, x: 10 },
+  { a: 3, b: -9, x: 8 },
+  { a: 5, b: -15, x: 7 },
+  { a: 2, b: -14, x: 13 }
+];
+
+var modus = 'plus';
+var idx = 0;
+var cur = PLUS_BSP[0];
+var phase = 0; // 0: Start, 1: Zahl weg, 2: geteilt (gelöst)
+
+function getEq(){
+  var c = cur.a * cur.x + cur.b;
+  var opStr = cur.b >= 0 ? ('+ ' + cur.b) : ('− ' + Math.abs(cur.b));
+  var inv1 = cur.b >= 0 ? ('− ' + cur.b) : ('+ ' + Math.abs(cur.b));
+  var inv2 = ': ' + cur.a;
+  var rest = cur.a * cur.x;
+  var l1 = cur.a + ' · x ' + opStr;
+  var l2 = cur.a + ' · x';
+  var probe = cur.a + ' · ' + cur.x + ' ' + opStr + ' = ' + c + ' ✓';
+  return { c: c, rest: rest, l1: l1, l2: l2, inv1: inv1, inv2: inv2, probe: probe };
+}
+
+function render(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === modus));
+  });
+  var eq = getEq();
+  document.getElementById('eq-label').textContent = eq.l1 + ' = ' + eq.c;
+  document.getElementById('stage').innerHTML = D.preisStreifenSvg(cur.a, cur.b, eq.c, phase, {
+    note: phase === 0 ? 'Streifen zeigt alle Teile des Totals' : phase === 1 ? (cur.a + ' · x = ' + eq.rest + ' bleibt übrig') : ('Jedes x = ' + cur.x)
+  });
+
+  var frage = document.getElementById('schritt-frage');
+  var wahl = document.getElementById('schritt-wahl');
+  var rBox = document.getElementById('raster');
+  var meld = document.getElementById('meldung');
+
+  if (phase === 0){
+    frage.textContent = 'Schritt 1: Welche Umformung zuerst?';
+    var falsch1 = cur.b >= 0 ? ('+ ' + cur.b) : ('− ' + Math.abs(cur.b));
+    var opts = [
+      { id: 'gut', txt: '| ' + eq.inv1 },
+      { id: 'teilen', txt: '| ' + eq.inv2 },
+      { id: 'zeichen', txt: '| ' + falsch1 }
+    ];
+    wahl.innerHTML = opts.map(function(o){
+      return '<button type="button" class="pill" data-opt="' + o.id + '">' + o.txt + '</button>';
+    }).join('');
+    rBox.innerHTML = D.glrHtml([[eq.l1, String(eq.c), '?']], { hl: 0 });
+  } else if (phase === 1){
+    frage.textContent = 'Schritt 2: Wie wird x allein?';
+    var opts2 = [
+      { id: 'gut2', txt: '| ' + eq.inv2 },
+      { id: 'mal', txt: '| · ' + cur.a },
+      { id: 'minus', txt: '| − ' + cur.a }
+    ];
+    wahl.innerHTML = opts2.map(function(o){
+      return '<button type="button" class="pill" data-opt="' + o.id + '">' + o.txt + '</button>';
+    }).join('');
+    rBox.innerHTML = D.glrHtml([
+      [eq.l1, String(eq.c), eq.inv1],
+      { l: eq.l2, r: String(eq.rest), u: '?', hl: true, neu: true }
+    ]);
+  } else {
+    frage.textContent = 'Gelöst und geprüft!';
+    wahl.innerHTML = '';
+    meld.className = 'meldung gut';
+    meld.textContent = 'Schritt für Schritt gelöst: x = ' + cur.x + '.';
+    rBox.innerHTML = D.glrHtml([
+      [eq.l1, String(eq.c), eq.inv1],
+      [eq.l2, String(eq.rest), eq.inv2],
+      { l: 'x', r: String(cur.x), u: '', hl: true, neu: true }
+    ], { probe: eq.probe, probeNeu: true });
+  }
+}
+
+document.getElementById('schritt-wahl').addEventListener('click', function(e){
+  var b = e.target.closest('[data-opt]');
+  if (!b) return;
+  var id = b.dataset.opt;
+  var meld = document.getElementById('meldung');
+  if (phase === 0){
+    if (id === 'gut'){
+      phase = 1;
+      meld.className = 'meldung gut';
+      meld.textContent = 'Richtig! Zuerst die einzelne Zahl wegräumen.';
+      render();
+    } else {
+      b.classList.add('falsch');
+      meld.className = 'meldung falsch';
+      meld.textContent = id === 'teilen'
+        ? ('Noch nicht teilen: zuerst die ' + Math.abs(cur.b) + ' wegräumen!')
+        : 'Falsches Zeichen! Nehmen Sie immer die Gegenoperation.';
+    }
+  } else if (phase === 1){
+    if (id === 'gut2'){
+      phase = 2;
+      render();
+    } else {
+      b.classList.add('falsch');
+      meld.className = 'meldung falsch';
+      meld.textContent = id === 'mal' ? 'Hier steht ' + cur.a + ' · x — das Gegenteil ist :' : 'Nicht abziehen, sondern in ' + cur.a + ' gleiche Teile teilen!';
+    }
+  }
+});
+
+function neu(){
+  phase = 0;
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  render();
+}
+document.getElementById('b-neu').addEventListener('click', neu);
+document.getElementById('b-zuf').addEventListener('click', function(){
+  idx++;
+  cur = modus === 'plus' ? PLUS_BSP[idx % PLUS_BSP.length] : MINUS_BSP[idx % MINUS_BSP.length];
+  neu();
+});
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    modus = p.dataset.m;
+    idx = 0;
+    cur = modus === 'plus' ? PLUS_BSP[0] : MINUS_BSP[0];
+    neu();
+  });
+});
+
+neu();
+window.D5_APP = { getState: function(){ return { modus: modus, phase: phase }; } };
+})();
+</script>
+</body>
+</html>

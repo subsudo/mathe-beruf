@@ -47,24 +47,34 @@
 var D = MB.d6;
 var prod = 24;
 var anz = 3;
+var animN = 3;
+var wavePhase = 0, waveAmp = 0;
+var anim = null;
 
-function wanneSvg(p, n){
-  var dauer = D.clean(p / n);
-  var W = 280, H = 98, bx = 20, bw = 240;
-  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + n + ' Leitungen brauchen ' + D.fmt(dauer) + ' Stunden">'];
-  var u = bw / n;
-  for (var i = 0; i < n; i++){
-    var cx = bx + u * (i + 0.5);
-    o.push('<rect x="' + (cx - 5).toFixed(1) + '" y="4" width="10" height="22" rx="2" fill="#1b65a6"/>');
-    o.push('<line x1="' + cx.toFixed(1) + '" y1="26" x2="' + cx.toFixed(1) + '" y2="42" stroke="#1b65a6" stroke-width="2" stroke-dasharray="3 2"/>');
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneSvg(){
+  document.getElementById('svg-box').innerHTML = D.wanneAnimSvg(prod, animN, anz, { wavePhase: wavePhase, waveAmp: waveAmp });
+}
+
+function animiereZu(zielN){
+  stopAnim();
+  var von = animN, diff = Math.abs(zielN - von);
+  if (MB.reduziert || diff < 0.01){ animN = zielN; waveAmp = 0; render(); return; }
+  var dauer = 460, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    animN = von + (zielN - von) * e;
+    wavePhase = (t - t0) * 0.025;
+    waveAmp = 2.4 * Math.sin(x * Math.PI);
+    zeichneSvg();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; animN = zielN; waveAmp = 0; render(); }
   }
-  o.push('<rect x="' + bx + '" y="42" width="' + bw + '" height="48" rx="6" fill="#f7e4ea" stroke="#333" stroke-width="1.6"/>');
-  var rel = Math.min(1, dauer / p);
-  var mw = Math.max(24, (bw - 8) * rel);
-  o.push('<rect x="' + (bx + 4) + '" y="48" width="' + mw.toFixed(1) + '" height="36" rx="4" fill="#eac1cf" stroke="#ad3a5b" stroke-width="1.4"/>');
-  o.push('<text x="' + (W / 2) + '" y="70" text-anchor="middle" font-size="13" font-weight="800" fill="#822540">' + n + ' × ' + D.fmt(dauer) + ' h = ' + p + '</text>');
-  o.push('</svg>');
-  return o.join('');
+  anim = requestAnimationFrame(bild);
 }
 
 function render(){
@@ -75,7 +85,7 @@ function render(){
   document.getElementById('prod-lab').textContent = prod + ' h';
   document.getElementById('anz-lab').textContent = String(anz);
   document.getElementById('dauer-lab').textContent = D.fmt(dauer) + ' h';
-  document.getElementById('svg-box').innerHTML = wanneSvg(prod, anz);
+  zeichneSvg();
   document.getElementById('komm').textContent =
     anz + ' · ' + D.fmt(dauer) + ' h = ' + prod + '. Mehr Leitungen: Die Dauer teilt sich durch dieselbe Zahl.';
 }
@@ -83,7 +93,11 @@ function render(){
 document.querySelectorAll('#sz .pill').forEach(function(p){
   p.addEventListener('click', function(){ prod = Number(p.dataset.p); render(); });
 });
-document.getElementById('anz').addEventListener('input', function(){ anz = Number(this.value); render(); });
+document.getElementById('anz').addEventListener('input', function(){
+  anz = Number(this.value);
+  render();
+  animiereZu(anz);
+});
 render();
 })();
 </script>

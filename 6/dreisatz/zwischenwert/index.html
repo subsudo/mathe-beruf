@@ -48,6 +48,55 @@ var PAARE = [
 ];
 var idx = 0;
 var weg = 'zw';
+var stageStep = 2; /* 0 = nur Zeile 1, 1 = Zeile 1+2, 2 = alle 3 */
+var animP = 1;
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneSvg(){
+  var q = PAARE[idx];
+  var ziel = D.clean(q.wa / q.a * q.b);
+  if (weg === 'zw'){
+    var teiler = q.a / q.zw, mal = q.b / q.zw, zwPreis = D.clean(q.wa / teiler);
+    var z1 = [String(q.a), D.chf(q.wa)];
+    var z2 = stageStep >= 1 ? [String(q.zw), D.chf(zwPreis)] : [String(q.zw), '?'];
+    var z3 = stageStep >= 2 ? [String(q.b), D.chf(ziel)] : [String(q.b), '?'];
+    var pL = [stageStep >= 1 ? ': ' + teiler : '', stageStep >= 2 ? '· ' + mal : ''];
+    var pR = [stageStep >= 1 ? ': ' + teiler : '', stageStep >= 2 ? '· ' + mal : ''];
+    document.getElementById('svg-box').innerHTML = D.dsSvg(q.sp1, q.sp2, [z1, z2, z3], pL, pR, { animProg: animP, animRow: stageStep });
+  } else {
+    var einsPreis = D.clean(q.wa / q.a);
+    var z1e = [String(q.a), D.chf(q.wa)];
+    var z2e = stageStep >= 1 ? ['1', D.fmt(einsPreis)] : ['1', '?'];
+    var z3e = stageStep >= 2 ? [String(q.b), D.chf(ziel)] : [String(q.b), '?'];
+    var pLe = [stageStep >= 1 ? ': ' + q.a : '', stageStep >= 2 ? '· ' + q.b : ''];
+    var pRe = [stageStep >= 1 ? ': ' + q.a : '', stageStep >= 2 ? '· ' + q.b : ''];
+    document.getElementById('svg-box').innerHTML = D.dsSvg(q.sp1, q.sp2, [z1e, z2e, z3e], pLe, pRe, { animProg: animP, animRow: stageStep });
+  }
+}
+
+function animSeq(){
+  stopAnim();
+  if (MB.reduziert){ stageStep = 2; animP = 1; zeichneSvg(); return; }
+  stageStep = 1; animP = 0;
+  function runRow(r, cb){
+    stageStep = r; animP = 0;
+    var dauer = 420, t0 = null;
+    function bild(t){
+      if (t0 === null) t0 = t;
+      var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+      animP = e;
+      zeichneSvg();
+      if (x < 1) anim = requestAnimationFrame(bild);
+      else { anim = null; animP = 1; zeichneSvg(); if (cb) cb(); }
+    }
+    anim = requestAnimationFrame(bild);
+  }
+  runRow(1, function(){ runRow(2); });
+}
 
 function render(){
   var q = PAARE[idx];
@@ -59,36 +108,26 @@ function render(){
   });
 
   var ziel = D.clean(q.wa / q.a * q.b);
+  zeichneSvg();
   if (weg === 'zw'){
-    var teiler = q.a / q.zw;
-    var mal = q.b / q.zw;
-    var zwPreis = D.clean(q.wa / teiler);
-    document.getElementById('svg-box').innerHTML = D.dsSvg(
-      q.sp1, q.sp2,
-      [[String(q.a), D.chf(q.wa)], [String(q.zw), D.chf(zwPreis)], [String(q.b), D.chf(ziel)]],
-      [': ' + teiler, '· ' + mal], [': ' + teiler, '· ' + mal]
-    );
+    var teiler = q.a / q.zw, zwPreis = D.clean(q.wa / teiler);
     document.getElementById('komm').textContent =
       'Über ' + q.zw + ' (grösster gemeinsamer Teiler von ' + q.a + ' und ' + q.b + ') bleiben alle Zwischenzahlen glatt: CHF ' + D.chf(zwPreis) + ' → CHF ' + D.chf(ziel) + '.';
   } else {
     var einsPreis = D.clean(q.wa / q.a);
-    document.getElementById('svg-box').innerHTML = D.dsSvg(
-      q.sp1, q.sp2,
-      [[String(q.a), D.chf(q.wa)], ['1', D.fmt(einsPreis)], [String(q.b), D.chf(ziel)]],
-      [': ' + q.a, '· ' + q.b], [': ' + q.a, '· ' + q.b]
-    );
     document.getElementById('komm').textContent =
       'Über 1 entsteht zuerst die unhandliche Kommazahl ' + D.fmt(einsPreis) + '... Genau deshalb hilft der Zwischenwert ' + q.zw + '!';
   }
 }
 
 document.querySelectorAll('#sz .pill').forEach(function(p){
-  p.addEventListener('click', function(){ idx = Number(p.dataset.i); render(); });
+  p.addEventListener('click', function(){ idx = Number(p.dataset.i); stageStep = 2; animP = 1; render(); animSeq(); });
 });
 document.querySelectorAll('#weg-seg button').forEach(function(b){
-  b.addEventListener('click', function(){ weg = b.dataset.w; render(); });
+  b.addEventListener('click', function(){ weg = b.dataset.w; stageStep = 2; animP = 1; render(); animSeq(); });
 });
 render();
+animSeq();
 })();
 </script>
 </body>

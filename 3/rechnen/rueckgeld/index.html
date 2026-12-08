@@ -52,6 +52,12 @@ var D = MB.d3;
 var note = 20;
 var preis = 13.45;
 var step = 0; // Start ohne Bogen: Schritt 1 -> naechster Franken, Schritt 2 -> Note
+var aktAnim = null, seqTimer = null;
+
+function stopAnims(){
+  if (aktAnim){ aktAnim.stop(); aktAnim = null; }
+  if (seqTimer){ clearTimeout(seqTimer); seqTimer = null; }
+}
 
 function zieleBerechnen(){
   var nextFr = Math.ceil(preis + 1e-9);
@@ -60,7 +66,7 @@ function zieleBerechnen(){
   return [nextFr, note];
 }
 
-function render(){
+function render(animIdx, animProg){
   document.querySelectorAll('#noten .pill').forEach(function(p){
     p.setAttribute('aria-pressed', String(Number(p.dataset.n) === note));
   });
@@ -72,7 +78,9 @@ function render(){
 
   document.getElementById('stage').innerHTML = D.rechenstrichSvg(preis, ziele, {
     stufe: step,
-    summe: step >= maxStep
+    summe: step >= maxStep,
+    animIdx: animIdx,
+    animProg: animProg
   });
 
   var erkl = document.getElementById('erkl');
@@ -94,8 +102,20 @@ function render(){
   else bn.textContent = '2. Bis zur Note';
 }
 
+function animBogen(idx, dur, done){
+  stopAnims();
+  aktAnim = D.anim(dur || 460, function(p){
+    render(idx, p);
+  }, function(){
+    aktAnim = null;
+    render();
+    if (done) done();
+  });
+}
+
 document.querySelectorAll('#noten .pill').forEach(function(p){
   p.addEventListener('click', function(){
+    stopAnims();
     note = Number(p.dataset.n);
     if (preis >= note) preis = D.clean(note - 3.55);
     step = 0;
@@ -103,6 +123,7 @@ document.querySelectorAll('#noten .pill').forEach(function(p){
   });
 });
 document.getElementById('b-zuf').addEventListener('click', function(){
+  stopAnims();
   var fr = D.r(1, note - 2);
   var rp = D.r(1, 19) * 5;
   preis = D.clean(fr + rp / 100);
@@ -110,6 +131,7 @@ document.getElementById('b-zuf').addEventListener('click', function(){
   render();
 });
 document.getElementById('ch-p').addEventListener('click', function(){
+  stopAnims();
   D.openBlatt({
     titel: 'Preis in CHF eingeben',
     start: D.fmt2(preis),
@@ -126,13 +148,23 @@ document.getElementById('ch-p').addEventListener('click', function(){
 });
 document.getElementById('b-next').addEventListener('click', function(){
   var m = zieleBerechnen().length;
-  if (step < m){ step++; render(); }
+  if (step < m){ step++; animBogen(step - 1, 460); }
 });
 document.getElementById('b-alle').addEventListener('click', function(){
-  step = zieleBerechnen().length;
-  render();
+  var m = zieleBerechnen().length;
+  stopAnims();
+  if (MB.reduziert || step >= m){ step = m; render(); return; }
+  function lauf(){
+    if (step >= m) return;
+    step++;
+    animBogen(step - 1, 420, function(){
+      if (step < m) seqTimer = setTimeout(lauf, 120);
+    });
+  }
+  lauf();
 });
 document.getElementById('b-neu').addEventListener('click', function(){
+  stopAnims();
   step = 0;
   render();
 });

@@ -45,6 +45,20 @@ function shuffle(arr){
   return a;
 }
 
+function cubicSubPath(x0, y0, c1x, c1y, c2x, c2y, x1, y1, t){
+  t = Math.max(0, Math.min(1, t));
+  var q0x = x0 + (c1x - x0) * t, q0y = y0 + (c1y - y0) * t;
+  var q1x = c1x + (c2x - c1x) * t, q1y = c1y + (c2y - c1y) * t;
+  var q2x = c2x + (x1 - c2x) * t, q2y = c2y + (y1 - c2y) * t;
+  var r0x = q0x + (q1x - q0x) * t, r0y = q0y + (q1y - q0y) * t;
+  var r1x = q1x + (q2x - q1x) * t, r1y = q1y + (q2y - q1y) * t;
+  var sx = r0x + (r1x - r0x) * t, sy = r0y + (r1y - r0y) * t;
+  return {
+    d: 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' C' + q0x.toFixed(1) + ' ' + q0y.toFixed(1) + ',' + r0x.toFixed(1) + ' ' + r0y.toFixed(1) + ',' + sx.toFixed(1) + ' ' + sy.toFixed(1),
+    x: sx, y: sy
+  };
+}
+
 /* Kompakte Dreisatz-Tabelle als SVG (2 oder 3 Zeilen; Beere-Farben, optionale Pfeile). */
 function dsSvg(sp1, sp2, zeilen, pfeilL, pfeilR, opts){
   opts = opts || {};
@@ -53,6 +67,9 @@ function dsSvg(sp1, sp2, zeilen, pfeilL, pfeilR, opts){
   var Htot = ty + hh + n * rh + 6;
   var Wtot = 264;
   var umg = !!opts.umgekehrt;
+  var hasAnim = opts.animProg != null;
+  var p = hasAnim ? Math.max(0, Math.min(1, opts.animProg)) : 1;
+  var animRow = opts.animRow != null ? opts.animRow : n - 1;
   var o = ['<svg viewBox="0 0 ' + Wtot + ' ' + Htot + '" role="img" aria-label="Dreisatz-Tabelle">'];
   o.push('<defs>');
   o.push('<marker id="d6p_l" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.2" markerHeight="4.2" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="#ad3a5b"/></marker>');
@@ -71,11 +88,16 @@ function dsSvg(sp1, sp2, zeilen, pfeilL, pfeilR, opts){
   for (var i = 0; i < n; i++){
     var ry = ty + hh + i * rh;
     var zL = zeilen[i][0], zR = zeilen[i][1];
+    var isTarget = hasAnim && i === animRow;
+    if (isTarget){
+      o.push('<g opacity="' + (0.15 + 0.85 * p).toFixed(2) + '" transform="translate(0,' + (-6 * (1 - p)).toFixed(1) + ')">');
+    }
     if (i === n - 1) o.push('<rect x="' + (tx + 1) + '" y="' + (ry + 1) + '" width="' + (tw - 2) + '" height="' + (rh - 2) + '" rx="3" fill="#f7e4ea" opacity=".75"/>');
     var cL = i === 0 ? '#111' : '#822540';
     var cR = zR === '?' ? '#ad3a5b' : i === 0 ? '#111' : (umg ? '#1b65a6' : '#822540');
     o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ry + 15) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + cL + '">' + zL + '</text>');
     o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ry + 15) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="' + cR + '">' + zR + '</text>');
+    if (isTarget) o.push('</g>');
   }
 
   function pfeil(seite, idx0, idx1, label){
@@ -87,13 +109,40 @@ function dsSvg(sp1, sp2, zeilen, pfeilL, pfeilR, opts){
     var col = seite === 'L' ? '#ad3a5b' : (umg ? '#1b65a6' : '#ad3a5b');
     var colTxt = seite === 'L' ? '#822540' : (umg ? '#1b65a6' : '#822540');
     var mk = seite === 'L' ? 'url(#d6p_l)' : 'url(#d6p_r)';
+    var animArrow = hasAnim && idx1 === animRow && p < 0.98;
     if (seite === 'L'){
-      o.push('<path d="M' + (tx - 4) + ' ' + yA + ' C' + (tx - 20) + ' ' + yA + ',' + (tx - 20) + ' ' + yB + ',' + (tx - 5) + ' ' + yB + '" fill="none" stroke="' + col + '" stroke-width="1.5" marker-end="' + mk + '"/>');
-      o.push('<text x="' + (tx - 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="' + colTxt + '">' + label + '</text>');
+      var fullD = 'M' + (tx - 4) + ' ' + yA + ' C' + (tx - 20) + ' ' + yA + ',' + (tx - 20) + ' ' + yB + ',' + (tx - 5) + ' ' + yB;
+      if (animArrow){
+        o.push('<path d="' + fullD + '" fill="none" stroke="' + col + '" stroke-width="1.2" opacity="0.22"/>');
+        if (p > 0.01){
+          var sL = cubicSubPath(tx - 4, yA, tx - 20, yA, tx - 20, yB, tx - 5, yB, p);
+          o.push('<path d="' + sL.d + '" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round"/>');
+          o.push('<circle cx="' + sL.x.toFixed(1) + '" cy="' + sL.y.toFixed(1) + '" r="3.2" fill="' + col + '"/>');
+        }
+        if (p > 0.35){
+          o.push('<text x="' + (tx - 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="' + colTxt + '" opacity="' + Math.min(1, (p - 0.35) / 0.4).toFixed(2) + '">' + label + '</text>');
+        }
+      } else {
+        o.push('<path d="' + fullD + '" fill="none" stroke="' + col + '" stroke-width="1.5" marker-end="' + mk + '"/>');
+        o.push('<text x="' + (tx - 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="end" font-size="10.5" font-weight="800" fill="' + colTxt + '">' + label + '</text>');
+      }
     } else {
       var rx = tx + tw;
-      o.push('<path d="M' + (rx + 4) + ' ' + yA + ' C' + (rx + 20) + ' ' + yA + ',' + (rx + 20) + ' ' + yB + ',' + (rx + 5) + ' ' + yB + '" fill="none" stroke="' + col + '" stroke-width="1.5" marker-end="' + mk + '"/>');
-      o.push('<text x="' + (rx + 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="start" font-size="10.5" font-weight="800" fill="' + colTxt + '">' + label + '</text>');
+      var fullDR = 'M' + (rx + 4) + ' ' + yA + ' C' + (rx + 20) + ' ' + yA + ',' + (rx + 20) + ' ' + yB + ',' + (rx + 5) + ' ' + yB;
+      if (animArrow){
+        o.push('<path d="' + fullDR + '" fill="none" stroke="' + col + '" stroke-width="1.2" opacity="0.22"/>');
+        if (p > 0.01){
+          var sR = cubicSubPath(rx + 4, yA, rx + 20, yA, rx + 20, yB, rx + 5, yB, p);
+          o.push('<path d="' + sR.d + '" fill="none" stroke="' + col + '" stroke-width="1.8" stroke-linecap="round"/>');
+          o.push('<circle cx="' + sR.x.toFixed(1) + '" cy="' + sR.y.toFixed(1) + '" r="3.2" fill="' + col + '"/>');
+        }
+        if (p > 0.35){
+          o.push('<text x="' + (rx + 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="start" font-size="10.5" font-weight="800" fill="' + colTxt + '" opacity="' + Math.min(1, (p - 0.35) / 0.4).toFixed(2) + '">' + label + '</text>');
+        }
+      } else {
+        o.push('<path d="' + fullDR + '" fill="none" stroke="' + col + '" stroke-width="1.5" marker-end="' + mk + '"/>');
+        o.push('<text x="' + (rx + 22) + '" y="' + ((yA + yB) / 2 + 3.5) + '" text-anchor="start" font-size="10.5" font-weight="800" fill="' + colTxt + '">' + label + '</text>');
+      }
     }
   }
 
@@ -222,6 +271,144 @@ if (document.querySelectorAll){
   Array.prototype.forEach.call(document.querySelectorAll('input.d6-range'), stufenknoepfe);
 }
 
+function wanneAnimSvg(prod, nDisp, nTarget, opts){
+  opts = opts || {};
+  var cnt = Math.max(1, Math.min(8, Math.round(nTarget)));
+  var nEff = Math.max(1, nDisp != null ? nDisp : cnt);
+  var dauerZiel = clean(prod / cnt);
+  var W = 288, H = 122, bx = 14, bw = 260, yTop = 30, maxH = 62, yBot = yTop + maxH;
+  var gap = 5, wW = (bw - (cnt - 1) * gap) / cnt;
+  var wH = Math.max(7, maxH * (1 / nEff));
+  var ySurf = yBot - wH;
+  var waveAmp = (opts.waveAmp != null && opts.waveAmp > 0.1 && wW >= 18) ? opts.waveAmp : 0;
+  var ph = opts.wavePhase || 0;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="' + cnt + ' Wannen brauchen ' + fmt(dauerZiel) + ' Stunden">'];
+  for (var i = 0; i < cnt; i++){
+    var wx = bx + i * (wW + gap), cx = wx + wW / 2;
+    o.push('<rect x="' + (cx - 4).toFixed(1) + '" y="4" width="8" height="16" rx="2" fill="#1b65a6"/>');
+    o.push('<line x1="' + cx.toFixed(1) + '" y1="20" x2="' + cx.toFixed(1) + '" y2="' + (yTop - 2) + '" stroke="#1b65a6" stroke-width="1.8" stroke-dasharray="3 2"/>');
+    o.push('<rect x="' + wx.toFixed(1) + '" y="' + yTop + '" width="' + wW.toFixed(1) + '" height="' + maxH + '" rx="4" fill="#fff" stroke="#333" stroke-width="1.4"/>');
+    if (waveAmp > 0.1){
+      var w1 = Math.sin(ph + i * 0.9) * waveAmp, w2 = Math.sin(ph + i * 0.9 + Math.PI) * waveAmp;
+      var pWater = 'M' + (wx + 1).toFixed(1) + ' ' + ySurf.toFixed(1) +
+        ' Q' + (wx + wW * 0.25).toFixed(1) + ' ' + (ySurf + w1).toFixed(1) + ' ' + (wx + wW * 0.5).toFixed(1) + ' ' + ySurf.toFixed(1) +
+        ' T' + (wx + wW - 1).toFixed(1) + ' ' + (ySurf + w2 * 0.4).toFixed(1) +
+        ' L' + (wx + wW - 1).toFixed(1) + ' ' + (yBot - 1) + ' L' + (wx + 1).toFixed(1) + ' ' + (yBot - 1) + ' Z';
+      o.push('<path d="' + pWater + '" fill="#b6d8f2" stroke="#1b65a6" stroke-width="1"/>');
+    } else {
+      o.push('<rect x="' + (wx + 1).toFixed(1) + '" y="' + ySurf.toFixed(1) + '" width="' + Math.max(2, wW - 2).toFixed(1) + '" height="' + Math.max(4, wH - 1).toFixed(1) + '" rx="3" fill="#b6d8f2" stroke="#1b65a6" stroke-width="1"/>');
+    }
+    if (wW >= 36){
+      var lblY = wH >= 18 ? ySurf + wH / 2 + 4 : ySurf - 4;
+      o.push('<text x="' + cx.toFixed(1) + '" y="' + lblY.toFixed(1) + '" text-anchor="middle" font-size="10.5" font-weight="800" fill="#134572">' + fmt(dauerZiel) + ' h</text>');
+    }
+  }
+  if (wW < 36){
+    o.push('<text x="' + (W / 2) + '" y="' + (yTop + 14) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#134572">je ' + fmt(dauerZiel) + ' h</text>');
+  }
+  o.push('<text x="' + (W / 2) + '" y="114" text-anchor="middle" font-size="12.5" font-weight="800" fill="#822540">' + cnt + (cnt === 1 ? ' Wanne' : ' Wannen') + ' × ' + fmt(dauerZiel) + ' h = ' + prod + '</text>');
+  o.push('</svg>');
+  return o.join('');
+}
+
+function einheitBalkenSvg(n, proBlock, z, einh, s1, opts){
+  opts = opts || {};
+  var sp = opts.splitProg != null ? Math.max(0, Math.min(1, opts.splitProg)) : 1;
+  var mp = opts.multProg != null ? Math.max(0, Math.min(1, opts.multProg)) : 1;
+  var W = 280, H = 116, bx = 10, bw = 260;
+  function fs(txt, w){ return Math.max(8.5, Math.min(14.5, (w - 3) / (String(txt).length * 0.62))).toFixed(1); }
+  var gap = 4 * sp;
+  var u = (bw - (n - 1) * gap) / n;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" style="height:auto" role="img" aria-label="Einheitsbalken mit ' + n + ' Blöcken">'];
+  o.push('<text x="' + bx + '" y="14" font-size="13" font-weight="800" fill="#333">Gegeben (' + n + ' ' + einh + '):</text>');
+  for (var i = 0; i < n; i++){
+    var x = bx + i * (u + gap);
+    var akt = i === 0 && sp > 0.1;
+    var rFill = sp < 0.08 ? '#f7e4ea' : (akt ? '#ad3a5b' : '#f7e4ea');
+    o.push('<rect x="' + x.toFixed(1) + '" y="22" width="' + Math.max(8, u).toFixed(1) + '" height="30" rx="' + (sp < 0.08 ? 2 : 4) + '" fill="' + rFill + '" stroke="#822540" stroke-width="1.2"/>');
+    if (sp > 0.15){
+      o.push('<text x="' + (x + u / 2).toFixed(1) + '" y="42" text-anchor="middle" font-size="' + fs(chf(proBlock), u) + '" font-weight="800" fill="' + (akt ? '#fff' : '#822540') + '" opacity="' + Math.min(1, (sp - 0.15) / 0.35).toFixed(2) + '">' + chf(proBlock) + '</text>');
+    }
+  }
+  var zu = Math.min((bw - (n - 1) * 4) / n, (bw - Math.max(0, z - 1) * 3) / Math.max(z, n));
+  var pDrop = Math.max(0, Math.min(1, (sp - 0.2) / 0.8));
+  if (sp >= 0.99 || pDrop > 0.72){
+    var opG = sp >= 0.99 ? 1 : Math.min(1, (pDrop - 0.72) / 0.28);
+    o.push('<text x="' + bx + '" y="70" font-size="13" font-weight="800" fill="#822540" opacity="' + opG.toFixed(2) + '">Gesucht (' + z + ' ' + (z === 1 ? s1 : einh) + '):</text>');
+  }
+  if (sp < 0.99){
+    var dropY = 22 + (78 - 22) * pDrop;
+    var dropW = u + (zu - u) * pDrop;
+    if (pDrop > 0.02){
+      o.push('<rect x="' + bx + '" y="' + dropY.toFixed(1) + '" width="' + dropW.toFixed(1) + '" height="30" rx="4" fill="#ad3a5b" stroke="#822540" stroke-width="1.4" opacity="' + (0.35 + 0.65 * pDrop).toFixed(2) + '"/>');
+      o.push('<text x="' + (bx + dropW / 2).toFixed(1) + '" y="' + (dropY + 20).toFixed(1) + '" text-anchor="middle" font-size="' + fs(chf(proBlock), dropW) + '" font-weight="800" fill="#fff">' + chf(proBlock) + '</text>');
+    }
+  } else {
+    var stepX = zu + 3;
+    for (var j = 0; j < z; j++){
+      var targetX = bx + j * stepX;
+      var x2 = j === 0 ? bx : bx + (targetX - bx) * mp;
+      var op = j === 0 ? 1 : (0.18 + 0.82 * mp);
+      o.push('<rect x="' + x2.toFixed(1) + '" y="78" width="' + Math.max(12, zu).toFixed(1) + '" height="30" rx="4" fill="' + (j === 0 ? '#eac1cf' : '#f3d5e0') + '" stroke="#822540" stroke-width="1.2" opacity="' + op.toFixed(2) + '"/>');
+      if (zu >= 26 && (j === 0 || mp > 0.45)){
+        o.push('<text x="' + (x2 + zu / 2).toFixed(1) + '" y="98" text-anchor="middle" font-size="' + fs(chf(proBlock), zu) + '" font-weight="800" fill="#822540" opacity="' + op.toFixed(2) + '">' + chf(proBlock) + '</text>');
+      }
+    }
+  }
+  o.push('</svg>');
+  return o.join('');
+}
+
+function mischBalkenSvg(s, aDisp, bDisp, aTarget, bTarget, totalDisp){
+  var sumDisp = Math.max(1, aDisp + bDisp);
+  var sumT = Math.max(1, aTarget + bTarget);
+  var pro = totalDisp / sumT;
+  var W = 280, H = 90, bx = 10, bw = 260;
+  var w1 = bw * (aDisp / sumDisp), w2 = bw - w1;
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Mischbalken ' + aTarget + ' zu ' + bTarget + '">'];
+  o.push('<rect x="' + bx + '" y="22" width="' + w1.toFixed(1) + '" height="30" rx="4" fill="#ad3a5b" stroke="#822540" stroke-width="1.3"/>');
+  o.push('<rect x="' + (bx + w1).toFixed(1) + '" y="22" width="' + w2.toFixed(1) + '" height="30" rx="4" fill="#dcecf9" stroke="#1b65a6" stroke-width="1.3"/>');
+  var u1 = w1 / Math.max(1, aTarget), u2 = w2 / Math.max(1, bTarget);
+  for (var i = 1; i < aTarget; i++){
+    o.push('<line x1="' + (bx + i * u1).toFixed(1) + '" y1="22" x2="' + (bx + i * u1).toFixed(1) + '" y2="52" stroke="#fff" stroke-width="1.2" opacity="0.75"/>');
+  }
+  for (var j = 1; j < bTarget; j++){
+    o.push('<line x1="' + (bx + w1 + j * u2).toFixed(1) + '" y1="22" x2="' + (bx + w1 + j * u2).toFixed(1) + '" y2="52" stroke="#1b65a6" stroke-width="1" opacity="0.55"/>');
+  }
+  if (u1 >= 24){
+    for (var k = 0; k < aTarget; k++){
+      o.push('<text x="' + (bx + (k + 0.5) * u1).toFixed(1) + '" y="41" text-anchor="middle" font-size="' + (u1 >= 34 ? 13.5 : 11) + '" font-weight="800" fill="#fff">' + fmt(Math.round(pro * 100) / 100) + '</text>');
+    }
+  }
+  if (u2 >= 24){
+    for (var m = 0; m < bTarget; m++){
+      o.push('<text x="' + (bx + w1 + (m + 0.5) * u2).toFixed(1) + '" y="41" text-anchor="middle" font-size="' + (u2 >= 34 ? 13.5 : 11) + '" font-weight="800" fill="#1b65a6">' + fmt(Math.round(pro * 100) / 100) + '</text>');
+    }
+  }
+  var m1 = Math.round(aTarget * pro * 100) / 100;
+  var m2 = Math.round(bTarget * pro * 100) / 100;
+  o.push('<text x="' + Math.max(bx + 36, Math.min(bx + bw - 36, bx + w1 / 2)).toFixed(1) + '" y="14" text-anchor="middle" font-size="11" font-weight="800" fill="#822540">' + s.n1 + ': ' + fmt(m1) + ' ' + s.einh + '</text>');
+  o.push('<text x="' + Math.max(bx + 36, Math.min(bx + bw - 36, bx + w1 + w2 / 2)).toFixed(1) + '" y="70" text-anchor="middle" font-size="11" font-weight="800" fill="#1b65a6">' + s.n2 + ': ' + fmt(m2) + ' ' + s.einh + '</text>');
+  o.push('</svg>');
+  return o.join('');
+}
+
+function kostenBalkenSvg(s, aDisp, bDisp, aTarget, bTarget){
+  var sum = Math.max(1, aDisp + bDisp);
+  var W = 280, H = 70, bx = 10, bw = 260;
+  var w1 = bw * (aDisp / sum), w2 = bw - w1;
+  var bet1 = Math.round((s.total * aDisp / sum) * 20) / 20;
+  var bet2 = Math.round((s.total * bDisp / sum) * 20) / 20;
+  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kostenverteilung">'
+    + '<rect x="' + bx + '" y="18" width="' + w1.toFixed(1) + '" height="28" rx="4" fill="#ad3a5b" stroke="#822540" stroke-width="1.3"/>'
+    + '<rect x="' + (bx + w1).toFixed(1) + '" y="18" width="' + w2.toFixed(1) + '" height="28" rx="4" fill="#dcecf9" stroke="#1b65a6" stroke-width="1.3"/>'
+    + '<text x="' + (bx + w1 / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">CHF ' + chf(bet1) + '</text>'
+    + '<text x="' + (bx + w1 + w2 / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1b65a6">CHF ' + chf(bet2) + '</text>'
+    + '<text x="' + (bx + w1 / 2).toFixed(1) + '" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#822540">' + s.p1 + ' (' + aTarget + ')</text>'
+    + '<text x="' + (bx + w1 + w2 / 2).toFixed(1) + '" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1b65a6">' + s.p2 + ' (' + bTarget + ')</text>'
+    + '</svg>';
+}
+
 MB.d6 = {
   clean: clean,
   fmt: fmt,
@@ -234,6 +421,10 @@ MB.d6 = {
   dsSvg: dsSvg,
   wtabSvg: wtabSvg,
   balkenSvg: balkenSvg,
-  diagrammSvg: diagrammSvg
+  diagrammSvg: diagrammSvg,
+  wanneAnimSvg: wanneAnimSvg,
+  einheitBalkenSvg: einheitBalkenSvg,
+  mischBalkenSvg: mischBalkenSvg,
+  kostenBalkenSvg: kostenBalkenSvg
 };
 })();

@@ -1,0 +1,187 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Waage: Mal &amp; Geteilt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Gleichungen», Seite 8: Mal wegnehmen durch Teilen in Gruppen, Geteilt wegnehmen durch Vervielfachen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d5.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 8</span></div>
+ <h1 class="tt">Waage: Mal &amp; Geteilt</h1>
+ <p class="lead" style="margin-bottom:6px">Das Gegenteil von <b>·</b> ist <b>:</b> (in Gruppen teilen oder Stücke vervielfachen).</p>
+
+ <div class="pills zwei" id="modi" role="group" aria-label="Gleichungsart">
+  <button type="button" class="pill" data-m="mal" aria-pressed="true">Mal (3 · x = 15)</button>
+  <button type="button" class="pill" data-m="geteilt" aria-pressed="false">Geteilt (x : 7 = 4)</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Aufgabe: <b id="eq-label">3 · x = 15</b></span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Neue Zahlen</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="meldung" id="meldung"></p>
+  <div id="raster"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1">1. Durch 3 teilen</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Mal &amp; Geteilt (S. 9)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var MAL_BSP = [
+  { a: 3, x: 5 },
+  { a: 4, x: 3 },
+  { a: 2, x: 6 },
+  { a: 5, x: 3 },
+  { a: 3, x: 4 }
+];
+var GET_BSP = [
+  { k: 7, teil: 4 },
+  { k: 5, teil: 6 },
+  { k: 4, teil: 8 },
+  { k: 6, teil: 5 },
+  { k: 3, teil: 9 }
+];
+
+var modus = 'mal';
+var idx = 0;
+var curMal = MAL_BSP[0];
+var curGet = GET_BSP[0];
+var step = 0; // mal: 0 Start, 1 geteilt (Linien), 2 gelöst (x = ...); geteilt: 1..k Stücke
+var waage = null;
+var stageEl = document.getElementById('stage');
+
+function render(){
+  document.querySelectorAll('#modi .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.m === modus));
+  });
+  var meld = document.getElementById('meldung');
+  var rBox = document.getElementById('raster');
+  var bn = document.getElementById('b-next');
+
+  if (modus === 'mal'){
+    var prod = curMal.a * curMal.x;
+    document.getElementById('eq-label').textContent = curMal.a + ' · x = ' + prod;
+    if (!waage) waage = D.createWaage(stageEl);
+
+    if (step === 0){
+      waage.set({
+        a: curMal.a, b: 0, c: 0, d: prod, xVal: curMal.x,
+        divideK: 0, onlyFirstGroup: false, groupFade: 1,
+        remSide: null, remCount: 0, addSide: null,
+        tiltDeg: 0, status: 'gut',
+        subLeft: curMal.a + ' gleiche Pakete',
+        subRight: prod + ' kg'
+      });
+      meld.className = 'meldung';
+      meld.textContent = curMal.a + ' gleiche Kisten wiegen ' + prod + ' kg. Wie schwer ist eine?';
+      rBox.innerHTML = D.glrHtml([[curMal.a + ' · x', String(prod), ': ' + curMal.a]], { hl: 0 });
+      bn.disabled = false;
+      bn.textContent = 'In ' + curMal.a + ' Gruppen teilen (| : ' + curMal.a + ')';
+    } else if (step === 1){
+      meld.className = 'meldung gut';
+      meld.textContent = 'Eine Gruppe behalten: x = ' + curMal.x + '.';
+      rBox.innerHTML = D.glrHtml([
+        [curMal.a + ' · x', String(prod), ': ' + curMal.a],
+        { l: 'x', r: String(curMal.x), u: '', hl: true, neu: true }
+      ], { probe: curMal.a + ' · ' + curMal.x + ' = ' + prod + ' ✓', probeNeu: true });
+      bn.disabled = true;
+      bn.textContent = 'Fertig gelöst';
+    }
+  } else {
+    waage = null;
+    var ges = curGet.k * curGet.teil;
+    document.getElementById('eq-label').textContent = 'x : ' + curGet.k + ' = ' + curGet.teil;
+    stageEl.innerHTML = D.kabelMalSvg(curGet.k, curGet.teil, step);
+    if (step < curGet.k){
+      meld.className = 'meldung';
+      meld.textContent = step === 1
+        ? ('1 von ' + curGet.k + ' Stücken ist ' + curGet.teil + ' m. Tipp: Bei x : ' + curGet.k + ' wird x grösser!')
+        : (step + ' von ' + curGet.k + ' Stücken = ' + (step * curGet.teil) + ' m.');
+      rBox.innerHTML = D.glrHtml([['x : ' + curGet.k, String(curGet.teil), '· ' + curGet.k]], { hl: 0 });
+      bn.disabled = false;
+      bn.textContent = step === 1 ? ('Mal ' + curGet.k + ' vervielfachen (| · ' + curGet.k + ')') : ('Weiter (' + step + '/' + curGet.k + ')');
+    } else {
+      meld.className = 'meldung gut';
+      meld.textContent = 'Alle ' + curGet.k + ' Stücke zusammen: x = ' + ges + '.';
+      rBox.innerHTML = D.glrHtml([
+        ['x : ' + curGet.k, String(curGet.teil), '· ' + curGet.k],
+        { l: 'x', r: String(ges), u: '', hl: true, neu: true }
+      ], { probe: ges + ' : ' + curGet.k + ' = ' + curGet.teil + ' ✓', probeNeu: true });
+      bn.disabled = true;
+      bn.textContent = 'Fertig gelöst';
+    }
+  }
+}
+
+document.getElementById('b-next').addEventListener('click', function(){
+  if (modus === 'mal'){
+    if (step !== 0) return;
+    step = 1;
+    var prod = curMal.a * curMal.x;
+    waage.set({ subLeft: '1 Gruppe: x', subRight: '1 Gruppe: ' + curMal.x + ' kg' });
+    waage.animateDivide(curMal.a, function(){ render(); });
+    if (MB.reduziert) render();
+  } else {
+    if (step >= curGet.k) return;
+    if (step === 1 && !MB.reduziert){
+      // Füllt Stücke animiert nacheinander auf
+      var iv = setInterval(function(){
+        step++;
+        render();
+        if (step >= curGet.k) clearInterval(iv);
+      }, 150);
+    } else {
+      step = curGet.k;
+      render();
+    }
+  }
+});
+
+function neu(){
+  step = modus === 'mal' ? 0 : 1;
+  render();
+}
+
+document.getElementById('b-neu').addEventListener('click', neu);
+document.getElementById('b-zuf').addEventListener('click', function(){
+  idx++;
+  if (modus === 'mal') curMal = MAL_BSP[idx % MAL_BSP.length];
+  else curGet = GET_BSP[idx % GET_BSP.length];
+  neu();
+});
+document.querySelectorAll('#modi .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    modus = p.dataset.m;
+    idx = 0;
+    curMal = MAL_BSP[0];
+    curGet = GET_BSP[0];
+    neu();
+  });
+});
+
+neu();
+window.D5_APP = { getState: function(){ return { modus: modus, step: step }; } };
+})();
+</script>
+</body>
+</html>

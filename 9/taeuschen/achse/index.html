@@ -1,0 +1,185 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Achsen-Trick: Täuschen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 9 «Umgang mit Daten», Seite 10: Erkennen, wie abgeschnittene Achsen Unterschiede übertreiben, und Achse auf 0 ziehen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d9.css">
+<style>
+.vergleich-box{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:6px}
+.vbox{padding:8px 10px;border-radius:var(--r);background:var(--t);text-align:center}
+.vbox small{display:block;font:600 13px var(--tx);color:var(--k60)}
+.vbox b{font:800 20px/1.2 var(--ti);color:var(--a-dunkel);font-variant-numeric:tabular-nums}
+.vbox.warn{background:#fdf0ec}
+.vbox.warn b{color:var(--mk)}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 10</span></div>
+ <h1 class="tt">Achsen-Trick: Täuschen</h1>
+ <p class="lead" style="margin-bottom:8px">Ziehen Sie die Achse hinunter auf 0 und beobachten Sie, wie der übertriebene Unterschied verschwindet.</p>
+
+ <div class="pills" id="pre" role="group" aria-label="Beispiel wählen">
+  <button type="button" class="pill" data-k="filiale" aria-pressed="true">Filialen (92 vs. 96)</button>
+  <button type="button" class="pill" data-k="nord" aria-pressed="false">Nord &amp; Süd (40 vs. 45)</button>
+  <button type="button" class="pill" data-k="werbung" aria-pressed="false">Werbung (500 vs. 550)</button>
+  <button type="button" class="pill" data-k="benzin" aria-pressed="false">Benzin (110–114 Rp.)</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Achse beginnt bei: <b id="st-min">90</b></span>
+   <div class="stepper">
+    <button type="button" id="m-runter" aria-label="Achsenstart kleiner">−</button>
+    <button type="button" id="m-rauf" aria-label="Achsenstart grösser">+</button>
+   </div>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="vergleich-box">
+   <div class="vbox" id="box-wirkt"><small>B wirkt … so hoch</small><b id="val-wirkt">3,0-mal</b></div>
+   <div class="vbox"><small>Echter Unterschied</small><b id="val-diff">4 Punkte</b></div>
+  </div>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-null" style="flex:1">Achse auf 0 ziehen</button>
+   <button type="button" class="btn" id="b-trick">Täuschung zeigen</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../../gemischt/"><span><b>Weiter üben</b><span>Trainer Daten gemischt (S. 11)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9;
+var PRESETS = {
+  filiale: {
+    typ: 'saeule', titel: 'Kundenzufriedenheit', einheit: 'Punkte',
+    cutMin: 90, maxY: 100, stepCut: 2, stepNull: 20, stepMove: 10,
+    daten: [{ lab: 'Filiale A', val: 92 }, { lab: 'Filiale B', val: 96 }],
+    loVal: 92, hiVal: 96, nameHi: 'Filiale B', diffLab: '4 Punkte'
+  },
+  nord: {
+    typ: 'saeule', titel: 'Verkaufte Geräte', einheit: 'Stück',
+    cutMin: 35, maxY: 50, stepCut: 5, stepNull: 10, stepMove: 5,
+    daten: [{ lab: 'Nord', val: 40 }, { lab: 'Süd', val: 45 }],
+    loVal: 40, hiVal: 45, nameHi: 'Süd', diffLab: '5 Stück'
+  },
+  werbung: {
+    typ: 'saeule', titel: 'Kunden pro Woche', einheit: 'Kunden',
+    cutMin: 450, maxY: 600, stepCut: 50, stepNull: 100, stepMove: 50,
+    daten: [{ lab: 'Letztes Jahr', val: 500 }, { lab: 'Dieses Jahr', val: 550 }],
+    loVal: 500, hiVal: 550, nameHi: 'Dieses Jahr', diffLab: '50 Kunden'
+  },
+  benzin: {
+    typ: 'linie', titel: 'Benzinpreis Jan bis Apr', einheit: 'Rp.',
+    cutMin: 108, maxY: 120, stepCut: 2, stepNull: 20, stepMove: 10,
+    daten: [{ lab: 'Jan', val: 110 }, { lab: 'Feb', val: 112 }, { lab: 'Mär', val: 111 }, { lab: 'Apr', val: 114 }],
+    loVal: 110, hiVal: 114, nameHi: 'April', diffLab: '4 Rp.'
+  }
+};
+
+var curKey = 'filiale';
+var curMin = 90;
+var aktAnim = null;
+
+function stopAnim(){ if (aktAnim){ aktAnim.stop(); aktAnim = null; } }
+
+function loadPreset(k){
+  stopAnim();
+  curKey = k;
+  curMin = PRESETS[k].cutMin;
+  render();
+}
+
+function stepFuerAchse(p, m){
+  if (m === 0) return p.stepNull;
+  if (p.maxY - m <= p.stepCut * 6) return p.stepCut;
+  return p.stepNull;
+}
+
+function render(){
+  document.querySelectorAll('#pre .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.k === curKey));
+  });
+  var p = PRESETS[curKey];
+  var roundMin = Math.round(curMin);
+  document.getElementById('st-min').textContent = D.fmt(roundMin);
+  document.getElementById('st-min').style.color = roundMin > 0 ? 'var(--mk)' : 'var(--gut)';
+
+  var stp = stepFuerAchse(p, curMin);
+  var opts = {
+    titel: p.titel,
+    einheit: p.einheit,
+    minY: curMin,
+    maxY: p.maxY,
+    step: stp,
+    zeigWerte: true,
+    warnBruch: curMin > 0.5
+  };
+  document.getElementById('stage').innerHTML = p.typ === 'linie'
+    ? D.linieSvg(p.daten, opts)
+    : D.saeulenSvg(p.daten, opts);
+
+  var hLo = Math.max(0.5, p.loVal - curMin);
+  var hHi = Math.max(0.5, p.hiVal - curMin);
+  var verhaeltnis = Math.round((hHi / hLo) * 10) / 10;
+  var boxWirkt = document.getElementById('box-wirkt');
+  boxWirkt.className = 'vbox' + (roundMin > 0 ? ' warn' : '');
+  boxWirkt.querySelector('small').textContent = p.typ === 'linie' ? 'Anstieg wirkt …' : (p.nameHi + ' wirkt … so hoch');
+  document.getElementById('val-wirkt').textContent = D.fmt(verhaeltnis) + '-mal';
+  document.getElementById('val-diff').textContent = p.diffLab;
+
+  var erkl = document.getElementById('erkl');
+  if (roundMin > 0){
+    erkl.innerHTML = '<b>Achtung Täuschung!</b> Die Achse beginnt erst bei <b>' + D.fmt(roundMin) + '</b> statt bei 0. Dadurch wirkt der kleine Unterschied von ' + p.diffLab + ' riesig.';
+  } else {
+    erkl.innerHTML = '<b>Ehrliches Bild ab 0:</b> Mit Achse ab 0 sieht man sofort, wie klein der echte Unterschied (' + p.diffLab + ') wirklich ist.';
+  }
+
+  document.getElementById('b-null').disabled = roundMin === 0;
+  document.getElementById('b-trick').disabled = roundMin === p.cutMin;
+  document.getElementById('m-runter').disabled = roundMin <= 0;
+  document.getElementById('m-rauf').disabled = roundMin >= p.cutMin;
+}
+
+function animToMin(zielMin){
+  stopAnim();
+  var von = curMin;
+  if (Math.abs(zielMin - von) < 0.5){ curMin = zielMin; render(); return; }
+  aktAnim = D.anim(650, function(e){
+    curMin = von + (zielMin - von) * e;
+    render();
+  }, function(){ aktAnim = null; curMin = zielMin; render(); });
+}
+
+document.querySelectorAll('#pre .pill').forEach(function(b){
+  b.addEventListener('click', function(){ loadPreset(b.dataset.k); });
+});
+document.getElementById('b-null').addEventListener('click', function(){ animToMin(0); });
+document.getElementById('b-trick').addEventListener('click', function(){ animToMin(PRESETS[curKey].cutMin); });
+document.getElementById('m-runter').addEventListener('click', function(){
+  var p = PRESETS[curKey];
+  animToMin(Math.max(0, Math.round(curMin) - p.stepMove));
+});
+document.getElementById('m-rauf').addEventListener('click', function(){
+  var p = PRESETS[curKey];
+  animToMin(Math.min(p.cutMin, Math.round(curMin) + p.stepMove));
+});
+
+loadPreset('filiale');
+})();
+</script>
+</body>
+</html>

@@ -102,4 +102,25 @@ MB.stell = function(el, wert, min, max, beiAenderung){
   zeigen();
   return s;
 };
+
+MB.r1 = function(v){ return Math.round(v * 10) / 10; };
+
+MB.anim = function(dur, onFrame, onDone){
+  var id = null, stop = false, t0 = null;
+  if (MB.reduziert || !dur){
+    onFrame(1);
+    if (onDone) onDone();
+    return { stop: function(){} };
+  }
+  function tick(ts){
+    if (stop) return;
+    if (t0 === null) t0 = ts;
+    var p = Math.min(1, (ts - t0) / dur);
+    onFrame(1 - Math.pow(1 - p, 2));
+    if (p < 1) id = requestAnimationFrame(tick);
+    else { id = null; onFrame(1); if (onDone) onDone(); }
+  }
+  id = requestAnimationFrame(tick);
+  return { stop: function(){ stop = true; if (id !== null) cancelAnimationFrame(id); } };
+};
 })();

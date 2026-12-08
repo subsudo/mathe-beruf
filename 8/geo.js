@@ -92,9 +92,22 @@ function rechteckSvg(a, b, opts){
   var u = Math.min(maxPxW / Math.max(a, 1), maxPxH / Math.max(b, 1), 32);
   var W = a * u, H_ = b * u;
   var o = [], r, c;
+  var fr = (mode === 'flaeche' && opts.flaecheReihen != null) ? Math.max(0, Math.min(b, opts.flaecheReihen)) : null;
   if (mode !== 'rand'){
     if (opts.grid === false && mode !== 'flaeche'){
       o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" style="fill:var(--af)" stroke="#222" stroke-width="1.7"/>');
+    } else if (fr !== null){
+      o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" fill="#edf3fa"/>');
+      if (fr > 0.01){
+        o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + (fr * u).toFixed(1) + '" style="fill:var(--af)"/>');
+      }
+      for (r = 0; r < b; r++){
+        for (c = 0; c < a; c++){
+          var st = r < fr - 0.05 ? 'stroke="#fff" stroke-width="1.4"' : 'stroke="#8fa6c7" stroke-width="1.1"';
+          o.push('<rect x="' + (c * u).toFixed(1) + '" y="' + (r * u).toFixed(1) + '" width="' + u.toFixed(1) + '" height="' + u.toFixed(1) + '" fill="none" ' + st + '/>');
+        }
+      }
+      o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" fill="none" stroke="#222" stroke-width="1.7"/>');
     } else {
       for (r = 0; r < b; r++){
         for (c = 0; c < a; c++){
@@ -112,20 +125,51 @@ function rechteckSvg(a, b, opts){
   }
   if (mode === 'kopf' || mode === 'rand'){
     var pf = pfeilDefs(); o.push(pf.defs);
-    o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" fill="none" style="stroke:var(--mk)" stroke-width="2.6"/>');
     var g = 8;
-    var segs = opts.randSchritte != null ? opts.randSchritte : 4;
     var arrows = [
       [W * 0.25, -g, W * 0.75, -g],
       [W + g, H_ * 0.22, W + g, H_ * 0.78],
       [W * 0.75, H_ + g, W * 0.25, H_ + g],
       [-g, H_ * 0.78, -g, H_ * 0.22]
     ];
-    for (var s = 0; s < Math.min(segs, 4); s++){
-      var ar = arrows[s];
-      o.push('<line x1="' + ar[0].toFixed(1) + '" y1="' + ar[1].toFixed(1) + '" x2="' + ar[2].toFixed(1) + '" y2="' + ar[3].toFixed(1) + '" style="stroke:var(--mk)" stroke-width="1.8" marker-end="url(#' + pf.id + ')"/>');
+    if (opts.randProg != null){
+      var rp = Math.max(0, Math.min(4, opts.randProg));
+      var ptsEdge = [[0, 0], [W, 0], [W, H_], [0, H_], [0, 0]];
+      o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" fill="none" stroke="#cbd5e1" stroke-width="1.8"/>');
+      var segPoly = [ptsEdge[0][0].toFixed(1) + ',' + ptsEdge[0][1].toFixed(1)];
+      var dotX = 0, dotY = 0;
+      for (var s = 0; s < 4; s++){
+        var p0 = ptsEdge[s], p1 = ptsEdge[s + 1];
+        if (rp >= s + 1){
+          segPoly.push(p1[0].toFixed(1) + ',' + p1[1].toFixed(1));
+          dotX = p1[0]; dotY = p1[1];
+        } else if (rp > s){
+          var f = rp - s;
+          dotX = p0[0] + (p1[0] - p0[0]) * f;
+          dotY = p0[1] + (p1[1] - p0[1]) * f;
+          segPoly.push(dotX.toFixed(1) + ',' + dotY.toFixed(1));
+          break;
+        }
+      }
+      if (segPoly.length > 1){
+        o.push('<polyline points="' + segPoly.join(' ') + '" fill="none" style="stroke:var(--mk)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>');
+      }
+      for (var sa = 0; sa < 4; sa++){
+        if (rp > sa + 0.35){
+          var ar = arrows[sa];
+          o.push('<line x1="' + ar[0].toFixed(1) + '" y1="' + ar[1].toFixed(1) + '" x2="' + ar[2].toFixed(1) + '" y2="' + ar[3].toFixed(1) + '" style="stroke:var(--mk)" stroke-width="1.8" marker-end="url(#' + pf.id + ')"/>');
+        }
+      }
+      o.push('<circle cx="' + dotX.toFixed(1) + '" cy="' + dotY.toFixed(1) + '" r="5" style="fill:var(--mk)" stroke="#fff" stroke-width="1.4"/>');
+    } else {
+      o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" fill="none" style="stroke:var(--mk)" stroke-width="2.6"/>');
+      var segs = opts.randSchritte != null ? opts.randSchritte : 4;
+      for (var s = 0; s < Math.min(segs, 4); s++){
+        var ar = arrows[s];
+        o.push('<line x1="' + ar[0].toFixed(1) + '" y1="' + ar[1].toFixed(1) + '" x2="' + ar[2].toFixed(1) + '" y2="' + ar[3].toFixed(1) + '" style="stroke:var(--mk)" stroke-width="1.8" marker-end="url(#' + pf.id + ')"/>');
+      }
+      o.push('<circle cx="0" cy="0" r="4" style="fill:var(--mk)"/>');
     }
-    o.push('<circle cx="0" cy="0" r="4" style="fill:var(--mk)"/>');
   }
   if (mode === 'flaeche'){
     var rA = opts.realA != null ? opts.realA : a;
@@ -135,8 +179,10 @@ function rechteckSvg(a, b, opts){
     }
     o.push(tx(W / 2, -10, fmt(rA) + ' Felder pro Reihe', { fs: 13.5, acc: true }));
     var bx = W + 7;
-    o.push('<polyline points="' + bx.toFixed(1) + ',2 ' + (bx + 5).toFixed(1) + ',2 ' + (bx + 5).toFixed(1) + ',' + (H_ - 2).toFixed(1) + ' ' + bx.toFixed(1) + ',' + (H_ - 2).toFixed(1) + '" fill="none" style="stroke:var(--mk)" stroke-width="1.8"/>');
-    o.push(tx(bx + 10, H_ / 2 + 4.5, fmt(rB) + (rB === 1 ? ' Reihe' : ' Reihen'), { fs: 13.5, anc: 'start', acc: true }));
+    var bh = fr !== null ? Math.max(u * 0.4, fr * u) : H_;
+    var dispR = fr !== null ? Math.max(1, Math.min(b, Math.round(fr))) : rB;
+    o.push('<polyline points="' + bx.toFixed(1) + ',2 ' + (bx + 5).toFixed(1) + ',2 ' + (bx + 5).toFixed(1) + ',' + (bh - 2).toFixed(1) + ' ' + bx.toFixed(1) + ',' + (bh - 2).toFixed(1) + '" fill="none" style="stroke:var(--mk)" stroke-width="1.8"/>');
+    o.push(tx(bx + 10, bh / 2 + 4.5, fmt(dispR) + (dispR === 1 ? ' Reihe' : ' Reihen'), { fs: 13.5, anc: 'start', acc: true }));
   }
   var lblA = opts.aLbl != null ? opts.aLbl : (a + ' ' + einh);
   var lblB = opts.bLbl != null ? opts.bLbl : (mode === 'quadrat' ? lblA : (b + ' ' + einh));
@@ -170,49 +216,91 @@ function lFormSvg(W, H_, cutW, cutH, opts){
   var pts = [[0, 0], [topW * u, 0], [topW * u, cutH * u], [W * u, cutH * u], [W * u, H_ * u], [0, H_ * u]];
   var ptStr = pts.map(function(p){ return p[0].toFixed(1) + ',' + p[1].toFixed(1); }).join(' ');
   var o = [], sc = schraffurDefs('#888');
+  var sep = opts.sep != null ? Math.max(0, Math.min(1, opts.sep)) : 0;
+  var ep = opts.ergProg != null ? Math.max(0, Math.min(1, opts.ergProg)) : 1;
+  var hasAnim = opts.sep != null || opts.ergProg != null;
+  function rectGrid(gx, gy, gw, gh){
+    if (opts.grid === false) return;
+    for (var ix = gx + 1; ix < gx + gw; ix++){
+      o.push('<line x1="' + (ix * u).toFixed(1) + '" y1="' + (gy * u).toFixed(1) + '" x2="' + (ix * u).toFixed(1) + '" y2="' + ((gy + gh) * u).toFixed(1) + '" stroke="#fff" stroke-width="1.1"/>');
+    }
+    for (var iy = gy + 1; iy < gy + gh; iy++){
+      o.push('<line x1="' + (gx * u).toFixed(1) + '" y1="' + (iy * u).toFixed(1) + '" x2="' + ((gx + gw) * u).toFixed(1) + '" y2="' + (iy * u).toFixed(1) + '" stroke="#fff" stroke-width="1.1"/>');
+    }
+  }
   if (mode === 'ergaenzen'){
     o.push(sc.defs);
+    var ex = 40 * (1 - ep), ey = -22 * (1 - ep);
+    o.push('<g transform="translate(' + ex.toFixed(1) + ',' + ey.toFixed(1) + ')" opacity="' + (0.35 + 0.65 * ep).toFixed(2) + '">');
     o.push('<rect x="' + (topW * u).toFixed(1) + '" y="0" width="' + (cutW * u).toFixed(1) + '" height="' + (cutH * u).toFixed(1) + '" fill="url(#' + sc.id + ')" style="stroke:var(--mk)" stroke-width="1.8" stroke-dasharray="5 3"/>');
+    o.push(tp((topW + cutW / 2) * u, cutH * u / 2 + 4, '−' + (cutW * cutH) + ' ' + einh + '²', { fs: 11.5, acc: true }));
+    o.push('</g>');
   }
   if (mode === 'zerlegen_h'){
+    var dy1 = -14 * sep, dy2 = 14 * sep;
+    o.push('<g transform="translate(0,' + dy1.toFixed(1) + ')">');
     o.push('<rect x="0" y="0" width="' + (topW * u).toFixed(1) + '" height="' + (cutH * u).toFixed(1) + '" style="fill:var(--af)"/>');
+    rectGrid(0, 0, topW, cutH);
+    o.push('<rect x="0" y="0" width="' + (topW * u).toFixed(1) + '" height="' + (cutH * u).toFixed(1) + '" fill="none" stroke="#222" stroke-width="' + (sep > 0.02 ? '1.7' : '0') + '"/>');
+    o.push(tx(topW * u / 2, -8, topW + ' ' + einh, { fs: 14, w: 800 }));
+    o.push(tp(topW * u / 2, cutH * u / 2 + 4, 'A₁ = ' + (topW * cutH) + ' ' + einh + '²', { fs: 11.5 }));
+    o.push('</g>');
+    o.push('<g transform="translate(0,' + dy2.toFixed(1) + ')">');
     o.push('<rect x="0" y="' + (cutH * u).toFixed(1) + '" width="' + (W * u).toFixed(1) + '" height="' + (rightH * u).toFixed(1) + '" style="fill:#dbe6f4"/>');
+    rectGrid(0, cutH, W, rightH);
+    o.push('<rect x="0" y="' + (cutH * u).toFixed(1) + '" width="' + (W * u).toFixed(1) + '" height="' + (rightH * u).toFixed(1) + '" fill="none" stroke="#222" stroke-width="' + (sep > 0.02 ? '1.7' : '0') + '"/>');
+    o.push(tx(W * u / 2, H_ * u + 19, W + ' ' + einh, { fs: 14, w: 800 }));
+    o.push(tx(W * u + 8, (cutH + rightH / 2) * u + 4, rightH + ' ' + einh, { fs: 14, w: 800, anc: 'start' }));
+    o.push(tp(W * u / 2, (cutH + rightH / 2) * u + 4, 'A₂ = ' + (W * rightH) + ' ' + einh + '²', { fs: 11.5 }));
+    o.push('</g>');
+    if (sep < 0.02){
+      o.push('<polygon points="' + ptStr + '" fill="none" stroke="#222" stroke-width="1.8" stroke-linejoin="round"/>');
+      o.push('<line x1="0" y1="' + (cutH * u).toFixed(1) + '" x2="' + (topW * u).toFixed(1) + '" y2="' + (cutH * u).toFixed(1) + '" style="stroke:var(--mk)" stroke-width="2.4" stroke-dasharray="5 3"/>');
+    }
+    o.push(tx(-8, H_ * u / 2 + 4, H_ + ' ' + einh, { fs: 14, w: 800, anc: 'end' }));
   } else if (mode === 'zerlegen_v'){
+    var dx1 = -16 * sep, dx2 = 16 * sep;
+    o.push('<g transform="translate(' + dx1.toFixed(1) + ',0)">');
     o.push('<rect x="0" y="0" width="' + (topW * u).toFixed(1) + '" height="' + (H_ * u).toFixed(1) + '" style="fill:var(--af)"/>');
+    rectGrid(0, 0, topW, H_);
+    o.push('<rect x="0" y="0" width="' + (topW * u).toFixed(1) + '" height="' + (H_ * u).toFixed(1) + '" fill="none" stroke="#222" stroke-width="' + (sep > 0.02 ? '1.7' : '0') + '"/>');
+    o.push(tx(topW * u / 2, -8, topW + ' ' + einh, { fs: 14, w: 800 }));
+    o.push(tx(-8, H_ * u / 2 + 4, H_ + ' ' + einh, { fs: 14, w: 800, anc: 'end' }));
+    o.push(tp(topW * u / 2, H_ * u / 2 + 4, 'A₁ = ' + (topW * H_) + ' ' + einh + '²', { fs: 11.5 }));
+    o.push('</g>');
+    o.push('<g transform="translate(' + dx2.toFixed(1) + ',0)">');
     o.push('<rect x="' + (topW * u).toFixed(1) + '" y="' + (cutH * u).toFixed(1) + '" width="' + (cutW * u).toFixed(1) + '" height="' + (rightH * u).toFixed(1) + '" style="fill:#dbe6f4"/>');
+    rectGrid(topW, cutH, cutW, rightH);
+    o.push('<rect x="' + (topW * u).toFixed(1) + '" y="' + (cutH * u).toFixed(1) + '" width="' + (cutW * u).toFixed(1) + '" height="' + (rightH * u).toFixed(1) + '" fill="none" stroke="#222" stroke-width="' + (sep > 0.02 ? '1.7' : '0') + '"/>');
+    o.push(tx(W * u + 8, (cutH + rightH / 2) * u + 4, rightH + ' ' + einh, { fs: 14, w: 800, anc: 'start' }));
+    o.push(tp((topW + cutW / 2) * u, (cutH + rightH / 2) * u + 4, 'A₂ = ' + (cutW * rightH) + ' ' + einh + '²', { fs: 11.5 }));
+    o.push('</g>');
+    if (sep < 0.02){
+      o.push('<polygon points="' + ptStr + '" fill="none" stroke="#222" stroke-width="1.8" stroke-linejoin="round"/>');
+      o.push('<line x1="' + (topW * u).toFixed(1) + '" y1="' + (cutH * u).toFixed(1) + '" x2="' + (topW * u).toFixed(1) + '" y2="' + (H_ * u).toFixed(1) + '" style="stroke:var(--mk)" stroke-width="2.4" stroke-dasharray="5 3"/>');
+    }
+    o.push(tx(W * u / 2, H_ * u + 19, W + ' ' + einh, { fs: 14, w: 800 }));
   } else {
     o.push('<polygon points="' + ptStr + '" style="fill:var(--af)"/>');
-  }
-  if (opts.grid !== false){
-    for (var x = 1; x < W; x++){
-      var yt = x <= topW ? 0 : cutH;
-      o.push('<line x1="' + (x * u).toFixed(1) + '" y1="' + (yt * u).toFixed(1) + '" x2="' + (x * u).toFixed(1) + '" y2="' + (H_ * u).toFixed(1) + '" stroke="#fff" stroke-width="1.1"/>');
+    if (opts.grid !== false){
+      for (var x = 1; x < W; x++){
+        var yt = x <= topW ? 0 : cutH;
+        o.push('<line x1="' + (x * u).toFixed(1) + '" y1="' + (yt * u).toFixed(1) + '" x2="' + (x * u).toFixed(1) + '" y2="' + (H_ * u).toFixed(1) + '" stroke="#fff" stroke-width="1.1"/>');
+      }
+      for (var y = 1; y < H_; y++){
+        var xr = y < cutH ? topW : W;
+        o.push('<line x1="0" y1="' + (y * u).toFixed(1) + '" x2="' + (xr * u).toFixed(1) + '" y2="' + (y * u).toFixed(1) + '" stroke="#fff" stroke-width="1.1"/>');
+      }
     }
-    for (var y = 1; y < H_; y++){
-      var xr = y < cutH ? topW : W;
-      o.push('<line x1="0" y1="' + (y * u).toFixed(1) + '" x2="' + (xr * u).toFixed(1) + '" y2="' + (y * u).toFixed(1) + '" stroke="#fff" stroke-width="1.1"/>');
+    o.push('<polygon points="' + ptStr + '" fill="none" stroke="#222" stroke-width="1.8" stroke-linejoin="round"/>');
+    if (mode === 'ergaenzen' && ep > 0.65){
+      o.push(tp(W * u * 0.42, H_ * u * 0.72, 'Gross = ' + (W * H_) + ' ' + einh + '²', { fs: 11.5 }));
     }
+    o.push(tx(topW * u / 2, -8, topW + ' ' + einh, { fs: 14, w: 800 }));
+    o.push(tx(-8, H_ * u / 2 + 4, H_ + ' ' + einh, { fs: 14, w: 800, anc: 'end' }));
+    o.push(tx(W * u / 2, H_ * u + 19, W + ' ' + einh, { fs: 14, w: 800 }));
+    o.push(tx(W * u + 8, (cutH + rightH / 2) * u + 4, rightH + ' ' + einh, { fs: 14, w: 800, anc: 'start' }));
   }
-  o.push('<polygon points="' + ptStr + '" fill="none" stroke="#222" stroke-width="1.8" stroke-linejoin="round"/>');
-
-  if (mode === 'zerlegen_h'){
-    o.push('<line x1="0" y1="' + (cutH * u).toFixed(1) + '" x2="' + (topW * u).toFixed(1) + '" y2="' + (cutH * u).toFixed(1) + '" style="stroke:var(--mk)" stroke-width="2.4" stroke-dasharray="5 3"/>');
-    o.push(tp(topW * u / 2, cutH * u / 2 + 4, 'A₁ = ' + (topW * cutH) + ' ' + einh + '²', { fs: 11.5 }));
-    o.push(tp(W * u / 2, (cutH + rightH / 2) * u + 4, 'A₂ = ' + (W * rightH) + ' ' + einh + '²', { fs: 11.5 }));
-  } else if (mode === 'zerlegen_v'){
-    o.push('<line x1="' + (topW * u).toFixed(1) + '" y1="' + (cutH * u).toFixed(1) + '" x2="' + (topW * u).toFixed(1) + '" y2="' + (H_ * u).toFixed(1) + '" style="stroke:var(--mk)" stroke-width="2.4" stroke-dasharray="5 3"/>');
-    o.push(tp(topW * u / 2, H_ * u / 2 + 4, 'A₁ = ' + (topW * H_) + ' ' + einh + '²', { fs: 11.5 }));
-    o.push(tp((topW + cutW / 2) * u, (cutH + rightH / 2) * u + 4, 'A₂ = ' + (cutW * rightH) + ' ' + einh + '²', { fs: 11.5 }));
-  } else if (mode === 'ergaenzen'){
-    o.push(tp((topW + cutW / 2) * u, cutH * u / 2 + 4, '−' + (cutW * cutH) + ' ' + einh + '²', { fs: 11.5, acc: true }));
-    o.push(tp(W * u * 0.42, H_ * u * 0.72, 'Gross = ' + (W * H_) + ' ' + einh + '²', { fs: 11.5 }));
-  }
-
-  // Aussenmasse
-  o.push(tx(topW * u / 2, -8, topW + ' ' + einh, { fs: 14, w: 800 }));
-  o.push(tx(-8, H_ * u / 2 + 4, H_ + ' ' + einh, { fs: 14, w: 800, anc: 'end' }));
-  o.push(tx(W * u / 2, H_ * u + 19, W + ' ' + einh, { fs: 14, w: 800 }));
-  o.push(tx(W * u + 8, (cutH + rightH / 2) * u + 4, rightH + ' ' + einh, { fs: 14, w: 800, anc: 'start' }));
 
   if (mode === 'masse'){
     o.push('<line x1="' + (topW * u).toFixed(1) + '" y1="0" x2="' + (topW * u).toFixed(1) + '" y2="' + (cutH * u).toFixed(1) + '" style="stroke:var(--mk)" stroke-width="2.6"/>');
@@ -222,7 +310,9 @@ function lFormSvg(W, H_, cutW, cutH, opts){
     o.push(tx(topW * u + 7, cutH * u / 2 + 5, qV, { fs: 15.5, anc: 'start', w: 800, acc: true }));
     o.push(tx((topW + cutW / 2) * u, cutH * u - 7, qH, { fs: 15.5, w: 800, acc: true }));
   }
-  return svgBox(o, -42, -24, W * u + 44, H_ * u + 26, 'L-Form ' + W + ' mal ' + H_ + ' ohne Ecke ' + cutW + ' mal ' + cutH);
+  var lx0 = hasAnim ? -60 : -42, ly0 = hasAnim ? -36 : -24;
+  var lx1 = W * u + (hasAnim ? 62 : 44), ly1 = H_ * u + (hasAnim ? 38 : 26);
+  return svgBox(o, lx0, ly0, lx1, ly1, 'L-Form ' + W + ' mal ' + H_ + ' ohne Ecke ' + cutW + ' mal ' + cutH);
 }
 
 function aussparungSvg(W, H_, w2, h2, opts){
@@ -256,14 +346,34 @@ function dreieckSvg(g, h, opts){
   var hLbl = opts.hLbl || ('h = ' + fmt(h) + ' ' + einh);
   var sc = schraffurDefs('#888');
   var o = [sc.defs];
+  var fold = opts.fold != null ? Math.max(0, Math.min(1, opts.fold)) : null;
   if (mode === 'rechteck'){
-    o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" style="fill:var(--t)" stroke="none"/>');
+    o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" style="fill:var(--t)" stroke="#8fa6c7" stroke-width="1" stroke-dasharray="4 3"/>');
   }
   if (mode === 'haelfte'){
-    o.push('<polygon points="0,0 ' + C[0].toFixed(1) + ',0 0,' + H_.toFixed(1) + '" fill="url(#' + sc.id + ')"/>');
-    o.push('<polygon points="' + W.toFixed(1) + ',0 ' + C[0].toFixed(1) + ',0 ' + W.toFixed(1) + ',' + H_.toFixed(1) + '" fill="url(#' + sc.id + ')"/>');
+    if (fold === null){
+      o.push('<polygon points="0,0 ' + C[0].toFixed(1) + ',0 0,' + H_.toFixed(1) + '" fill="url(#' + sc.id + ')"/>');
+      o.push('<polygon points="' + W.toFixed(1) + ',0 ' + C[0].toFixed(1) + ',0 ' + W.toFixed(1) + ',' + H_.toFixed(1) + '" fill="url(#' + sc.id + ')"/>');
+    } else {
+      o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" fill="none" stroke="#94a3b8" stroke-width="1.2" stroke-dasharray="4 3"/>');
+    }
   }
   o.push('<polygon points="' + A[0] + ',' + A[1].toFixed(1) + ' ' + B[0].toFixed(1) + ',' + B[1].toFixed(1) + ' ' + C[0].toFixed(1) + ',0" style="fill:var(--af)" stroke="#222" stroke-width="1.8" stroke-linejoin="round"/>');
+  if (fold !== null && fold > 0.005){
+    var angL = -180 * fold, angR = 180 * fold;
+    if (C[0] > 1){
+      var mLx = C[0] / 2, mLy = H_ / 2;
+      o.push('<g transform="rotate(' + angL.toFixed(1) + ' ' + mLx.toFixed(1) + ' ' + mLy.toFixed(1) + ')">');
+      o.push('<polygon points="0,' + H_.toFixed(1) + ' ' + C[0].toFixed(1) + ',' + H_.toFixed(1) + ' ' + C[0].toFixed(1) + ',0" style="fill:var(--t)" opacity="0.88" stroke="#222" stroke-width="1.3" stroke-dasharray="3 2"/>');
+      o.push('</g>');
+    }
+    if (W - C[0] > 1){
+      var mRx = (W + C[0]) / 2, mRy = H_ / 2;
+      o.push('<g transform="rotate(' + angR.toFixed(1) + ' ' + mRx.toFixed(1) + ' ' + mRy.toFixed(1) + ')">');
+      o.push('<polygon points="' + C[0].toFixed(1) + ',' + H_.toFixed(1) + ' ' + W.toFixed(1) + ',' + H_.toFixed(1) + ' ' + C[0].toFixed(1) + ',0" style="fill:var(--t)" opacity="0.88" stroke="#222" stroke-width="1.3" stroke-dasharray="3 2"/>');
+      o.push('</g>');
+    }
+  }
   if (mode === 'rechteck' || mode === 'haelfte'){
     o.push('<rect x="0" y="0" width="' + W.toFixed(1) + '" height="' + H_.toFixed(1) + '" fill="none" ' +
            (mode === 'rechteck' ? 'style="stroke:var(--mk)" stroke-width="2.4"' : 'stroke="#777" stroke-width="1.2" stroke-dasharray="4 3"') + '/>');
@@ -294,10 +404,11 @@ function dreieckSvg(g, h, opts){
   if (mode === 'haelfte'){
     o.push(tx(W / 2, -10, 'Fläche: A = ' + fmt(g * h / 2) + ' ' + einh + '²', { fs: 14, w: 800, kobalt: true }));
   }
-  var dx0 = (mode === 'hoehe' || mode === 'umfang') ? -46 : -14;
-  var dy0 = (mode === 'rechteck' || mode === 'haelfte') ? -28 : -10;
-  var dx1 = W + ((mode === 'rechteck' || mode === 'umfang') ? 66 : 16);
-  return svgBox(o, dx0, dy0, dx1, H_ + 28, 'Dreieck Grundlinie ' + g + ' und Höhe ' + h);
+  var dx0 = (mode === 'hoehe' || mode === 'umfang') ? -46 : (fold !== null ? -Math.max(24, H_ * 0.35) : -14);
+  var dy0 = fold !== null ? -Math.max(38, H_ * 0.45) : ((mode === 'rechteck' || mode === 'haelfte') ? -28 : -10);
+  var dx1 = W + ((mode === 'rechteck' || mode === 'umfang') ? 66 : (fold !== null ? Math.max(24, H_ * 0.35) : 16));
+  var dy1 = H_ + (fold !== null ? 30 : 28);
+  return svgBox(o, dx0, dy0, dx1, dy1, 'Dreieck Grundlinie ' + g + ' und Höhe ' + h);
 }
 
 /* ==================================================================
@@ -374,7 +485,7 @@ function bogenPath(cx, cy, r, a1, a2){
 
 function winkelSvg(deg, opts){
   opts = opts || {};
-  var L = 76, cx = deg > 90 ? 96 : 36, cy = 96;
+  var L = 76, cx = (opts.fixedPivot || deg > 90) ? 96 : 36, cy = 96;
   var o = [];
   if (deg > 0) o.push('<path d="' + bogenPath(cx, cy, 34, 0, deg) + '" style="fill:var(--af)"/>');
   if (opts.ref90 !== false && deg !== 90){
@@ -383,18 +494,59 @@ function winkelSvg(deg, opts){
   o.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + L) + '" y2="' + cy + '" stroke="#222" stroke-width="2.2" stroke-linecap="round"/>');
   var ex = cx + L * Math.cos(deg * Math.PI / 180), ey = cy - L * Math.sin(deg * Math.PI / 180);
   o.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + ex.toFixed(1) + '" y2="' + ey.toFixed(1) + '" style="stroke:var(--mk)" stroke-width="2.4" stroke-linecap="round"/>');
-  if (deg === 90) o.push(ra(cx, cy, 1, 0, 0, -1, 11));
+  if (Math.abs(deg - 90) < 0.5) o.push(ra(cx, cy, 1, 0, 0, -1, 11));
   o.push('<circle cx="' + cx + '" cy="' + cy + '" r="3" fill="#222"/>');
   var rl = deg < 40 ? 50 : 46;
   var lx = cx + rl * Math.cos(deg * Math.PI / 360), ly = cy - rl * Math.sin(deg * Math.PI / 360) + 4;
-  o.push(tp(lx, ly, deg + '°', { fs: 13.5, acc: true }));
-  return svgBox(o, 8, 8, Math.max(cx + L + 14, 186), cy + 18, 'Winkel ' + deg + ' Grad');
+  o.push(tp(lx, ly, Math.round(deg) + '°', { fs: 13.5, acc: true }));
+  return svgBox(o, 8, 8, Math.max(cx + L + 14, 186), cy + 18, 'Winkel ' + Math.round(deg) + ' Grad');
 }
 
 function dreieckWinkelSvg(al, be, opts){
   opts = opts || {};
   var ga = 180 - al - be;
   var o = [];
+  if (opts.t != null){
+    var t = Math.max(0, Math.min(1, opts.t));
+    var c = 148;
+    var bSide = c * Math.sin(be * Math.PI / 180) / Math.sin(ga * Math.PI / 180);
+    var A = [24, 102], B = [24 + c, 102];
+    var C = [24 + bSide * Math.cos(al * Math.PI / 180), 102 - bSide * Math.sin(al * Math.PI / 180)];
+    if (C[1] < 14){
+      var scale = 78 / (102 - C[1]);
+      c *= scale; bSide *= scale;
+      B = [24 + c, 102];
+      C = [24 + bSide * Math.cos(al * Math.PI / 180), 102 - bSide * Math.sin(al * Math.PI / 180)];
+    }
+    var tx0 = 110, ty0 = 88;
+    var triOp = Math.max(0, 1 - t * 1.35);
+    if (triOp > 0.02){
+      o.push('<polygon points="' + A[0] + ',' + A[1] + ' ' + B[0].toFixed(1) + ',' + B[1] + ' ' + C[0].toFixed(1) + ',' + C[1].toFixed(1) + '" fill="none" stroke="#222" stroke-width="1.8" stroke-linejoin="round" opacity="' + triOp.toFixed(2) + '"/>');
+    }
+    if (t > 0.4){
+      var lOp = Math.min(1, (t - 0.4) / 0.45);
+      o.push('<line x1="' + (tx0 - 62) + '" y1="' + ty0 + '" x2="' + (tx0 + 62) + '" y2="' + ty0 + '" style="stroke:var(--mk)" stroke-width="2.2" opacity="' + lOp.toFixed(2) + '"/>');
+    }
+    var lerp = function(u0, u1){ return u0 + (u1 - u0) * t; };
+    var rad = lerp(24, 48);
+    var angCA = Math.atan2(-(A[1] - C[1]), A[0] - C[0]) * 180 / Math.PI;
+    var gShift = be - angCA; while (gShift > 180) gShift -= 360; while (gShift < -180) gShift += 360;
+    var secs = [
+      { cx: lerp(B[0], tx0), cy: lerp(B[1], ty0), a0: lerp(180 - be, 0), span: be, fill: 'style="fill:var(--a)" fill-opacity="' + lerp(0.55, 1).toFixed(2) + '"', lbl: be + '°' },
+      { cx: lerp(C[0], tx0), cy: lerp(C[1], ty0), a0: angCA + gShift * t, span: ga, fill: 'fill="#d8dde6"', lbl: ga + '°' },
+      { cx: lerp(A[0], tx0), cy: lerp(A[1], ty0), a0: lerp(0, be + ga), span: al, fill: 'style="fill:var(--af)"', lbl: al + '°' }
+    ];
+    secs.forEach(function(sc){
+      o.push('<path d="' + bogenPath(sc.cx, sc.cy, rad, sc.a0, sc.a0 + sc.span) + '" ' + sc.fill + ' stroke="#222" stroke-width="1.1"/>');
+      var m = (sc.a0 + sc.span / 2) * Math.PI / 180;
+      o.push(tp(sc.cx + rad * 0.62 * Math.cos(m), sc.cy - rad * 0.62 * Math.sin(m) + 4, sc.lbl, { fs: 11.2 }));
+    });
+    if (t > 0.7){
+      o.push('<circle cx="' + tx0 + '" cy="' + ty0 + '" r="3" fill="#222"/>');
+      o.push(tx(tx0, ty0 + 18, 'gerade Linie = 180°', { fs: 12.5, acc: true }));
+    }
+    return svgBox(o, 6, 12, 198, 118, 'Winkelsumme im Dreieck');
+  }
   if (opts.zusammen){
     var cx = 110, cy = 88, r = 56, a0 = 0;
     var items = [[be, 'style="fill:var(--a)"'], [ga, 'fill="#d8dde6"'], [al, 'style="fill:var(--af)"']];
@@ -552,12 +704,17 @@ function quaderSvg(l, b, h, opts){
   } else {
     var F1 = ['style="fill:var(--af)"', 'style="fill:var(--t)"', 'style="fill:var(--am)"'];
     var F2 = ['fill="#fff"', 'fill="#f1f1f1"', 'fill="#d8d8d8"'];
+    var dp = opts.dropProg != null ? Math.max(0, Math.min(1, opts.dropProg)) : 1;
+    var zLift = (1 - dp) * 1.15;
     for (var Z = 0; Z < lagen; Z++){
+      var isDropping = (dp < 1 && Z === lagen - 1);
+      if (isDropping) o.push('<g opacity="' + (0.28 + 0.72 * dp).toFixed(2) + '">');
       for (var Y = b - 1; Y >= 0; Y--){
         for (var X = 0; X < l; X++){
-          wuerfel3d(o, X, Y, Z, u, (mode === 'schichten' && Z % 2 === 1) ? F2 : F1, 0.9);
+          wuerfel3d(o, X, Y, Z + (isDropping ? zLift : 0), u, (mode === 'schichten' && Z % 2 === 1) ? F2 : F1, 0.9);
         }
       }
+      if (isDropping) o.push('</g>');
     }
     if (lagen < h){
       var P = function(X, Y, Z){ return obl(X, Y, Z, u); };
@@ -573,7 +730,7 @@ function quaderSvg(l, b, h, opts){
   o.push(tx(pB[0] + 6, pB[1] + 6, (opts.bLbl || b + ' ' + einh), { fs: 13.5, w: 800, anc: 'start' }));
   o.push(tx(pH[0] - 6, pH[1] + 4.5, (opts.hLbl || h + ' ' + einh), { fs: 13.5, w: 800, anc: 'end' }));
   var x0 = obl(0, 0, 0, u)[0] - 48, x1 = obl(l, b, 0, u)[0] + 50;
-  var y0 = obl(0, b, h, u)[1] - 8, y1 = obl(0, 0, 0, u)[1] + 24;
+  var y0 = obl(0, b, h, u)[1] - (opts.dropProg != null ? u * 1.25 + 8 : 8), y1 = obl(0, 0, 0, u)[1] + 24;
   return svgBox(o, x0, y0, x1, y1, 'Quader ' + l + ' mal ' + b + ' mal ' + h);
 }
 
@@ -790,13 +947,243 @@ function blatt(opts){
   if (bok) bok.addEventListener('click', ok);
 }
 
+function kreisFlaecheAnimSvg(dVal, opts){
+  opts = opts || {};
+  var n = Math.max(8, opts.n || 16);
+  if (n % 2 === 1) n += 1;
+  var m = n / 2;
+  var t = Math.max(0, Math.min(1, opts.t != null ? opts.t : 0));
+  var ease = function(v){ return v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; };
+  var pOpen = ease(Math.max(0, Math.min(1, t / 0.55)));
+  var pJoin = ease(Math.max(0, Math.min(1, (t - 0.45) / 0.55)));
+  var R = 48;
+  var dA = 2 * Math.PI / n, h = dA / 2;
+  var w = 2 * R * Math.sin(h), Hw = R * Math.cos(h);
+  var cx = 148, cy = 78;
+  var totalW = (m + 0.5) * w;
+  var x0 = cx - totalW / 2 + 0.5 * w;
+  var y0 = cy - Hw / 2;
+  var o = [];
+  if (t > 0.85){
+    var opR = Math.min(1, (t - 0.85) / 0.15);
+    o.push('<rect x="' + (x0 - 0.5 * w).toFixed(1) + '" y="' + y0.toFixed(1) + '" width="' + (m * w).toFixed(1) + '" height="' + Hw.toFixed(1) + '" fill="none" style="stroke:var(--mk)" stroke-width="1.6" stroke-dasharray="4 3" opacity="' + opR.toFixed(2) + '"/>');
+  }
+  function wedge(tipX, tipY, th, fill){
+    var x1 = tipX + R * Math.cos(th - h), y1 = tipY + R * Math.sin(th - h);
+    var x2 = tipX + R * Math.cos(th + h), y2 = tipY + R * Math.sin(th + h);
+    var path = 'M ' + tipX.toFixed(1) + ' ' + tipY.toFixed(1) + ' L ' + x1.toFixed(1) + ' ' + y1.toFixed(1) +
+               ' A ' + R + ' ' + R + ' 0 0 1 ' + x2.toFixed(1) + ' ' + y2.toFixed(1) + ' Z';
+    o.push('<path d="' + path + '" ' + fill + ' stroke="#fff" stroke-width="1.1" stroke-linejoin="round"/>');
+  }
+  var gap = 16 * pOpen * (1 - pJoin);
+  for (var i = 0; i < m; i++){
+    var startThT = -Math.PI + (i + 0.5) * dA;
+    var thT = startThT + (-Math.PI / 2 - startThT) * pOpen;
+    var tipXT = cx + (x0 + i * w - cx) * pOpen;
+    var tipYT = cy + (y0 + Hw - gap - cy) * pOpen;
+    wedge(tipXT, tipYT, thT, i % 2 === 0 ? 'style="fill:var(--af)"' : 'fill="#6a95cb"');
+  }
+  for (var j = 0; j < m; j++){
+    var startThB = Math.PI - (j + 0.5) * dA;
+    var thB = startThB + (Math.PI / 2 - startThB) * pOpen;
+    var tipXB = cx + (x0 + (j + 0.5) * w - cx) * pOpen;
+    var tipYB = cy + (y0 + gap - cy) * pOpen;
+    wedge(tipXB, tipYB, thB, j % 2 === 0 ? 'fill="#f1cfb8"' : 'fill="#e5b393"');
+  }
+  var rVal = dVal / 2;
+  var uHalf = clean(Math.round(3.14 * rVal * 100) / 100);
+  if (t < 0.25){
+    var opC = 1 - t / 0.25;
+    o.push('<line x1="' + cx + '" y1="' + cy + '" x2="' + (cx + R) + '" y2="' + cy + '" style="stroke:var(--mk)" stroke-width="2" opacity="' + opC.toFixed(2) + '"/>');
+    o.push(tx(cx + R / 2, cy - 6, 'r = ' + fmt(rVal) + ' cm', { fs: 12, acc: true }));
+  }
+  if (t > 0.78){
+    var opL = Math.min(1, (t - 0.78) / 0.22);
+    o.push('<g opacity="' + opL.toFixed(2) + '">');
+    o.push(tx(cx, y0 + Hw + 18, 'halber Umfang ≈ 3,14 · r = ' + fmt(uHalf) + ' cm', { fs: 12.5, w: 800, acc: true }));
+    o.push(tx(x0 + (m + 0.5) * w + 6, y0 + Hw / 2 + 4, 'r = ' + fmt(rVal), { fs: 12, w: 800, anc: 'start', kobalt: true }));
+    o.push('</g>');
+  }
+  return svgBox(o, 18, 12, 290, 152, 'Kreisfläche in ' + n + ' Tortenstücke zerlegt');
+}
+
+function pythagorasDissectSvg(a, b, c, opts){
+  opts = opts || {};
+  var t = Math.max(0, Math.min(1, opts.t != null ? opts.t : 0));
+  var ease = function(v){ return v < 0.5 ? 2 * v * v : 1 - Math.pow(-2 * v + 2, 2) / 2; };
+  var pMove = ease(Math.max(0, Math.min(1, (t - 0.08) / 0.92)));
+  var u = Math.min(18, 125 / (a + b));
+  function P(X, Y){ return [X * u, -Y * u]; }
+  function clipPoly(poly, px, py, nx, ny){
+    var out = [], len = poly.length;
+    for (var i = 0; i < len; i++){
+      var pA = poly[i], pB = poly[(i + 1) % len];
+      var da = (pA[0] - px) * nx + (pA[1] - py) * ny;
+      var db = (pB[0] - px) * nx + (pB[1] - py) * ny;
+      if (da >= -1e-7){
+        out.push(pA);
+        if (db < -1e-7){
+          var fr = da / (da - db);
+          out.push([pA[0] + fr * (pB[0] - pA[0]), pA[1] + fr * (pB[1] - pA[1])]);
+        }
+      } else if (db >= -1e-7){
+        var fr2 = da / (da - db);
+        out.push([pA[0] + fr2 * (pB[0] - pA[0]), pA[1] + fr2 * (pB[1] - pA[1])]);
+      }
+    }
+    return out;
+  }
+  function polyStr(pts, dx, dy){
+    return pts.map(function(pt){ var q = P(pt[0] + dx, pt[1] + dy); return q[0].toFixed(1) + ',' + q[1].toFixed(1); }).join(' ');
+  }
+  var o = [];
+  o.push('<polygon points="' + polyStr([[0,0],[a,0],[a,-a],[0,-a]], 0, 0) + '" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>');
+  o.push('<polygon points="' + polyStr([[0,0],[0,b],[-b,b],[-b,0]], 0, 0) + '" fill="#f8fafc" stroke="#cbd5e1" stroke-width="1.1"/>');
+  o.push('<polygon points="' + polyStr([[a,0],[0,b],[b,a+b],[a+b,a]], 0, 0) + '" fill="#f8fafc" style="stroke:var(--mk)" stroke-width="1.6" stroke-dasharray="5 3"/>');
+
+  var e1x = -a / c, e1y = b / c;
+  var e2x = b / c, e2y = a / c;
+  var MbX = -b / 2, MbY = b / 2;
+  var sqB = [[-b, 0], [0, 0], [0, b], [-b, b]];
+  var corners = [[a, 0, 1, 1], [0, b, -1, 1], [b, a + b, -1, -1], [a + b, a, 1, -1]];
+  var bCols = ['#b8cce6', '#9ab8df', '#d0dff2', '#7da3d5'];
+  corners.forEach(function(cn, idx){
+    var pl = clipPoly(sqB, MbX, MbY, cn[2] * e1x, cn[2] * e1y);
+    pl = clipPoly(pl, MbX, MbY, cn[3] * e2x, cn[3] * e2y);
+    var dx = (cn[0] - MbX) * pMove, dy = (cn[1] - MbY) * pMove;
+    o.push('<polygon points="' + polyStr(pl, dx, dy) + '" fill="' + bCols[idx] + '" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>');
+  });
+
+  var sqA = [[0, 0], [a, 0], [a, -a], [0, -a]];
+  var adx = (b / 2) * pMove, ady = (a + b / 2) * pMove;
+  o.push('<polygon points="' + polyStr(sqA, adx, ady) + '" fill="#f3d8c4" stroke="#334155" stroke-width="1.2" stroke-linejoin="round"/>');
+
+  var pO = P(0, 0), pA = P(a, 0), pB = P(0, b);
+  o.push('<polygon points="' + pO[0].toFixed(1) + ',' + pO[1].toFixed(1) + ' ' + pA[0].toFixed(1) + ',' + pA[1].toFixed(1) + ' ' + pB[0].toFixed(1) + ',' + pB[1].toFixed(1) + '" fill="#fff" stroke="#222" stroke-width="1.7" stroke-linejoin="round"/>');
+  o.push('<line x1="' + pA[0].toFixed(1) + '" y1="' + pA[1].toFixed(1) + '" x2="' + pB[0].toFixed(1) + '" y2="' + pB[1].toFixed(1) + '" style="stroke:var(--mk)" stroke-width="2.6"/>');
+  o.push(ra(pO[0], pO[1], 1, 0, 0, -1, Math.min(9, u * 0.6)));
+
+  if (t < 0.25){
+    var lpA = P(a / 2, -a / 2), lpB = P(-b / 2, b / 2);
+    o.push(tp(lpA[0], lpA[1] + 4.5, fmt(clean(a * a)), { fs: 13, w: 800 }));
+    o.push(tp(lpB[0], lpB[1] + 4.5, fmt(clean(b * b)), { fs: 13, w: 800 }));
+  }
+  if (t > 0.78){
+    var lpC = P((a + b) / 2, (a + b) / 2);
+    o.push(tp(lpC[0], lpC[1] + 4.5, fmt(clean(c * c)), { fs: 14, w: 800, acc: true }));
+  }
+  return svgBox(o, -b * u - 10, -(a + b) * u - 10, (a + b) * u + 10, a * u + 10, 'Pythagoras Zerlegung');
+}
+
+function cubeNetFoldSvg(cells, angleDeg, opts){
+  opts = opts || {};
+  if (!cells || !cells.length) return svgBox([], 0, 0, 120, 90, 'Leeres Netz');
+  var ang = Math.max(0, Math.min(90, angleDeg != null ? angleDeg : 90)) * Math.PI / 180;
+  var yaw = (opts.yaw != null ? opts.yaw : -34) * Math.PI / 180;
+  var pitch = (opts.pitch != null ? opts.pitch : 28) * Math.PI / 180;
+  var map = {};
+  cells.forEach(function(rc, i){ map[rc[0] + ',' + rc[1]] = { r: rc[0], c: rc[1], idx: i }; });
+  var rootIdx = 0, bestScore = -1, sr = 0, sc_ = 0;
+  cells.forEach(function(rc){ sr += rc[0]; sc_ += rc[1]; });
+  var mr = sr / cells.length, mc = sc_ / cells.length;
+  cells.forEach(function(rc, i){
+    var deg = [[1,0],[-1,0],[0,1],[0,-1]].reduce(function(acc, d){ return acc + (map[(rc[0]+d[0])+','+(rc[1]+d[1])] ? 1 : 0); }, 0);
+    var dist = Math.hypot(rc[0] - mr, rc[1] - mc);
+    var score = deg * 10 - dist;
+    if (score > bestScore){ bestScore = score; rootIdx = i; }
+  });
+  var add = function(a, b, s){ return [a[0] + b[0] * (s != null ? s : 1), a[1] + b[1] * (s != null ? s : 1), a[2] + b[2] * (s != null ? s : 1)]; };
+  var frames = new Array(cells.length);
+  var visited = {};
+  var rc0 = cells[rootIdx];
+  frames[rootIdx] = { C: [0, 0, 0], u: [1, 0, 0], v: [0, 1, 0], n: [0, 0, 1], r: rc0[0], c: rc0[1], idx: rootIdx };
+  visited[rc0[0] + ',' + rc0[1]] = true;
+  var q = [rootIdx];
+  while (q.length){
+    var pid = q.shift();
+    var p = frames[pid];
+    [[0,1],[0,-1],[-1,0],[1,0]].forEach(function(d){
+      var nr = p.r + d[0], nc = p.c + d[1], key = nr + ',' + nc;
+      var nb = map[key];
+      if (!nb || visited[key]) return;
+      visited[key] = true;
+      var dr = d[0], dc = d[1];
+      var step = dc !== 0 ? [p.u[0] * dc, p.u[1] * dc, p.u[2] * dc] : [p.v[0] * (-dr), p.v[1] * (-dr), p.v[2] * (-dr)];
+      var cosA = Math.cos(ang), sinA = Math.sin(ang);
+      var cStep = [step[0]*cosA + p.n[0]*sinA, step[1]*cosA + p.n[1]*sinA, step[2]*cosA + p.n[2]*sinA];
+      var cn    = [-step[0]*sinA + p.n[0]*cosA, -step[1]*sinA + p.n[1]*cosA, -step[2]*sinA + p.n[2]*cosA];
+      var cu = dc !== 0 ? [cStep[0]*dc, cStep[1]*dc, cStep[2]*dc] : p.u;
+      var cv = dr !== 0 ? [cStep[0]*(-dr), cStep[1]*(-dr), cStep[2]*(-dr)] : p.v;
+      var H_ = add(p.C, step, 0.5);
+      var cC = add(H_, cStep, 0.5);
+      frames[nb.idx] = { C: cC, u: cu, v: cv, n: cn, r: nr, c: nc, idx: nb.idx };
+      q.push(nb.idx);
+    });
+  }
+  var collided = {}, hasCol = false;
+  if (ang > 0.44){
+    for (var i = 0; i < frames.length; i++){
+      for (var j = i + 1; j < frames.length; j++){
+        if (!frames[i] || !frames[j]) continue;
+        var distC = Math.hypot(frames[i].C[0] - frames[j].C[0], frames[i].C[1] - frames[j].C[1], frames[i].C[2] - frames[j].C[2]);
+        if (distC < 0.25){ collided[i] = true; collided[j] = true; hasCol = true; }
+      }
+    }
+  }
+  var cY = Math.cos(yaw), sY = Math.sin(yaw), cP = Math.cos(pitch), sP = Math.sin(pitch);
+  var cxMid = 0, cyMid = 0, czMid = 0, cnt = 0;
+  frames.forEach(function(f){ if (f){ cxMid += f.C[0]; cyMid += f.C[1]; czMid += f.C[2]; cnt++; } });
+  if (cnt){ cxMid /= cnt; cyMid /= cnt; czMid /= cnt; }
+  var scale = cnt > 0 ? Math.min(48, 175 / Math.max(3.6, cnt > 1 ? 4.2 : 2)) : 44;
+  function proj(pt){
+    var x = pt[0] - cxMid, y = pt[1] - cyMid, z = pt[2] - czMid;
+    var x1 = x * cY - y * sY, y1 = x * sY + y * cY;
+    var sy = -(z * cP - y1 * sP);
+    var depth = y1 * cP + z * sP;
+    return [x1 * scale, sy * scale, depth];
+  }
+  var faces = [];
+  var pairFill = { p1: '#7da3d5', p2: '#b8cce6', p3: '#dce7f5' };
+  frames.forEach(function(f){
+    if (!f) return;
+    var corners = [
+      add(add(f.C, f.u, -0.5), f.v, 0.5),
+      add(add(f.C, f.u, 0.5), f.v, 0.5),
+      add(add(f.C, f.u, 0.5), f.v, -0.5),
+      add(add(f.C, f.u, -0.5), f.v, -0.5)
+    ].map(proj);
+    var cp = proj(f.C);
+    var cls = opts.pairCls && opts.pairCls[f.idx] ? opts.pairCls[f.idx] : '';
+    var fill = collided[f.idx] ? '#fca5a5' : (pairFill[cls] || 'var(--af)');
+    var st = collided[f.idx] ? 'stroke="#dc2626" stroke-width="2.2"' : 'stroke="#222" stroke-width="1.4"';
+    faces.push({ pts: corners, c2d: cp, depth: cp[2], fill: fill, st: st, num: f.idx + 1, col: !!collided[f.idx] });
+  });
+  faces.sort(function(f1, f2){ return (f2.depth - f1.depth) || ((f1.col ? 1 : 0) - (f2.col ? 1 : 0)); });
+  var minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+  var o = [];
+  faces.forEach(function(fc){
+    var pstr = fc.pts.map(function(pt){
+      if (pt[0] < minX) minX = pt[0]; if (pt[0] > maxX) maxX = pt[0];
+      if (pt[1] < minY) minY = pt[1]; if (pt[1] > maxY) maxY = pt[1];
+      return pt[0].toFixed(1) + ',' + pt[1].toFixed(1);
+    }).join(' ');
+    var fop = hasCol ? (fc.col ? '0.86' : '0.68') : (ang > 0.3 ? '0.92' : '1');
+    o.push('<polygon points="' + pstr + '" fill="' + fc.fill + '" fill-opacity="' + fop + '" ' + fc.st + ' stroke-linejoin="round"/>');
+    o.push(tp(fc.c2d[0], fc.c2d[1] + 4, String(fc.num), { fs: 12.5, w: 800, acc: fc.col }));
+  });
+  if (minX === Infinity){ minX = -60; maxX = 60; minY = -60; maxY = 60; }
+  var padW = Math.max(0, (190 - (maxX - minX)) / 2), padH = Math.max(0, (145 - (maxY - minY)) / 2);
+  return svgBox(o, minX - 18 - padW, minY - 16 - padH, maxX + 18 + padW, maxY + 16 + padH, 'Würfelnetz gefaltet ' + Math.round(angleDeg || 0) + ' Grad');
+}
+
 MB.d8 = {
   clean: clean, fmt: fmt, tok: tok, wort: wort, H: H, shuffle: shuffle, blatt: blatt,
   ra: ra, tp: tp, tx: tx, bogenPath: bogenPath,
   rechteckSvg: rechteckSvg, lFormSvg: lFormSvg, aussparungSvg: aussparungSvg,
-  dreieckSvg: dreieckSvg, pythagorasSvg: pythagorasSvg,
+  dreieckSvg: dreieckSvg, pythagorasSvg: pythagorasSvg, pythagorasDissectSvg: pythagorasDissectSvg,
   winkelSvg: winkelSvg, dreieckWinkelSvg: dreieckWinkelSvg,
-  kreisSvg: kreisSvg, quaderSvg: quaderSvg, quaderNetzSvg: quaderNetzSvg,
+  kreisSvg: kreisSvg, kreisFlaecheAnimSvg: kreisFlaecheAnimSvg,
+  quaderSvg: quaderSvg, quaderNetzSvg: quaderNetzSvg, cubeNetFoldSvg: cubeNetFoldSvg,
   zylinderSvg: zylinderSvg, gebaeudeSvg: gebaeudeSvg, isValidCubeNet: isValidCubeNet
 };
 })();

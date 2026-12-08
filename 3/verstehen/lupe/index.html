@@ -80,7 +80,9 @@ var D = MB.d3;
 var tab = 'lupe';
 var val = 2.40;
 var shownVal = 2.40;
-var animId = null;
+var shownZoom = 2.4;
+var zoomOpen = 1;
+var aktAnim = null, tafelAnim = null;
 
 var PAARE = [
   { a: '0,9', b: '0,15' },
@@ -95,34 +97,54 @@ function fmt2(x){
   return D.fmt2(x);
 }
 
+function zoomVon(v){
+  var g = Math.floor(v + 1e-9);
+  var z = Math.floor((v * 10 + 1e-6)) % 10;
+  return D.clean(g + Math.min(9, z) / 10);
+}
+
 function animateTo(ziel){
+  var prevVal = shownVal;
+  var prevG = Math.floor(prevVal + 1e-9);
+  var prevZoom = shownZoom;
   val = D.clean(Math.max(0, Math.min(9.99, ziel)));
-  if (animId) cancelAnimationFrame(animId);
-  var von = shownVal;
-  if (MB.reduziert || Math.abs(val - von) < 0.001){
+  var zielZoom = zoomVon(val);
+  var neuG = Math.floor(val + 1e-9);
+  if (aktAnim){ aktAnim.stop(); aktAnim = null; }
+  if (MB.reduziert || (Math.abs(val - prevVal) < 0.001 && Math.abs(zielZoom - prevZoom) < 0.001)){
     shownVal = val;
+    shownZoom = zielZoom;
+    zoomOpen = 1;
     renderLupe();
     return;
   }
-  var t0 = null, dur = 260;
-  function tick(t){
-    if (t0 === null) t0 = t;
-    var p = Math.min(1, (t - t0) / dur);
-    var e = 1 - Math.pow(1 - p, 2);
-    shownVal = D.clean(von + (val - von) * e);
+  var anderesG = neuG !== prevG;
+  var dur = anderesG ? 280 : 320;
+  aktAnim = D.anim(dur, function(e){
+    if (anderesG){
+      shownVal = val;
+      shownZoom = zielZoom;
+      zoomOpen = e;
+    } else {
+      shownVal = D.clean(prevVal + (val - prevVal) * e);
+      shownZoom = prevZoom + (zielZoom - prevZoom) * e;
+      zoomOpen = 1;
+    }
     renderLupe();
-    if (p < 1) animId = requestAnimationFrame(tick);
-    else { animId = null; shownVal = val; renderLupe(); }
-  }
-  animId = requestAnimationFrame(tick);
+  }, function(){
+    aktAnim = null;
+    shownVal = val;
+    shownZoom = zielZoom;
+    zoomOpen = 1;
+    renderLupe();
+  });
 }
 
 function renderLupe(){
   var g = Math.floor(val + 1e-9);
   var z = Math.floor((val * 10 + 1e-6)) % 10;
   var h = Math.round(val * 100) % 10;
-  var zoomStart = D.clean(g + z / 10);
-  if (zoomStart > g + 0.9 + 1e-6) zoomStart = D.clean(g + 0.9);
+  var zoomStart = zoomVon(val);
   document.getElementById('ch-val').textContent = fmt2(val);
   document.getElementById('z-lab').textContent = '0,' + z;
   document.getElementById('h-lab').textContent = '0,0' + h;
@@ -131,14 +153,17 @@ function renderLupe(){
   document.getElementById('hm').disabled = val < 0.01 - 1e-9;
   document.getElementById('hp').disabled = val > 9.98 + 1e-9;
 
-  var mShow = (shownVal >= zoomStart - 1e-6 && shownVal <= zoomStart + 0.1 + 1e-6) ? shownVal : val;
-  document.getElementById('lupe-stage').innerHTML = D.lupeSvg(g, zoomStart, { marker: mShow });
+  document.getElementById('lupe-stage').innerHTML = D.lupeSvg(g, zoomStart, {
+    marker: shownVal,
+    zoomView: shownZoom,
+    zoomOpen: zoomOpen
+  });
   document.getElementById('lupe-info').innerHTML =
     '<b>' + fmt2(val) + '</b> = ' + g + ' Einer, <b>' + z + ' Zehntel</b> und <b>' + h + ' Hundertstel</b>'
     + (h === 0 ? ' (kurz: ' + D.fmt(val) + ').' : '.');
 }
 
-function renderTafel(){
+function renderTafel(meterProg, tafelProg){
   var q = PAARE[pIdx];
   document.querySelectorAll('#bsp .pill').forEach(function(p){
     p.setAttribute('aria-pressed', String(Number(p.dataset.i) === pIdx));
@@ -147,25 +172,40 @@ function renderTafel(){
   document.getElementById('meter-stage').innerHTML = D.meterstabSvg([
     { val: q.a, label: q.a + ' m = ' + Math.round(va * 100) + ' cm' },
     { val: q.b, label: q.b + ' m = ' + Math.round(vb * 100) + ' cm' }
-  ]);
+  ], { animProg: meterProg != null ? meterProg : 1 });
   var tafelBox = document.getElementById('tafel-stage');
   var erkl = document.getElementById('tafel-erkl');
+  var tp = tafelProg != null ? tafelProg : 1;
   if (step === 0){
     tafelBox.innerHTML = '<p style="margin:12px 6px;font:700 15.5px var(--ti);color:var(--k80);text-align:center">Welche Leiste ist länger: <b>' + q.a + ' m</b> oder <b>' + q.b + ' m</b>?</p>';
     erkl.textContent = 'Prüfen Sie am Meterstab und tragen Sie beide Zahlen Schritt für Schritt in die Tafel ein.';
   } else if (step === 1){
-    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh' });
+    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh', animProg: tp });
     erkl.textContent = 'Schritt 1: Komma unter Komma in die Tafel schreiben.';
   } else if (step === 2){
-    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh', auffuellen: true });
+    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh', auffuellen: true, animProg: tp });
     erkl.textContent = 'Schritt 2: Fehlende Hundertstel hinten mit 0 auffüllen (' + q.a + ' = ' + q.a + '0).';
   } else {
-    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh', auffuellen: true, hl: 1, vergleich: '>' });
+    tafelBox.innerHTML = D.stellentafelSvg([q.a, q.b], { spalten: 'Ezh', auffuellen: true, hl: 1, vergleich: '>', animProg: tp });
     erkl.innerHTML = 'Schritt 3: Von links vergleichen: <b>' + q.a + '0 > ' + q.b + '</b> (' + Math.round(va * 100) + ' cm > ' + Math.round(vb * 100) + ' cm).';
   }
   var bn = document.getElementById('t-next');
   bn.disabled = step >= 3;
   bn.textContent = step === 0 ? '1. In Tafel eintragen' : step === 1 ? '2. Mit Null auffüllen' : step === 2 ? '3. Von links vergleichen' : 'Fertig gelöst';
+}
+
+function animMeter(){
+  if (tafelAnim){ tafelAnim.stop(); tafelAnim = null; }
+  tafelAnim = D.anim(300, function(p){
+    renderTafel(p, 1);
+  }, function(){ tafelAnim = null; renderTafel(1, 1); });
+}
+
+function animTafelSchritt(){
+  if (tafelAnim){ tafelAnim.stop(); tafelAnim = null; }
+  tafelAnim = D.anim(260, function(p){
+    renderTafel(1, p);
+  }, function(){ tafelAnim = null; renderTafel(1, 1); });
 }
 
 function setTab(t){
@@ -177,7 +217,7 @@ function setTab(t){
   document.getElementById('ans-tafel').classList.toggle('hidden', t !== 'tafel');
   document.getElementById('leiste-tafel').style.display = t === 'tafel' ? '' : 'none';
   if (t === 'lupe') renderLupe();
-  else renderTafel();
+  else animMeter();
 }
 
 document.querySelectorAll('#tabs .pill').forEach(function(p){
@@ -200,11 +240,11 @@ document.getElementById('ch-val').addEventListener('click', function(){
 });
 
 document.querySelectorAll('#bsp .pill').forEach(function(p){
-  p.addEventListener('click', function(){ pIdx = Number(p.dataset.i); step = 0; renderTafel(); });
+  p.addEventListener('click', function(){ pIdx = Number(p.dataset.i); step = 0; animMeter(); });
 });
-document.getElementById('t-next').addEventListener('click', function(){ if (step < 3){ step++; renderTafel(); } });
-document.getElementById('t-alle').addEventListener('click', function(){ step = 3; renderTafel(); });
-document.getElementById('t-neu').addEventListener('click', function(){ step = 0; renderTafel(); });
+document.getElementById('t-next').addEventListener('click', function(){ if (step < 3){ step++; animTafelSchritt(); } });
+document.getElementById('t-alle').addEventListener('click', function(){ step = 3; animTafelSchritt(); });
+document.getElementById('t-neu').addEventListener('click', function(){ step = 0; renderTafel(1, 1); });
 
 setTab('lupe');
 })();

@@ -51,6 +51,7 @@
    <button type="button" class="btn" id="b-zur" style="flex:1">Zurück</button>
    <button type="button" class="btn prim" id="b-next" style="flex:2">Weiter</button>
   </div>
+  <div class="zeile" id="r-klapp" style="display:none"><button type="button" class="btn" id="b-klapp" style="flex:1">Hälften zum Rechteck klappen</button></div>
  </div>
 
  <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Dreieck (S. 9)</span></span><span aria-hidden="true">›</span></a>
@@ -63,7 +64,35 @@
 'use strict';
 var D = MB.d8;
 var MODES = ['rechteck', 'haelfte', 'hoehe'];
-var S = { g: 6, h: 4, sp: 0.5, step: 1 };
+var S = { g: 6, h: 4, sp: 0.5, spCurr: 0.5, step: 1, fold: 0 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichne(){
+  var mode = MODES[S.step];
+  var opts = { mode: mode, apexFrac: S.spCurr };
+  if (mode === 'haelfte') opts.fold = S.fold;
+  document.getElementById('buehne').innerHTML = D.dreieckSvg(S.g, S.h, opts);
+}
+
+function animiere(prop, ziel, dauer){
+  stopAnim();
+  var von = S[prop];
+  if (MB.reduziert || Math.abs(ziel - von) < 0.005){ S[prop] = ziel; render(); return; }
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S[prop] = von + (ziel - von) * e;
+    zeichne();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S[prop] = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   document.getElementById('g-v').textContent = S.g + ' m';
@@ -85,7 +114,7 @@ function render(){
     schr.push('<li data-n="1.">Rechteck: ' + S.g + ' · ' + S.h + ' = <b>' + rectA + ' m²</b></li>');
     res = 'Das Dreieck füllt genau die Hälfte dieses Rechtecks.';
   } else if (mode === 'haelfte'){
-    reg.innerHTML = '<b>Schritt 2:</b> Die weissen Ecken aussen sind zusammen genau gleich gross wie das blaue Dreieck.';
+    reg.innerHTML = '<b>Schritt 2:</b> Klappen Sie beide Dreieckshälften nach aussen: Zusammen füllen sie exakt das ganze Rechteck!';
     schr.push('<li data-n="1.">Rechteck: ' + S.g + ' · ' + S.h + ' = ' + rectA + ' m²</li>');
     schr.push('<li data-n="2.">Halbieren: ' + rectA + ' : 2 = <b>' + D.fmt(triA) + ' m²</b></li>');
     res = '<b>A = g · h : 2 = ' + D.fmt(triA) + ' m²</b> (egal wo die Spitze steht!)';
@@ -96,24 +125,47 @@ function render(){
     res = 'Fläche bleibt exakt <b>' + D.fmt(triA) + ' m²</b>.';
   }
 
-  document.getElementById('buehne').innerHTML = D.dreieckSvg(S.g, S.h, { mode: mode, apexFrac: S.sp });
+  zeichne();
   document.getElementById('schritte').innerHTML = schr.join('');
   document.getElementById('res').innerHTML = res;
   document.getElementById('b-zur').disabled = S.step === 0;
   document.getElementById('b-next').textContent = S.step >= 2 ? 'Von vorn' : 'Weiter (' + (S.step + 1) + '/3)';
+  document.getElementById('r-klapp').style.display = mode === 'haelfte' ? '' : 'none';
+  document.getElementById('b-klapp').textContent = S.fold > 0.5 ? 'Hälften wieder zuklappen' : 'Hälften zum Rechteck klappen';
 }
 
-document.getElementById('g-m').addEventListener('click', function(){ if (S.g > 2){ S.g--; render(); } });
-document.getElementById('g-p').addEventListener('click', function(){ if (S.g < 10){ S.g++; render(); } });
-document.getElementById('h-m').addEventListener('click', function(){ if (S.h > 2){ S.h--; render(); } });
-document.getElementById('h-p').addEventListener('click', function(){ if (S.h < 6){ S.h++; render(); } });
+document.getElementById('g-m').addEventListener('click', function(){ stopAnim(); if (S.g > 2){ S.g--; render(); } });
+document.getElementById('g-p').addEventListener('click', function(){ stopAnim(); if (S.g < 10){ S.g++; render(); } });
+document.getElementById('h-m').addEventListener('click', function(){ stopAnim(); if (S.h > 2){ S.h--; render(); } });
+document.getElementById('h-p').addEventListener('click', function(){ stopAnim(); if (S.h < 6){ S.h++; render(); } });
 document.querySelectorAll('#spitze .pill').forEach(function(b){
-  b.addEventListener('click', function(){ S.sp = Number(b.dataset.sp); render(); });
+  b.addEventListener('click', function(){
+    S.sp = Number(b.dataset.sp);
+    render();
+    animiere('spCurr', S.sp, 420);
+  });
 });
-document.getElementById('b-zur').addEventListener('click', function(){ if (S.step > 0){ S.step--; render(); } });
-document.getElementById('b-next').addEventListener('click', function(){ S.step = (S.step + 1) % 3; render(); });
+document.getElementById('b-zur').addEventListener('click', function(){
+  stopAnim();
+  if (S.step > 0){
+    S.step--;
+    if (S.step === 1){ S.fold = 0; render(); animiere('fold', 1, 1050); }
+    else render();
+  }
+});
+document.getElementById('b-next').addEventListener('click', function(){
+  stopAnim();
+  S.step = (S.step + 1) % 3;
+  if (S.step === 1){ S.fold = 0; render(); animiere('fold', 1, 1050); }
+  else render();
+});
+document.getElementById('b-klapp').addEventListener('click', function(){
+  animiere('fold', S.fold > 0.5 ? 0 : 1, 1050);
+});
 
+S.fold = 0;
 render();
+animiere('fold', 1, 1050);
 })();
 </script>
 </body>

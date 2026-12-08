@@ -51,6 +51,7 @@
    <button type="button" class="btn" id="b-quad" style="flex:1">Als Quadrat</button>
    <button type="button" class="btn prim" id="b-step" style="flex:2">Schritt weiter</button>
   </div>
+  <div class="zeile" id="r-anim" style="display:none"><button type="button" class="btn" id="b-anim" style="flex:1">Reihen füllen</button></div>
  </div>
 
  <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Quadrat &amp; Rechteck (S. 5)</span></span><span aria-hidden="true">›</span></a>
@@ -61,7 +62,35 @@
 <script>
 (function(){
 'use strict';
-var D = MB.d8, S = { a: 5, b: 3, mode: 'kopf', step: 4 };
+var D = MB.d8, S = { a: 5, b: 3, mode: 'kopf', step: 4, randProg: 4, flaecheReihen: 3 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichne(){
+  var opts = { mode: S.mode, randSchritte: S.step, aLbl: S.a + ' m', bLbl: S.b + ' m' };
+  if (S.mode === 'rand') opts.randProg = S.randProg;
+  if (S.mode === 'flaeche') opts.flaecheReihen = S.flaecheReihen;
+  document.getElementById('buehne').innerHTML = D.rechteckSvg(S.a, S.b, opts);
+}
+
+function animiere(prop, ziel, dauer){
+  stopAnim();
+  var von = S[prop], diff = Math.abs(ziel - von);
+  if (MB.reduziert || diff < 0.01){ S[prop] = ziel; render(); return; }
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S[prop] = von + (ziel - von) * e;
+    zeichne();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S[prop] = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   document.getElementById('a-v').textContent = S.a + ' m';
@@ -85,9 +114,7 @@ function render(){
     reg.innerHTML = (istQuad ? '<b>Sonderfall Quadrat:</b> Alle vier Seiten sind gleich lang (' + S.a + ' m).' : '<b>Merke:</b> Der <b>Umfang</b> wird in <b>m</b> gemessen, die <b>Fläche</b> in <b>m²</b>.');
   }
 
-  document.getElementById('buehne').innerHTML = D.rechteckSvg(S.a, S.b, {
-    mode: S.mode, randSchritte: S.step, aLbl: S.a + ' m', bLbl: S.b + ' m'
-  });
+  zeichne();
 
   var schr = [], res = '';
   if (S.mode === 'rand'){
@@ -108,29 +135,48 @@ function render(){
   document.getElementById('schritte').innerHTML = schr.join('');
   document.getElementById('res').innerHTML = res;
   document.getElementById('b-step').textContent = S.mode === 'rand' ? (S.step < 4 ? 'Weiter gehen (' + S.step + '/4)' : 'Nochmal ablaufen') : 'Modus wechseln';
+  document.getElementById('r-anim').style.display = S.mode === 'flaeche' ? '' : 'none';
 }
 
-document.getElementById('a-m').addEventListener('click', function(){ if (S.a > 1){ S.a--; render(); } });
-document.getElementById('a-p').addEventListener('click', function(){ if (S.a < 8){ S.a++; render(); } });
-document.getElementById('b-m').addEventListener('click', function(){ if (S.b > 1){ S.b--; render(); } });
-document.getElementById('b-p').addEventListener('click', function(){ if (S.b < 6){ S.b++; render(); } });
+function starteModus(m){
+  stopAnim();
+  S.mode = m;
+  if (m === 'rand'){
+    S.step = 4; S.randProg = 0; render(); animiere('randProg', 4, 1500);
+  } else if (m === 'flaeche'){
+    S.flaecheReihen = 1; render();
+    if (S.b > 1) animiere('flaecheReihen', S.b, Math.min(1200, S.b * 320));
+  } else {
+    S.step = 4; S.randProg = 4; render();
+  }
+}
+
+document.getElementById('a-m').addEventListener('click', function(){ stopAnim(); if (S.a > 1){ S.a--; render(); } });
+document.getElementById('a-p').addEventListener('click', function(){ stopAnim(); if (S.a < 8){ S.a++; render(); } });
+document.getElementById('b-m').addEventListener('click', function(){ stopAnim(); if (S.b > 1){ S.b--; S.flaecheReihen = S.b; render(); } });
+document.getElementById('b-p').addEventListener('click', function(){ stopAnim(); if (S.b < 6){ S.b++; S.flaecheReihen = S.b; render(); } });
 document.querySelectorAll('#modi .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.mode = p.dataset.m; S.step = S.mode === 'rand' ? 1 : 4; render(); });
+  p.addEventListener('click', function(){ starteModus(p.dataset.m); });
 });
 document.getElementById('b-quad').addEventListener('click', function(){
+  stopAnim();
   S.a = Math.min(6, Math.max(2, S.b === S.a ? (S.a % 5) + 2 : S.b));
   S.b = S.a;
+  S.flaecheReihen = S.b;
   render();
 });
 document.getElementById('b-step').addEventListener('click', function(){
   if (S.mode === 'rand'){
-    S.step = S.step >= 4 ? 1 : S.step + 1;
+    if (S.step >= 4){ S.step = 1; S.randProg = 0; render(); animiere('randProg', 1, 450); }
+    else { S.step++; render(); animiere('randProg', S.step, 450); }
   } else {
     var order = ['kopf', 'rand', 'flaeche'];
-    S.mode = order[(order.indexOf(S.mode) + 1) % order.length];
-    if (S.mode === 'rand') S.step = 1;
+    starteModus(order[(order.indexOf(S.mode) + 1) % order.length]);
   }
-  render();
+});
+document.getElementById('b-anim').addEventListener('click', function(){
+  S.flaecheReihen = 1; render();
+  if (S.b > 1) animiere('flaecheReihen', S.b, Math.min(1200, S.b * 320));
 });
 
 render();

@@ -60,7 +60,9 @@
 var D = MB.d3;
 var modus = 'rp';
 var wert = 13.47;
+var shownWert = 13.47;
 var step = 0; // Start bei 0: erst Zahl betrachten, dann Schritt fuer Schritt loesen
+var aktAnim = null;
 
 var PRESETS = {
   rp: [13.47, 13.42, 13.48, 7.98],
@@ -68,7 +70,29 @@ var PRESETS = {
   g: [2.7, 6.3, 4.5, 11.8]
 };
 
-function render(){
+function stopAnim(){ if (aktAnim){ aktAnim.stop(); aktAnim = null; } }
+
+function berechneGeometrie(w){
+  var lo, schritt, ziel, format, einh, zielWert;
+  if (modus === 'rp'){
+    lo = Math.floor(w * 10 + 1e-9) / 10;
+    schritt = 0.01; ziel = 0.05; format = 'chf'; einh = 'Rp.';
+    zielWert = D.runde5(w);
+  } else if (modus === 'z'){
+    lo = Math.floor(w + 1e-9);
+    var decZ = Math.floor((w - lo) * 10 + 1e-9);
+    lo = D.clean(lo + decZ * 0.1);
+    schritt = 0.01; ziel = 0.1; format = 'dz'; einh = 'h';
+    zielWert = D.rundeStelle(w, 1);
+  } else {
+    lo = Math.floor(w + 1e-9);
+    schritt = 0.1; ziel = 1; format = 'dz'; einh = 'z';
+    zielWert = D.rundeStelle(w, 0);
+  }
+  return { lo: lo, schritt: schritt, ziel: ziel, format: format, einh: einh, zielWert: zielWert };
+}
+
+function render(animStufe, animProg){
   document.querySelectorAll('#modi .pill').forEach(function(p){
     p.setAttribute('aria-pressed', String(p.dataset.m === modus));
   });
@@ -80,71 +104,85 @@ function render(){
   }).join('');
   document.getElementById('pre').innerHTML = preHtml;
   document.querySelectorAll('#pre .pill').forEach(function(b){
-    b.addEventListener('click', function(){ wert = Number(b.dataset.v); step = 0; render(); });
+    b.addEventListener('click', function(){ gleiteZu(Number(b.dataset.v)); });
   });
 
-  var lo, schritt, ziel, format, einh, zielWert, unten, oben;
+  var g = berechneGeometrie(wert);
   if (modus === 'rp'){
-    lo = Math.floor(wert * 10 + 1e-9) / 10;
-    schritt = 0.01; ziel = 0.05; format = 'chf'; einh = 'Rp.';
-    zielWert = D.runde5(wert);
     var aktivLast = Math.round(wert * 100) % 10;
     document.getElementById('rp-regel').classList.remove('hidden');
     document.getElementById('rp-regel').innerHTML = D.rappenRegelSvg(step >= 1 ? aktivLast : null);
-  } else if (modus === 'z'){
-    lo = Math.floor(wert + 1e-9);
-    var decZ = Math.floor((wert - lo) * 10 + 1e-9);
-    lo = D.clean(lo + decZ * 0.1);
-    schritt = 0.01; ziel = 0.1; format = 'dz'; einh = 'h';
-    zielWert = D.rundeStelle(wert, 1);
-    document.getElementById('rp-regel').classList.add('hidden');
   } else {
-    lo = Math.floor(wert + 1e-9);
-    schritt = 0.1; ziel = 1; format = 'dz'; einh = 'z';
-    zielWert = D.rundeStelle(wert, 0);
     document.getElementById('rp-regel').classList.add('hidden');
   }
 
-  unten = Math.floor(wert / ziel + 1e-9) * ziel;
-  oben = D.clean(unten + ziel);
+  var unten = Math.floor(wert / g.ziel + 1e-9) * g.ziel;
+  var oben = D.clean(unten + g.ziel);
   var fTxt = function(v){ return modus === 'rp' ? 'CHF ' + D.chf(v) : D.fmt(v); };
 
-  document.getElementById('strahl').innerHTML = D.rundStrahlSvg(wert, lo, schritt, ziel, {
-    stufe: step, format: format, einheit: einh
+  var pw = (shownWert >= g.lo - 1e-6 && shownWert <= g.lo + 10 * g.schritt + 1e-6) ? shownWert : wert;
+  document.getElementById('strahl').innerHTML = D.rundStrahlSvg(wert, g.lo, g.schritt, g.ziel, {
+    stufe: step, format: g.format, einheit: g.einh,
+    animStufe: animStufe, animProg: animProg, punktWert: pw
   });
 
   var erkl = document.getElementById('erkl');
   if (step === 0) erkl.textContent = 'Wo liegen die beiden Nachbarn? Tippen Sie auf «1. Nachbarn suchen».';
   else if (step === 1) erkl.innerHTML = 'Schritt 1: Die Nachbarn sind <b>' + fTxt(unten) + '</b> und <b>' + fTxt(oben) + '</b>.';
   else if (step === 2) erkl.textContent = 'Schritt 2: Abstände vergleichen. Welcher Nachbar liegt näher?';
-  else erkl.innerHTML = 'Schritt 3: Gerundet ergibt sich <b>' + fTxt(zielWert) + '</b> (genau in der Mitte wird aufgerundet).';
+  else erkl.innerHTML = 'Schritt 3: Gerundet ergibt sich <b>' + fTxt(g.zielWert) + '</b> (genau in der Mitte wird aufgerundet).';
 
   var bn = document.getElementById('b-next');
   bn.disabled = step >= 3;
   bn.textContent = step === 0 ? '1. Nachbarn suchen' : step === 1 ? '2. Abstände messen' : step === 2 ? '3. Runden' : 'Fertig gerundet';
 }
 
+function gleiteZu(ziel){
+  stopAnim();
+  var gAlt = berechneGeometrie(wert);
+  var von = shownWert;
+  wert = ziel;
+  step = 0;
+  var gNeu = berechneGeometrie(wert);
+  if (MB.reduziert || Math.abs(gAlt.lo - gNeu.lo) > 1e-6 || Math.abs(wert - von) < 1e-6){
+    shownWert = wert;
+    render();
+    return;
+  }
+  aktAnim = D.anim(200, function(p){
+    shownWert = von + (wert - von) * p;
+    render();
+  }, function(){ aktAnim = null; shownWert = wert; render(); });
+}
+
+function animStufe(st, dur){
+  stopAnim();
+  shownWert = wert;
+  aktAnim = D.anim(dur || 480, function(p){
+    render(st, p);
+  }, function(){ aktAnim = null; render(st, 1); });
+}
+
 document.querySelectorAll('#modi .pill').forEach(function(p){
   p.addEventListener('click', function(){
+    stopAnim();
     modus = p.dataset.m;
     wert = PRESETS[modus][0];
+    shownWert = wert;
     step = 0;
     render();
   });
 });
 document.getElementById('w-m').addEventListener('click', function(){
   var delta = modus === 'g' ? 0.1 : 0.01;
-  wert = D.clean(Math.max(0.01, wert - delta));
-  step = 0;
-  render();
+  gleiteZu(D.clean(Math.max(0.01, wert - delta)));
 });
 document.getElementById('w-p').addEventListener('click', function(){
   var delta = modus === 'g' ? 0.1 : 0.01;
-  wert = D.clean(Math.min(99.99, wert + delta));
-  step = 0;
-  render();
+  gleiteZu(D.clean(Math.min(99.99, wert + delta)));
 });
 document.getElementById('ch-w').addEventListener('click', function(){
+  stopAnim();
   D.openBlatt({
     titel: 'Eigenen Wert eingeben',
     start: modus === 'rp' ? D.fmt2(wert) : D.fmt(wert),
@@ -153,15 +191,13 @@ document.getElementById('ch-w').addEventListener('click', function(){
     komma: true,
     hinweis: 'Bereich: 0,01 bis 99,99',
     onOk: function(v){
-      wert = modus === 'g' ? D.rundeStelle(v, 1) : D.rundeStelle(v, 2);
-      step = 0;
-      render();
+      gleiteZu(modus === 'g' ? D.rundeStelle(v, 1) : D.rundeStelle(v, 2));
     }
   });
 });
-document.getElementById('b-next').addEventListener('click', function(){ if (step < 3){ step++; render(); } });
-document.getElementById('b-alle').addEventListener('click', function(){ step = 3; render(); });
-document.getElementById('b-neu').addEventListener('click', function(){ step = 0; render(); });
+document.getElementById('b-next').addEventListener('click', function(){ if (step < 3){ step++; animStufe(step, 480); } });
+document.getElementById('b-alle').addEventListener('click', function(){ step = 3; animStufe(3, 520); });
+document.getElementById('b-neu').addEventListener('click', function(){ stopAnim(); shownWert = wert; step = 0; render(); });
 
 render();
 })();

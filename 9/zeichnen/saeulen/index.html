@@ -1,0 +1,337 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Säulendiagramm bauen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 9 «Umgang mit Daten», Seite 8: Schrittweite wählen, Säulen auf Häuschenraster aufbauen und das passende Diagramm wählen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d9.css">
+<style>
+.reihe-ctrl{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:4px 0;border-bottom:1px solid var(--k10)}
+.reihe-ctrl:last-child{border-bottom:0}
+.reihe-ctrl span{font:700 14.5px var(--ti);flex:1;min-width:0}
+.reihe-ctrl b{color:var(--a-dunkel);min-width:44px;text-align:center;font:800 15px var(--ti)}
+.wahl3{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:8px}
+.wahl3 button{min-height:66px;padding:8px 6px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;cursor:pointer;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;font:700 15px var(--ti);color:var(--k)}
+.wahl3 button small{font:500 12.5px var(--tx);color:var(--k60)}
+.wahl3 button.gut{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.wahl3 button.falsch{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 8</span></div>
+ <h1 class="tt">Säulendiagramm bauen</h1>
+ <p class="lead" style="margin-bottom:8px">Wählen Sie zuerst eine sinnvolle Schrittgrösse für die Achse, bauen Sie dann die Säulen.</p>
+
+ <div class="pills" id="tabs" role="group" aria-label="Modus wählen">
+  <button type="button" class="pill" data-t="bau" aria-pressed="true">1. Säulen zeichnen</button>
+  <button type="button" class="pill" data-t="typ" aria-pressed="false">2. Welches Diagramm passt?</button>
+ </div>
+
+ <section id="sec-bau">
+  <div class="pills" id="pre" role="group" aria-label="Aufgabe wählen">
+   <button type="button" class="pill" data-p="menue" aria-pressed="true">Küche (35, 20, 15)</button>
+   <button type="button" class="pill" data-p="lager" aria-pressed="false">Lager (60, 40, 70)</button>
+   <button type="button" class="pill" data-p="kita" aria-pressed="false">Kita (15, 10, 25)</button>
+  </div>
+
+  <div class="app-karte">
+   <div class="stat-leiste">
+    <span>1 Häuschen =</span>
+    <div class="pills" id="schritte" style="margin:0" role="group" aria-label="Schrittgrösse">
+     <button type="button" class="pill" data-s="5" aria-pressed="true">5</button>
+     <button type="button" class="pill" data-s="10" aria-pressed="false">10</button>
+    </div>
+    <span id="max-info">Achse bis <b>40</b></span>
+   </div>
+   <div class="stage" id="raster-stage"></div>
+   <div id="steuer"></div>
+   <p class="meldung" id="meldung" aria-live="polite"></p>
+   <p class="erkl" id="erkl"></p>
+  </div>
+
+  <div class="leiste">
+   <div class="zeile">
+    <button type="button" class="btn prim" id="b-pruef" style="flex:1">Prüfen</button>
+    <button type="button" class="btn" id="b-show">Lösung zeigen</button>
+    <button type="button" class="btn" id="b-leeren">Leeren</button>
+   </div>
+  </div>
+ </section>
+
+ <section id="sec-typ" class="hidden">
+  <div class="app-karte">
+   <div class="stat-leiste">
+    <span id="q-cnt">Situation <b>1</b> von 6</span>
+    <span id="q-score">Richtig: <b>0</b></span>
+   </div>
+   <p id="q-text" style="font:700 17.5px/1.35 var(--ti);margin:10px 4px;min-height:48px"></p>
+   <div class="wahl3" id="q-opts" role="group" aria-label="Diagrammart wählen">
+    <button type="button" data-a="saeule"><span>Säulen</span><small>Vergleich</small></button>
+    <button type="button" data-a="linie"><span>Linie</span><small>Verlauf</small></button>
+    <button type="button" data-a="kreis"><span>Kreis</span><small>Anteile</small></button>
+   </div>
+   <p class="meldung" id="q-mel" aria-live="polite"></p>
+   <p class="erkl" id="q-erkl"></p>
+  </div>
+
+  <div class="leiste">
+   <div class="zeile">
+    <button type="button" class="btn prim" id="q-next" style="flex:1">Nächste Situation</button>
+   </div>
+  </div>
+ </section>
+
+ <a class="weiter" href="../../diagramme/"><span><b>Weiter üben</b><span>Trainer Diagramme lesen (S. 6)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9;
+var AUFGABEN = {
+  menue: {
+    titel: 'Verkaufte Menüs', step: 5, rows: 8,
+    items: [{ lab: 'Fleisch', soll: 35 }, { lab: 'Vegi', soll: 20 }, { lab: 'Fisch', soll: 15 }]
+  },
+  lager: {
+    titel: 'Teile im Lager', step: 10, rows: 8,
+    items: [{ lab: 'Schrauben', soll: 60 }, { lab: 'Muttern', soll: 40 }, { lab: 'Dübel', soll: 70 }]
+  },
+  kita: {
+    titel: 'Znüni-Wahl Kita', step: 5, rows: 6,
+    items: [{ lab: 'Apfel', soll: 15 }, { lab: 'Banane', soll: 10 }, { lab: 'Brot', soll: 25 }]
+  }
+};
+
+var curKey = 'menue';
+var stepVal = 5;
+var boxCounts = [0, 0, 0];
+var shownCounts = [0, 0, 0];
+var geprueft = false;
+var aktAnim = null;
+
+function stopAnim(){ if (aktAnim){ aktAnim.stop(); aktAnim = null; } }
+
+function loadAufgabe(k){
+  stopAnim();
+  curKey = k;
+  var a = AUFGABEN[k];
+  stepVal = a.step;
+  boxCounts = a.items.map(function(){ return 0; });
+  shownCounts = boxCounts.slice();
+  geprueft = false;
+  renderBau();
+}
+
+function animTo(zielArr){
+  stopAnim();
+  var startArr = shownCounts.slice();
+  aktAnim = D.anim(220, function(p){
+    for (var i = 0; i < zielArr.length; i++){
+      shownCounts[i] = startArr[i] + (zielArr[i] - startArr[i]) * p;
+    }
+    drawRaster();
+  }, function(){
+    aktAnim = null;
+    shownCounts = zielArr.slice();
+    drawRaster();
+  });
+}
+
+function drawRaster(){
+  var a = AUFGABEN[curKey];
+  var rows = a.rows;
+  var W = 286, x0 = 42, x1 = 272, yTop = 22, yBot = 148, Htot = 172;
+  var cellH = (yBot - yTop) / rows;
+  var maxY = rows * stepVal;
+  document.getElementById('max-info').innerHTML = 'Achse bis <b>' + maxY + '</b>';
+
+  var o = [];
+  o.push('<text x="' + x0 + '" y="13" font-size="11.5" font-weight="800" fill="var(--a-dunkel)">' + a.titel + '</text>');
+  for (var r = 0; r <= rows; r++){
+    var yy = D.r1(yBot - r * cellH);
+    o.push('<line x1="' + x0 + '" y1="' + yy + '" x2="' + x1 + '" y2="' + yy + '" stroke="' + (r === 0 ? '#333' : '#cfd5e0') + '" stroke-width="' + (r === 0 ? '1.5' : '0.8') + '"/>');
+    o.push('<text x="' + (x0 - 6) + '" y="' + D.r1(yy + 3.5) + '" text-anchor="end" font-size="10.5" font-weight="700" fill="#333">' + (r * stepVal) + '</text>');
+  }
+  o.push('<line x1="' + x0 + '" y1="' + (yTop - 4) + '" x2="' + x0 + '" y2="' + yBot + '" stroke="#333" stroke-width="1.5"/>');
+
+  var n = a.items.length, slot = (x1 - x0) / n, bw = Math.min(40, slot * 0.6);
+  a.items.forEach(function(it, idx){
+    var cx = x0 + (idx + 0.5) * slot, bx = cx - bw / 2;
+    var hCells = shownCounts[idx] || 0;
+    var bh = hCells * cellH;
+    var by = yBot - bh;
+    var aktWert = boxCounts[idx] * stepVal;
+    var ok = geprueft && aktWert === it.soll;
+    var err = geprueft && aktWert !== it.soll;
+    var fill = ok ? '#2f855a' : err ? '#c24b17' : 'var(--a)';
+    /* Klickbare Zellen im Raster */
+    for (var rr = 1; rr <= rows; rr++){
+      var cy = D.r1(yBot - rr * cellH);
+      o.push('<rect x="' + D.r1(bx - 4) + '" y="' + cy + '" width="' + D.r1(bw + 8) + '" height="' + D.r1(cellH) + '" fill="transparent" style="cursor:pointer" data-col="' + idx + '" data-row="' + rr + '"/>');
+    }
+    if (bh > 0.5){
+      o.push('<rect x="' + D.r1(bx) + '" y="' + D.r1(by) + '" width="' + D.r1(bw) + '" height="' + D.r1(bh) + '" rx="2" fill="' + fill + '" stroke="#1d3152" stroke-width="1.2" pointer-events="none"/>');
+      o.push('<text x="' + D.r1(cx) + '" y="' + D.r1(Math.max(yTop + 10, by - 4)) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#111">' + aktWert + '</text>');
+    }
+    o.push('<text x="' + D.r1(cx) + '" y="' + (yBot + 15) + '" text-anchor="middle" font-size="11" font-weight="700" fill="#222">' + it.lab + ' (' + it.soll + ')</text>');
+  });
+  document.getElementById('raster-stage').innerHTML = '<svg viewBox="0 0 ' + W + ' ' + Htot + '" role="img" aria-label="Häuschenraster zum Säulenbau">' + o.join('') + '</svg>';
+}
+
+function renderBau(){
+  document.querySelectorAll('#pre .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.p === curKey));
+  });
+  document.querySelectorAll('#schritte .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(Number(b.dataset.s) === stepVal));
+  });
+  drawRaster();
+
+  var a = AUFGABEN[curKey];
+  document.getElementById('steuer').innerHTML = a.items.map(function(it, idx){
+    return '<div class="reihe-ctrl"><span>' + it.lab + ' (Ziel: ' + it.soll + ')</span>'
+      + '<div class="stepper"><button type="button" data-d="-1" data-c="' + idx + '" aria-label="' + it.lab + ' minus 1 Häuschen">−</button>'
+      + '<button type="button" data-d="1" data-c="' + idx + '" aria-label="' + it.lab + ' plus 1 Häuschen">+</button></div>'
+      + '<b>' + boxCounts[idx] + ' H. (' + (boxCounts[idx] * stepVal) + ')</b></div>';
+  }).join('');
+
+  var mel = document.getElementById('meldung');
+  var erkl = document.getElementById('erkl');
+  if (!geprueft){
+    mel.className = 'meldung';
+    mel.textContent = '';
+    erkl.textContent = 'Tippen Sie ins Raster auf die gewünschte Höhe oder nutzen Sie die −/+ Knöpfe.';
+  } else {
+    var allesOk = a.items.every(function(it, i){ return boxCounts[i] * stepVal === it.soll; });
+    if (allesOk){
+      mel.className = 'meldung gut';
+      mel.textContent = 'Alles genau richtig gezeichnet!';
+      erkl.innerHTML = 'Kontrolle: ' + a.items.map(function(it, i){ return boxCounts[i] + ' Häuschen · ' + stepVal + ' = <b>' + it.soll + '</b>'; }).join(' · ');
+    } else {
+      mel.className = 'meldung falsch';
+      mel.textContent = 'Noch nicht ganz. Prüfen Sie «Häuschen · Schritt = Zielwert».';
+      var kannExakt = a.items.every(function(it){ return it.soll % stepVal === 0 && (it.soll / stepVal) <= a.rows; });
+      erkl.textContent = kannExakt ? 'Tipp: Teilen Sie jeden Zielwert durch die Schrittgrösse ' + stepVal + '.'
+        : 'Tipp: Mit 1 Häuschen = ' + stepVal + ' lassen sich diese Zahlen nicht alle genau treffen. Wählen Sie 1 Häuschen = ' + a.step + '.';
+    }
+  }
+}
+
+document.querySelectorAll('#pre .pill').forEach(function(b){
+  b.addEventListener('click', function(){ loadAufgabe(b.dataset.p); });
+});
+document.querySelectorAll('#schritte .pill').forEach(function(b){
+  b.addEventListener('click', function(){
+    stepVal = Number(b.dataset.s);
+    geprueft = false;
+    renderBau();
+  });
+});
+document.getElementById('raster-stage').addEventListener('click', function(e){
+  var hit = e.target.closest('[data-col]');
+  if (!hit) return;
+  var col = Number(hit.dataset.col), row = Number(hit.dataset.row);
+  boxCounts[col] = (boxCounts[col] === row) ? row - 1 : row;
+  geprueft = false;
+  renderBau();
+  animTo(boxCounts);
+});
+document.getElementById('steuer').addEventListener('click', function(e){
+  var b = e.target.closest('button[data-c]');
+  if (!b) return;
+  var c = Number(b.dataset.c), d = Number(b.dataset.d);
+  var a = AUFGABEN[curKey];
+  var nv = Math.max(0, Math.min(a.rows, boxCounts[c] + d));
+  if (nv !== boxCounts[c]){
+    boxCounts[c] = nv;
+    geprueft = false;
+    renderBau();
+    animTo(boxCounts);
+  }
+});
+document.getElementById('b-pruef').addEventListener('click', function(){
+  geprueft = true;
+  renderBau();
+});
+document.getElementById('b-show').addEventListener('click', function(){
+  var a = AUFGABEN[curKey];
+  stepVal = a.step;
+  boxCounts = a.items.map(function(it){ return it.soll / stepVal; });
+  geprueft = true;
+  renderBau();
+  animTo(boxCounts);
+});
+document.getElementById('b-leeren').addEventListener('click', function(){
+  boxCounts = AUFGABEN[curKey].items.map(function(){ return 0; });
+  geprueft = false;
+  renderBau();
+  animTo(boxCounts);
+});
+
+/* Tab 2: Welches Diagramm passt? */
+var FRAGEN = [
+  { t: 'Temperatur im Kühlraum, jede Stunde gemessen.', a: 'linie', hin: 'Verlauf über die Zeit → Liniendiagramm.' },
+  { t: 'Lernende pro Beruf in der Klasse vergleichen.', a: 'saeule', hin: 'Anzahlen nach Gruppen vergleichen → Säulendiagramm.' },
+  { t: 'Anteil jeder Abfallart am ganzen Abfall.', a: 'kreis', hin: 'Anteile am Ganzen (100 %) → Kreisdiagramm.' },
+  { t: 'Gewicht eines Babys, jeden Monat gewogen.', a: 'linie', hin: 'Entwicklung über Monate → Liniendiagramm.' },
+  { t: 'Verkaufte Brote pro Sorte am Samstag.', a: 'saeule', hin: 'Brote pro Sorte vergleichen → Säulendiagramm.' },
+  { t: 'Wie 80 Personen in der Kantine bezahlen (Karte, Twint, Bar).', a: 'kreis', hin: 'Anteile an einer Gesamtheit → Kreisdiagramm.' }
+];
+var qIdx = 0, qScore = 0, qDone = false;
+
+function renderTyp(){
+  var q = FRAGEN[qIdx];
+  document.getElementById('q-cnt').innerHTML = 'Situation <b>' + (qIdx + 1) + '</b> von ' + FRAGEN.length;
+  document.getElementById('q-score').innerHTML = 'Richtig: <b>' + qScore + '</b>';
+  document.getElementById('q-text').textContent = q.t;
+  document.getElementById('q-mel').className = 'meldung';
+  document.getElementById('q-mel').textContent = '';
+  document.getElementById('q-erkl').textContent = 'Entscheiden Sie: Vergleich, Verlauf oder Anteil am Ganzen?';
+  document.querySelectorAll('#q-opts button').forEach(function(b){ b.className = ''; b.disabled = false; });
+  qDone = false;
+}
+document.getElementById('q-opts').addEventListener('click', function(e){
+  var b = e.target.closest('button');
+  if (!b || qDone) return;
+  qDone = true;
+  var q = FRAGEN[qIdx];
+  var w = b.dataset.a;
+  document.querySelectorAll('#q-opts button').forEach(function(x){
+    x.disabled = true;
+    if (x.dataset.a === q.a) x.className = 'gut';
+    else if (x === b) x.className = 'falsch';
+  });
+  var mel = document.getElementById('q-mel');
+  if (w === q.a){ qScore++; mel.className = 'meldung gut'; mel.textContent = 'Richtig!'; }
+  else { mel.className = 'meldung falsch'; mel.textContent = 'Nicht ganz.'; }
+  document.getElementById('q-score').innerHTML = 'Richtig: <b>' + qScore + '</b>';
+  document.getElementById('q-erkl').innerHTML = '<b>Begründung:</b> ' + q.hin;
+});
+document.getElementById('q-next').addEventListener('click', function(){
+  qIdx = (qIdx + 1) % FRAGEN.length;
+  renderTyp();
+});
+
+document.querySelectorAll('#tabs .pill').forEach(function(b){
+  b.addEventListener('click', function(){
+    var t = b.dataset.t;
+    document.querySelectorAll('#tabs .pill').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
+    document.getElementById('sec-bau').classList.toggle('hidden', t !== 'bau');
+    document.getElementById('sec-typ').classList.toggle('hidden', t !== 'typ');
+  });
+});
+
+loadAufgabe('menue');
+renderTyp();
+})();
+</script>
+</body>
+</html>

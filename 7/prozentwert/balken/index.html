@@ -92,9 +92,29 @@ var fmt = MB.fmt, chf = MB.chf;
 var POOL_P = [2, 4, 5, 6, 7, 8, 8.1, 10, 12, 15, 18, 20, 25, 30, 35, 40, 45, 50, 60, 75, 80];
 var POOL_G = [20, 40, 50, 60, 80, 90, 100, 120, 150, 160, 200, 240, 250, 300, 350, 400, 500, 600, 750, 800, 1000];
 var POOL_E = ['CHF', 'CHF', 'CHF', 'm', 'g', 'l', 'ml'];
-var st = { p: 8, G: 90, e: 'CHF', weg: 'tabelle', step: 0 };
+var st = { p: 8, G: 90, e: 'CHF', weg: 'tabelle', step: 0, animW: 0 };
+var animRef = null;
+function stopAnim(){ if (animRef){ animRef.stop(); animRef = null; } }
+
+function zielBalkenW(){
+  var bw = 304;
+  var zielFrac = st.step === 0 ? 0 : st.step === 1 ? 0.01 : Math.min(1, st.p / 100);
+  return st.step === 0 ? 0 : Math.max(4, bw * zielFrac);
+}
+
+function starteBalkenAnim(){
+  stopAnim();
+  var zielW = zielBalkenW();
+  animRef = MB.anim(st.animW, zielW, 520, function(w){
+    st.animW = w;
+    zeichneStage();
+  }, function(){
+    animRef = null; st.animW = zielW; zeichneStage();
+  });
+}
 
 function zufallsAufgabe(){
+  stopAnim();
   var p, G;
   do {
     p = MB.wahl(POOL_P);
@@ -103,7 +123,7 @@ function zufallsAufgabe(){
   st.p = p;
   st.G = G;
   st.e = MB.wahl(POOL_E);
-  st.step = 0;
+  st.step = 0; st.animW = 0;
   zeichne();
 }
 
@@ -115,6 +135,79 @@ function menge(v){
 function einProzent(){ return Math.round((st.G / 100) * 10000) / 10000; }
 function prozentWert(){ return Math.round((st.G * st.p / 100) * 10000) / 10000; }
 function dezimal(){ return Math.round((st.p / 100) * 10000) / 10000; }
+
+function zeichneStage(){
+  var p = st.p, G = st.G, e1 = einProzent(), P = prozentWert(), d = dezimal();
+  var W = 340, H = 204;
+  var bx = 18, by = 22, bw = 304, bh = 26;
+  var fillW = Math.max(0, Math.min(bw, st.animW));
+
+  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Prozentbalken und Rechenweg">'];
+  o.push('<defs><marker id="pf" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="#5e4a8c"/></marker></defs>');
+
+  /* 1. Proportionaler Prozentbalken */
+  o.push('<text x="' + bx + '" y="14" font-size="11.5" font-weight="700" fill="#555">0 %</text>');
+  o.push('<text x="' + (bx + bw) + '" y="14" text-anchor="end" font-size="11.5" font-weight="800" fill="#333">100 % = ' + menge(G) + '</text>');
+  o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="5" fill="#fff" stroke="#333" stroke-width="1.8"/>');
+  if (fillW > 0.3){
+    o.push('<rect x="' + bx + '" y="' + by + '" width="' + MB.r1(fillW) + '" height="' + bh + '" rx="4" fill="' + (st.step >= 2 ? '#5e4a8c' : '#c5bcdb') + '"/>');
+  }
+  o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="5" fill="none" stroke="#333" stroke-width="1.8"/>');
+  if (st.step === 1){
+    o.push('<text x="' + (bx + 4) + '" y="' + (by + bh + 15) + '" font-size="11.5" font-weight="800" fill="#493870">1 % = ' + menge(e1) + '</text>');
+  } else if (st.step >= 2){
+    var lx = Math.max(bx + 26, Math.min(bx + bw - 34, bx + fillW));
+    o.push('<line x1="' + MB.r1(bx + fillW) + '" y1="' + (by - 2) + '" x2="' + MB.r1(bx + fillW) + '" y2="' + (by + bh + 4) + '" stroke="#493870" stroke-width="2"/>');
+    o.push('<text x="' + MB.r1(lx) + '" y="' + (by + bh + 15) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#493870">' + fmt(p) + ' % = ' + menge(P) + '</text>');
+  }
+
+  /* 2. Modell darunter */
+  if (st.weg === 'tabelle'){
+    var tx = 80, tw = 180, mx = 160, ty = 78, rh = 34;
+    var r2Op = st.step >= 1 ? 1 : 0.2, r3Op = st.step >= 2 ? 1 : 0.2;
+    o.push('<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="' + (3 * rh) + '" rx="6" fill="#fff" stroke="#333" stroke-width="1.6"/>');
+    o.push('<line x1="' + mx + '" y1="' + ty + '" x2="' + mx + '" y2="' + (ty + 3 * rh) + '" stroke="#333" stroke-width="1.4"/>');
+    o.push('<line x1="' + tx + '" y1="' + (ty + rh) + '" x2="' + (tx + tw) + '" y2="' + (ty + rh) + '" stroke="#ccc" stroke-width="1.2"/>');
+    o.push('<line x1="' + tx + '" y1="' + (ty + 2 * rh) + '" x2="' + (tx + tw) + '" y2="' + (ty + 2 * rh) + '" stroke="#ccc" stroke-width="1.2"/>');
+    o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ty + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#111">100 %</text>');
+    o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ty + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#111">' + menge(G) + '</text>');
+    o.push('<g opacity="' + r2Op + '">');
+    o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ty + rh + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#493870">1 %</text>');
+    o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ty + rh + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#493870">' + (st.step >= 1 ? menge(e1) : '?') + '</text>');
+    o.push('</g>');
+    o.push('<g opacity="' + r3Op + '">');
+    o.push('<rect x="' + (tx + 1) + '" y="' + (ty + 2 * rh + 1) + '" width="' + (tw - 2) + '" height="' + (rh - 2) + '" rx="4" fill="' + (st.step >= 2 ? '#ebe7f3' : 'none') + '"/>');
+    o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ty + 2 * rh + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#493870">' + fmt(p) + ' %</text>');
+    o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ty + 2 * rh + 22) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#493870">' + (st.step >= 2 ? menge(P) : '?') + '</text>');
+    o.push('</g>');
+    var y1 = ty + rh * 0.45, y2a = ty + rh * 1.38, y2b = ty + rh * 1.62, y3 = ty + rh * 2.55;
+    if (st.step >= 1){
+      o.push('<path d="M' + (tx - 6) + ' ' + y1 + ' C' + (tx - 32) + ' ' + y1 + ',' + (tx - 32) + ' ' + y2a + ',' + (tx - 7) + ' ' + y2a + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
+      o.push('<text x="' + (tx - 32) + '" y="' + ((y1 + y2a) / 2 + 4) + '" text-anchor="end" font-size="12.5" font-weight="800" fill="#493870">: 100</text>');
+      o.push('<path d="M' + (tx + tw + 6) + ' ' + y1 + ' C' + (tx + tw + 32) + ' ' + y1 + ',' + (tx + tw + 32) + ' ' + y2a + ',' + (tx + tw + 7) + ' ' + y2a + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
+      o.push('<text x="' + (tx + tw + 32) + '" y="' + ((y1 + y2a) / 2 + 4) + '" font-size="12.5" font-weight="800" fill="#493870">: 100</text>');
+    }
+    if (st.step >= 2){
+      o.push('<path d="M' + (tx - 6) + ' ' + y2b + ' C' + (tx - 32) + ' ' + y2b + ',' + (tx - 32) + ' ' + y3 + ',' + (tx - 7) + ' ' + y3 + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
+      o.push('<text x="' + (tx - 32) + '" y="' + ((y2b + y3) / 2 + 4) + '" text-anchor="end" font-size="12.5" font-weight="800" fill="#493870">· ' + fmt(p) + '</text>');
+      o.push('<path d="M' + (tx + tw + 6) + ' ' + y2b + ' C' + (tx + tw + 32) + ' ' + y2b + ',' + (tx + tw + 32) + ' ' + y3 + ',' + (tx + tw + 7) + ' ' + y3 + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
+      o.push('<text x="' + (tx + tw + 32) + '" y="' + ((y2b + y3) / 2 + 4) + '" font-size="12.5" font-weight="800" fill="#493870">· ' + fmt(p) + '</text>');
+    }
+  } else {
+    o.push('<rect x="24" y="80" width="292" height="44" rx="8" fill="#fff" stroke="' + (st.step >= 1 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.6"/>');
+    o.push('<text x="36" y="107" font-size="13.5" font-weight="800" fill="#493870">1.</text>');
+    o.push('<text x="56" y="107" font-size="15" font-weight="800" fill="#111">' + fmt(p) + ' : 100 =</text>');
+    o.push('<text x="156" y="107" font-size="16" font-weight="800" fill="' + (st.step >= 1 ? '#493870' : '#aaa') + '">' + (st.step >= 1 ? fmt(d) : '?') + '</text>');
+    o.push('<text x="304" y="106" text-anchor="end" font-size="11" font-weight="700" fill="#666">' + fmt(p) + ' % als Dezimalzahl</text>');
+
+    o.push('<rect x="24" y="138" width="292" height="48" rx="8" fill="' + (st.step >= 2 ? '#ebe7f3' : '#fff') + '" stroke="' + (st.step >= 2 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.8"/>');
+    o.push('<text x="36" y="167" font-size="13.5" font-weight="800" fill="#493870">2.</text>');
+    o.push('<text x="58" y="167" font-size="15" font-weight="800" fill="#111">' + menge(G) + ' · ' + (st.step >= 1 ? fmt(d) : '?') + ' =</text>');
+    o.push('<text x="304" y="168" text-anchor="end" font-size="16" font-weight="800" fill="' + (st.step >= 2 ? '#493870' : '#aaa') + '">' + (st.step >= 2 ? menge(P) : '?') + '</text>');
+  }
+  o.push('</svg>');
+  $('stage').innerHTML = o.join('');
+}
 
 function zeichne(){
   var p = st.p, G = st.G, e1 = einProzent(), P = prozentWert(), d = dezimal();
@@ -135,83 +228,7 @@ function zeichne(){
     ? '<b>Dreisatz-Tabelle:</b> Zuerst durch 100 teilen (1 %), dann mal ' + fmt(p) + '.'
     : '<b>Kurzweg (Formel):</b> Prozentzahl : 100 = Dezimalzahl, dann Grundwert · Dezimalzahl.';
 
-  /* SVG Stage: Balken oben + Modell darunter */
-  var W = 340, H = 204;
-  var bx = 18, by = 22, bw = 304, bh = 26;
-  var zielFrac = st.step === 0 ? 0 : st.step === 1 ? 0.01 : Math.min(1, p / 100);
-  var fillW = Math.max(st.step === 0 ? 0 : 4, bw * zielFrac);
-
-  var o = ['<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Prozentbalken und Rechenweg">'];
-  o.push('<defs><marker id="pf" viewBox="0 0 10 10" refX="7.5" refY="5" markerWidth="4.5" markerHeight="4.5" orient="auto"><path d="M0 .5L10 5L0 9.5z" fill="#5e4a8c"/></marker></defs>');
-
-  /* 1. Proportionaler Prozentbalken */
-  o.push('<text x="' + bx + '" y="14" font-size="11.5" font-weight="700" fill="#555">0 %</text>');
-  o.push('<text x="' + (bx + bw) + '" y="14" text-anchor="end" font-size="11.5" font-weight="800" fill="#333">100 % = ' + menge(G) + '</text>');
-  o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="5" fill="#fff" stroke="#333" stroke-width="1.8"/>');
-  if (st.step > 0){
-    o.push('<rect class="anim-balken" x="' + bx + '" y="' + by + '" width="' + fillW.toFixed(1) + '" height="' + bh + '" rx="4" fill="' + (st.step === 1 ? '#c5bcdb' : '#5e4a8c') + '"/>');
-  }
-  o.push('<rect x="' + bx + '" y="' + by + '" width="' + bw + '" height="' + bh + '" rx="5" fill="none" stroke="#333" stroke-width="1.8"/>');
-  if (st.step === 1){
-    o.push('<text x="' + (bx + 4) + '" y="' + (by + bh + 15) + '" font-size="11.5" font-weight="800" fill="#493870">1 % = ' + menge(e1) + '</text>');
-  } else if (st.step >= 2){
-    var lx = Math.max(bx + 26, Math.min(bx + bw - 34, bx + fillW));
-    o.push('<line x1="' + (bx + fillW).toFixed(1) + '" y1="' + (by - 2) + '" x2="' + (bx + fillW).toFixed(1) + '" y2="' + (by + bh + 4) + '" stroke="#493870" stroke-width="2"/>');
-    o.push('<text x="' + lx.toFixed(1) + '" y="' + (by + bh + 15) + '" text-anchor="middle" font-size="12" font-weight="800" fill="#493870">' + fmt(p) + ' % = ' + menge(P) + '</text>');
-  }
-
-  /* 2. Modell darunter */
-  if (st.weg === 'tabelle'){
-    var tx = 80, tw = 180, mx = 160, ty = 78, rh = 34;
-    var r2Op = st.step >= 1 ? 1 : 0.2, r3Op = st.step >= 2 ? 1 : 0.2;
-    /* Tabellenrahmen */
-    o.push('<rect x="' + tx + '" y="' + ty + '" width="' + tw + '" height="' + (3 * rh) + '" rx="6" fill="#fff" stroke="#333" stroke-width="1.6"/>');
-    o.push('<line x1="' + mx + '" y1="' + ty + '" x2="' + mx + '" y2="' + (ty + 3 * rh) + '" stroke="#333" stroke-width="1.4"/>');
-    o.push('<line x1="' + tx + '" y1="' + (ty + rh) + '" x2="' + (tx + tw) + '" y2="' + (ty + rh) + '" stroke="#ccc" stroke-width="1.2"/>');
-    o.push('<line x1="' + tx + '" y1="' + (ty + 2 * rh) + '" x2="' + (tx + tw) + '" y2="' + (ty + 2 * rh) + '" stroke="#ccc" stroke-width="1.2"/>');
-    /* Zeile 1 (immer) */
-    o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ty + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#111">100 %</text>');
-    o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ty + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#111">' + menge(G) + '</text>');
-    /* Zeile 2 (1 %) */
-    o.push('<g opacity="' + r2Op + '">');
-    o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ty + rh + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#493870">1 %</text>');
-    o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ty + rh + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#493870">' + (st.step >= 1 ? menge(e1) : '?') + '</text>');
-    o.push('</g>');
-    /* Zeile 3 (p %) */
-    o.push('<g opacity="' + r3Op + '">');
-    o.push('<rect x="' + (tx + 1) + '" y="' + (ty + 2 * rh + 1) + '" width="' + (tw - 2) + '" height="' + (rh - 2) + '" rx="4" fill="' + (st.step >= 2 ? '#ebe7f3' : 'none') + '"/>');
-    o.push('<text x="' + ((tx + mx) / 2) + '" y="' + (ty + 2 * rh + 22) + '" text-anchor="middle" font-size="14" font-weight="800" fill="#493870">' + fmt(p) + ' %</text>');
-    o.push('<text x="' + ((mx + tx + tw) / 2) + '" y="' + (ty + 2 * rh + 22) + '" text-anchor="middle" font-size="14.5" font-weight="800" fill="#493870">' + (st.step >= 2 ? menge(P) : '?') + '</text>');
-    o.push('</g>');
-    /* Gebogene Seitenpfeile mit klarem Abstand um die mittlere Zeile */
-    var y1 = ty + rh * 0.45, y2a = ty + rh * 1.38, y2b = ty + rh * 1.62, y3 = ty + rh * 2.55;
-    if (st.step >= 1){
-      o.push('<path d="M' + (tx - 6) + ' ' + y1 + ' C' + (tx - 32) + ' ' + y1 + ',' + (tx - 32) + ' ' + y2a + ',' + (tx - 7) + ' ' + y2a + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
-      o.push('<text x="' + (tx - 32) + '" y="' + ((y1 + y2a) / 2 + 4) + '" text-anchor="end" font-size="12.5" font-weight="800" fill="#493870">: 100</text>');
-      o.push('<path d="M' + (tx + tw + 6) + ' ' + y1 + ' C' + (tx + tw + 32) + ' ' + y1 + ',' + (tx + tw + 32) + ' ' + y2a + ',' + (tx + tw + 7) + ' ' + y2a + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
-      o.push('<text x="' + (tx + tw + 32) + '" y="' + ((y1 + y2a) / 2 + 4) + '" font-size="12.5" font-weight="800" fill="#493870">: 100</text>');
-    }
-    if (st.step >= 2){
-      o.push('<path d="M' + (tx - 6) + ' ' + y2b + ' C' + (tx - 32) + ' ' + y2b + ',' + (tx - 32) + ' ' + y3 + ',' + (tx - 7) + ' ' + y3 + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
-      o.push('<text x="' + (tx - 32) + '" y="' + ((y2b + y3) / 2 + 4) + '" text-anchor="end" font-size="12.5" font-weight="800" fill="#493870">· ' + fmt(p) + '</text>');
-      o.push('<path d="M' + (tx + tw + 6) + ' ' + y2b + ' C' + (tx + tw + 32) + ' ' + y2b + ',' + (tx + tw + 32) + ' ' + y3 + ',' + (tx + tw + 7) + ' ' + y3 + '" fill="none" stroke="#5e4a8c" stroke-width="2" marker-end="url(#pf)"/>');
-      o.push('<text x="' + (tx + tw + 32) + '" y="' + ((y2b + y3) / 2 + 4) + '" font-size="12.5" font-weight="800" fill="#493870">· ' + fmt(p) + '</text>');
-    }
-  } else {
-    /* Kurzweg-Schema (2 Schritte) */
-    o.push('<rect x="24" y="80" width="292" height="44" rx="8" fill="#fff" stroke="' + (st.step >= 1 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.6"/>');
-    o.push('<text x="36" y="107" font-size="13.5" font-weight="800" fill="#493870">1.</text>');
-    o.push('<text x="56" y="107" font-size="15" font-weight="800" fill="#111">' + fmt(p) + ' : 100 =</text>');
-    o.push('<text x="156" y="107" font-size="16" font-weight="800" fill="' + (st.step >= 1 ? '#493870' : '#aaa') + '">' + (st.step >= 1 ? fmt(d) : '?') + '</text>');
-    o.push('<text x="304" y="106" text-anchor="end" font-size="11" font-weight="700" fill="#666">' + fmt(p) + ' % als Dezimalzahl</text>');
-
-    o.push('<rect x="24" y="138" width="292" height="48" rx="8" fill="' + (st.step >= 2 ? '#ebe7f3' : '#fff') + '" stroke="' + (st.step >= 2 ? '#5e4a8c' : '#ccc') + '" stroke-width="1.8"/>');
-    o.push('<text x="36" y="167" font-size="13.5" font-weight="800" fill="#493870">2.</text>');
-    o.push('<text x="58" y="167" font-size="15" font-weight="800" fill="#111">' + menge(G) + ' · ' + (st.step >= 1 ? fmt(d) : '?') + ' =</text>');
-    o.push('<text x="304" y="168" text-anchor="end" font-size="16" font-weight="800" fill="' + (st.step >= 2 ? '#493870' : '#aaa') + '">' + (st.step >= 2 ? menge(P) : '?') + '</text>');
-  }
-  o.push('</svg>');
-  $('stage').innerHTML = o.join('');
+  zeichneStage();
 
   /* Schritte-Liste & Resultat */
   var li = [];
@@ -243,9 +260,9 @@ $('wege').addEventListener('click', function(e){
   $('wege').querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
   zeichne();
 });
-$('weiter').addEventListener('click', function(){ if (st.step < 2){ st.step++; zeichne(); } });
-$('alle').addEventListener('click', function(){ st.step = 2; zeichne(); });
-$('nochmals').addEventListener('click', function(){ st.step = 0; zeichne(); });
+$('weiter').addEventListener('click', function(){ if (st.step < 2){ st.step++; zeichne(); starteBalkenAnim(); } });
+$('alle').addEventListener('click', function(){ st.step = 2; zeichne(); starteBalkenAnim(); });
+$('nochmals').addEventListener('click', function(){ st.step = 0; zeichne(); starteBalkenAnim(); });
 $('zufall').addEventListener('click', zufallsAufgabe);
 
 /* Zahl ändern: Ziffern-Blatt wie in D1 Rechenstrich */
@@ -275,7 +292,7 @@ function blattTaste(k){
     if (blatt.wert === '' || v < g[0] || v > g[1]){
       var h = $('bhin'); h.classList.add('fehler'); h.classList.remove('wackeln'); void h.offsetWidth; h.classList.add('wackeln'); return;
     }
-    st[blatt.f] = v; st.step = 0; blattZu(); zeichne(); return;
+    st[blatt.f] = v; st.step = 0; st.animW = 0; blattZu(); zeichne(); return;
   } else if (/^[0-9]$/.test(k)){
     if (blatt.frisch){ blatt.wert = k; blatt.frisch = false; }
     else if (blatt.wert.length < 4) blatt.wert = (blatt.wert === '0' ? '' : blatt.wert) + k;

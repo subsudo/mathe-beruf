@@ -1,0 +1,154 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Diagramme lesen · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 9 «Umgang mit Daten», Seite 6: Säulen-, Balken- und Liniendiagramme ablesen und Werte vergleichen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d9.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9, r = D.r, wahl = D.wahl, fmt = D.fmt, w = D.wort;
+
+var TAGE = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+var MONATE = ['Okt', 'Nov', 'Dez', 'Jan', 'Feb'];
+var ORTE = ['EG', '1. OG', '2. OG', '3. OG'];
+
+function makeSeries(labs, step, maxMult, halfOk){
+  var arr = [];
+  for (var i = 0; i < labs.length; i++){
+    var mult = r(1, maxMult);
+    var v = mult * step;
+    if (halfOk && Math.random() < 0.45 && mult < maxMult) v += step / 2;
+    arr.push({ lab: labs[i], val: v });
+  }
+  return arr;
+}
+
+function genSaeulen(stufe){
+  var step = stufe === 1 ? 5 : wahl([10, 20]);
+  var half = stufe >= 2;
+  var daten = makeSeries(TAGE, step, 5, half);
+  var idx = r(0, daten.length - 1);
+  var erg = daten[idx].val;
+  var titel = wahl(['Zementsäcke im Lager', 'Reifenwechsel in der Garage', 'Pakete pro Tag']);
+  return {
+    art: 'Säulen',
+    satz: 'Wie viel wurde am <b>' + daten[idx].lab + '</b> gezählt?',
+    oben: D.saeulenSvg(daten, { titel: titel, step: step, maxY: step * 6 }),
+    frage: [w(daten[idx].lab + ':'), '?'],
+    antwort: erg,
+    bild: function(){
+      return D.saeulenSvg(daten, { titel: titel, step: step, maxY: step * 6, hlIdx: idx, zeigWerte: true });
+    },
+    weg: [
+      '1 Linie auf der Achse sind ' + step + (half ? ' (halbe Linie = ' + (step / 2) + ')' : '') + '.',
+      'Hilfslinie bei ' + daten[idx].lab + ' zur Achse: <b>' + erg + '</b>.'
+    ],
+    tipp: 'Lesen Sie zuerst den Abstand von einer grauen Linie zur nächsten (' + step + ').'
+  };
+}
+
+function genBalken(stufe){
+  var step = stufe === 1 ? 5 : 10;
+  var half = stufe === 3;
+  var daten = makeSeries(ORTE, step, 5, half);
+  var idx = r(0, daten.length - 1);
+  var erg = daten[idx].val;
+  var titel = wahl(['Gereinigte Zimmer', 'Kontrollierte Türen', 'Montierte Lampen']);
+  return {
+    art: 'Balken',
+    satz: 'Wie viele sind es beim Bereich <b>' + daten[idx].lab + '</b>?',
+    oben: D.balkenSvg(daten, { titel: titel, step: step, maxX: step * 6 }),
+    frage: [w(daten[idx].lab + ':'), '?'],
+    antwort: erg,
+    bild: function(){
+      return D.balkenSvg(daten, { titel: titel, step: step, maxX: step * 6, hlIdx: idx });
+    },
+    weg: [
+      '1 Schritt nach rechts auf der Achse ist ' + step + '.',
+      'Von der Spitze bei ' + daten[idx].lab + ' senkrecht nach unten: <b>' + erg + '</b>.'
+    ],
+    tipp: 'Fahren Sie vom Ende des Balkens senkrecht hinunter zur Zahlenachse.'
+  };
+}
+
+function genLinie(stufe){
+  var step = stufe === 1 ? 2 : 5;
+  var half = stufe >= 2 && step === 2;
+  var labs = ['6 Uhr', '8 Uhr', '10 Uhr', '12 Uhr', '14 Uhr'];
+  var daten = makeSeries(labs, step, 5, half);
+  var idx = r(0, daten.length - 1);
+  var erg = daten[idx].val;
+  return {
+    art: 'Linie',
+    satz: 'Welchen Wert zeigt das Diagramm um <b>' + daten[idx].lab + '</b>?',
+    oben: D.linieSvg(daten, { titel: 'Messung im Betrieb', step: step, maxY: step * 6 }),
+    frage: [w(daten[idx].lab + ':'), '?'],
+    antwort: erg,
+    bild: function(){
+      return D.linieSvg(daten, { titel: 'Messung im Betrieb', step: step, maxY: step * 6, hlIdx: idx, zeigWerte: true });
+    },
+    weg: [
+      'Den Punkt über ' + daten[idx].lab + ' suchen.',
+      'Waagrecht nach links zur Achse ergibt <b>' + erg + '</b>.'
+    ],
+    tipp: 'Jeder Punkt liegt direkt über einer Uhrzeit.'
+  };
+}
+
+function genVergleich(stufe){
+  var step = stufe === 1 ? 5 : 10;
+  var daten = makeSeries(MONATE, step, 6, stufe >= 2);
+  var i1 = r(0, daten.length - 1), i2;
+  do { i2 = r(0, daten.length - 1); } while (i2 === i1);
+  if (daten[i1].val === daten[i2].val){
+    daten[i2].val += daten[i2].val >= step * 6 ? -step : step;
+  }
+  var hi = daten[i1].val > daten[i2].val ? daten[i1] : daten[i2];
+  var lo = daten[i1].val > daten[i2].val ? daten[i2] : daten[i1];
+  var erg = hi.val - lo.val;
+  return {
+    art: 'Unterschied',
+    satz: '<b>Heizungsservice:</b> Wie viele Aufträge gab es im <b>' + hi.lab + '</b> mehr als im <b>' + lo.lab + '</b>?',
+    oben: D.saeulenSvg(daten, { titel: 'Service-Aufträge', step: step, maxY: step * 7 }),
+    frage: [w(hi.lab + ' − ' + lo.lab + ' ='), '?'],
+    antwort: erg,
+    bild: function(){
+      return D.saeulenSvg(daten, { titel: 'Service-Aufträge', step: step, maxY: step * 7, zeigWerte: true });
+    },
+    weg: [
+      hi.lab + ': ' + hi.val + ', ' + lo.lab + ': ' + lo.val + '.',
+      'Unterschied: ' + hi.val + ' − ' + lo.val + ' = <b>' + erg + '</b>.'
+    ],
+    tipp: 'Lesen Sie zuerst beide Monate an der Achse ab und rechnen Sie gross minus klein.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd9-diagramme',
+  titel: 'Trainer Diagramme lesen',
+  kopf: '<span>Weiter üben · S. 6</span>',
+  lead: 'Achsen lesen, Schrittgrössen bestimmen und Werte exakt ablesen oder vergleichen.',
+  komma: false,
+  weiter: { url: 'lesen/', art: 'Ausprobieren', titel: 'Diagramme mit Hilfslinie (S. 6)' },
+  bereiche: [
+    { id: 'saeulen', name: 'Säulen', info: 'Säulendiagramme auch mit halben Schritten ablesen.', gen: genSaeulen },
+    { id: 'balken', name: 'Balken', info: 'Liegende Balken mit senkrechter Hilfslinie ablesen.', gen: genBalken },
+    { id: 'linie', name: 'Linie', info: 'Verlauf über die Zeit ablesen.', gen: genLinie },
+    { id: 'vergleichen', name: 'Unterschied', info: 'Zwei Werte ablesen und vergleichen.', gen: genVergleich }
+  ]
+});
+})();
+</script>
+</body>
+</html>

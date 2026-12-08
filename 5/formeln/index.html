@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Formeln im Beruf · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 15: Gegebene Werte richtig in Formeln einsetzen, Gleichung lösen und Einheitsfehler vermeiden.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, w = D.wort;
+
+function genVorwaerts(stufe){
+  var typ = r(0, 4);
+  var mult = stufe === 1 ? 1 : stufe === 2 ? 2 : 3;
+  if (typ === 0){
+    var a = r(4, 15) * mult, b = r(3, 12) * mult, u = 2 * a + 2 * b;
+    return {
+      art: 'Einsetzen & rechnen',
+      satz: 'Formel <b>u = 2 · a + 2 · b</b>. Gegeben: a = ' + a + ' m, b = ' + b + ' m. Umfang u?',
+      frage: [w('u ='), '?', w('m')],
+      antwort: u,
+      weg: [D.glrHtml([['u', '2 · ' + a + ' + 2 · ' + b, ''], { l: 'u', r: (2 * a) + ' + ' + (2 * b) + ' = ' + u + ' m', u: '', hl: true }])],
+      tipp: 'Setzen Sie a = ' + a + ' und b = ' + b + ' in u = 2 · a + 2 · b ein.'
+    };
+  }
+  if (typ === 1){
+    var v = r(4, 11) * 10, t = r(2, 6), s = v * t;
+    return {
+      art: 'Einsetzen & rechnen',
+      satz: 'Formel <b>s = v · t</b>. Gegeben: v = ' + v + ' km/h, t = ' + t + ' h. Strecke s?',
+      frage: [w('s ='), '?', w('km')],
+      antwort: s,
+      weg: [D.glrHtml([['s', v + ' · ' + t, ''], { l: 's', r: s + ' km', u: '', hl: true }])],
+      tipp: 'Multiplizieren Sie Geschwindigkeit v mit Zeit t.'
+    };
+  }
+  if (typ === 2){
+    var a2 = r(4, 14) * mult, b2 = r(3, 10), A = a2 * b2;
+    return {
+      art: 'Einsetzen & rechnen',
+      satz: 'Formel <b>A = a · b</b>. Gegeben: a = ' + a2 + ' m, b = ' + b2 + ' m. Fläche A?',
+      frage: [w('A ='), '?', w('m²')],
+      antwort: A,
+      weg: [D.glrHtml([['A', a2 + ' · ' + b2, ''], { l: 'A', r: A + ' m²', u: '', hl: true }])],
+      tipp: 'Rechteckfläche: Länge a mal Breite b.'
+    };
+  }
+  if (typ === 3){
+    var U = D.wahl([12, 24, 230]), I = r(2, 8), P = U * I;
+    return {
+      art: 'Einsetzen & rechnen',
+      satz: 'Formel <b>P = U · I</b>. Gegeben: U = ' + U + ' V, I = ' + I + ' A. Leistung P?',
+      frage: [w('P ='), '?', w('W')],
+      antwort: P,
+      weg: [D.glrHtml([['P', U + ' · ' + I, ''], { l: 'P', r: P + ' W', u: '', hl: true }])],
+      tipp: 'Leistung P = Spannung U mal Stromstärke I.'
+    };
+  }
+  var satz = r(22, 35), h = r(3, 8) * mult, L = satz * h;
+  return {
+    art: 'Einsetzen & rechnen',
+    satz: 'Formel <b>L = ' + satz + ' · h</b>. Gegeben: h = ' + h + ' h. Lohn L?',
+    frage: [w('CHF'), '?'],
+    antwort: L,
+    weg: [D.glrHtml([['L', satz + ' · ' + h, ''], { l: 'L', r: 'CHF ' + L + '.–', u: '', hl: true }])],
+    tipp: 'Setzen Sie h = ' + h + ' in die Formel ein: ' + satz + ' · ' + h + '.'
+  };
+}
+
+function genRueckwaerts(stufe){
+  var typ = r(0, 1);
+  if (typ === 0){
+    var a = stufe === 1 ? r(4, 10) : r(6, 18);
+    var b = stufe === 1 ? r(2, 8) : r(4, 15);
+    var u = 2 * a + 2 * b;
+    return {
+      art: 'Umfang rückwärts',
+      satz: 'Formel <b>u = 2 · a + 2 · b</b>. Gegeben: u = ' + u + ' m, a = ' + a + ' m. Breite b?',
+      frage: [w('b ='), '?', w('m')],
+      antwort: b,
+      weg: [
+        D.glrHtml([
+          ['2 · ' + a + ' + 2 · b', String(u), ''],
+          [(2 * a) + ' + 2 · b', String(u), '− ' + (2 * a)],
+          ['2 · b', String(2 * b), ': 2'],
+          { l: 'b', r: b + ' m', u: '', hl: true }
+        ], { probe: '2 · ' + a + ' + 2 · ' + b + ' = ' + u + ' ✓' })
+      ],
+      tipp: 'Erst 2 · ' + a + ' = ' + (2 * a) + ' ausrechnen, dann von ' + u + ' abziehen und durch 2 teilen.'
+    };
+  }
+  var a2 = stufe === 1 ? r(4, 10) : r(6, 15);
+  var b2 = stufe === 1 ? r(3, 9) : r(4, 16);
+  var A = a2 * b2;
+  return {
+    art: 'Fläche rückwärts',
+    satz: 'Formel <b>A = a · b</b>. Gegeben: A = ' + A + ' m², a = ' + a2 + ' m. Breite b?',
+    frage: [w('b ='), '?', w('m')],
+    antwort: b2,
+    weg: [
+      D.glrHtml([
+        [a2 + ' · b', String(A), ': ' + a2],
+        { l: 'b', r: b2 + ' m', u: '', hl: true }
+      ], { probe: a2 + ' · ' + b2 + ' = ' + A + ' ✓' })
+    ],
+    tipp: 'Teilen Sie die Fläche ' + A + ' m² durch die Länge ' + a2 + ' m.'
+  };
+}
+
+function genRichtigEinsetzen(stufe){
+  var typ = r(0, 1);
+  if (typ === 0){
+    var v = D.wahl([40, 50, 60, 80, 90]);
+    var t = stufe === 1 ? r(2, 5) : r(3, 8);
+    var s = v * t;
+    return {
+      art: 'Richtig einsetzen?',
+      satz: 'Formel <b>s = v · t</b>. Gegeben: <b>s = ' + s + ' km</b>, <b>v = ' + v + ' km/h</b>. Gesucht: t.',
+      frage: [w('t ='), '?', w('h')],
+      antwort: t,
+      vorstufe: {
+        frage: 'Welche eingesetzte Gleichung stimmt?',
+        richtig: 'ok',
+        mischen: true,
+        okText: 'Genau: s rechts (' + s + ') und v links (' + v + ')!',
+        optionen: [
+          { id: 'ok', label: v + ' · t = ' + s, sub: 'v und s am richtigen Platz' },
+          { id: 'falsch', label: s + ' · t = ' + v, sub: 'v und s vertauscht' }
+        ],
+        hinweis: function(){ return 'v ist ' + v + ', s ist ' + s + '. Setzen Sie jede Zahl unter ihren Buchstaben!'; }
+      },
+      weg: [
+        D.glrHtml([
+          [v + ' · t', String(s), ': ' + v],
+          { l: 't', r: t + ' h', u: '', hl: true }
+        ], { probe: v + ' · ' + t + ' = ' + s + ' ✓' })
+      ],
+      tipp: 'Gleichung: ' + v + ' · t = ' + s + ' | : ' + v + '.'
+    };
+  }
+  var a = r(4, 12), b = r(3, 9), u = 2 * a + 2 * b;
+  return {
+    art: 'Richtig einsetzen?',
+    satz: 'Formel <b>u = 2 · a + 2 · b</b>. Gegeben: <b>u = ' + u + ' m</b>, <b>a = ' + a + ' m</b>. Gesucht: b.',
+    frage: [w('b ='), '?', w('m')],
+    antwort: b,
+    vorstufe: {
+      frage: 'Welche eingesetzte Gleichung stimmt?',
+      richtig: 'ok',
+      mischen: true,
+      okText: 'Genau: u = ' + u + ' und a = ' + a + '!',
+      optionen: [
+        { id: 'ok', label: '2 · ' + a + ' + 2 · b = ' + u, sub: 'a und u richtig eingesetzt' },
+        { id: 'falsch', label: '2 · ' + u + ' + 2 · b = ' + a, sub: 'a und u vertauscht' }
+      ],
+      hinweis: function(){ return 'Die Rasenkante u = ' + u + ' m ist der ganze Umfang (= ' + u + ').'; }
+    },
+    weg: [
+      D.glrHtml([
+        ['2 · ' + a + ' + 2 · b', String(u), ''],
+        [(2 * a) + ' + 2 · b', String(u), '− ' + (2 * a)],
+        ['2 · b', String(2 * b), ': 2'],
+        { l: 'b', r: b + ' m', u: '', hl: true }
+      ], { probe: '2 · ' + a + ' + 2 · ' + b + ' = ' + u + ' ✓' })
+    ],
+    tipp: 'Rechnen Sie (' + u + ' − ' + (2 * a) + ') : 2.'
+  };
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 2);
+  if (typ === 0){
+    var U = 230, I = stufe === 1 ? r(2, 5) : r(3, 9), P = U * I;
+    return {
+      art: 'Elektro / Strom',
+      satz: '<b>Rapport Elektro:</b> Leistung <b>P = U · I</b>. Ein Gerät leistet P = ' + P + ' W bei U = 230 V. Stromstärke I?',
+      frage: [w('I ='), '?', w('A')],
+      antwort: I,
+      weg: [D.glrHtml([['230 · I', String(P), ': 230'], { l: 'I', r: I + ' A', u: '', hl: true }], { probe: '230 · ' + I + ' = ' + P + ' ✓' })],
+      tipp: 'Teilen Sie ' + P + ' W durch 230 V.'
+    };
+  }
+  if (typ === 1){
+    var v = stufe === 1 ? D.wahl([15, 20, 50]) : D.wahl([16, 45, 75, 80]);
+    var t = r(2, 6), s = v * t;
+    return {
+      art: 'Weg / Zeit',
+      satz: '<b>Velokurier / Transport:</b> Weg <b>s = v · t</b>. Strecke s = ' + s + ' km bei Tempo v = ' + v + ' km/h. Dauer t?',
+      frage: [w('t ='), '?', w('h')],
+      antwort: t,
+      weg: [D.glrHtml([[v + ' · t', String(s), ': ' + v], { l: 't', r: t + ' h', u: '', hl: true }], { probe: v + ' · ' + t + ' = ' + s + ' ✓' })],
+      tipp: 'Teilen Sie die Strecke ' + s + ' km durch ' + v + ' km/h.'
+    };
+  }
+  var satz = D.wahl([24, 25, 28, 30]), h = r(4, stufe === 1 ? 10 : 20), L = satz * h;
+  return {
+    art: 'Lohn',
+    satz: '<b>Arbeitsrapport:</b> Lohnformel <b>L = ' + satz + ' · h</b>. Verdienst L = CHF ' + L + '.–. Wie viele Stunden h?',
+    frage: [w('h ='), '?', w('h')],
+    antwort: h,
+    weg: [D.glrHtml([[satz + ' · h', String(L), ': ' + satz], { l: 'h', r: h + ' h', u: '', hl: true }], { probe: satz + ' · ' + h + ' = ' + L + ' ✓' })],
+    tipp: 'Gleichung: ' + satz + ' · h = ' + L + ' | : ' + satz + '.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-formeln',
+  titel: 'Trainer Formeln im Beruf',
+  kopf: 'Dossier 8 · Weiter üben · S. 15',
+  lead: 'Gegeben und gesucht notieren, einsetzen, Gleichung lösen.',
+  bereiche: [
+    { id: 'vor', name: 'Einsetzen & rechnen', info: 'Formeln vorwärts', gen: genVorwaerts },
+    { id: 'rueck', name: 'Umfang & Fläche', info: 'u und A rückwärts', gen: genRueckwaerts },
+    { id: 'richtig', name: 'Richtig einsetzen?', info: 'Buchstaben prüfen', gen: genRichtigEinsetzen },
+    { id: 'beruf', name: 'Weg, Elektro & Lohn', info: 'P = U·I, s = v·t, L', gen: genBeruf }
+  ],
+  weiter: { art: 'Ausprobieren', titel: 'Formel-Werkstatt (S. 14)', url: 'einsetzen/' }
+});
+})();
+</script>
+</body>
+</html>

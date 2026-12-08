@@ -100,7 +100,9 @@
 var $ = function(id){ return document.getElementById(id); };
 var f = MB.fmt;
 
-var st = { modus: 'entdecken', zellen: new Array(100), ziel: null, geloest: false, zieht: false };
+var st = { modus: 'entdecken', zellen: new Array(100), animN: 0, ziel: null, geloest: false, zieht: false };
+var animRef = null;
+function stopAnim(){ if (animRef){ animRef.stop(); animRef = null; } }
 function fuellen(n){ for (var i = 0; i < 100; i++) st.zellen[i] = i < n; }
 function anzahl(){ var c = 0; for (var i = 0; i < 100; i++) if (st.zellen[i]) c++; return c; }
 fuellen(25);
@@ -111,15 +113,15 @@ svg.appendChild(MB.svg('rect', { x: PAD, y: PAD, width: 10 * CELL, height: 10 * 
 for (var i = 0; i < 100; i++){
   var r = Math.floor(i / 10), c = i % 10;
   var rect = MB.svg('rect', {
-    x: (PAD + c * CELL).toFixed(2), y: (PAD + r * CELL).toFixed(2),
-    width: CELL.toFixed(2), height: CELL.toFixed(2),
+    x: MB.r1(PAD + c * CELL), y: MB.r1(PAD + r * CELL),
+    width: MB.r1(CELL), height: MB.r1(CELL),
     fill: '#fff', class: 'z', 'data-i': i
   });
   zRects.push(rect);
   svg.appendChild(rect);
 }
 for (var g = 1; g < 10; g++){
-  var pos = (PAD + g * CELL).toFixed(2), dick = g === 5;
+  var pos = MB.r1(PAD + g * CELL), dick = g === 5;
   svg.appendChild(MB.svg('line', { x1: pos, y1: PAD, x2: pos, y2: 220 - PAD, stroke: dick ? '#493870' : '#ccc', 'stroke-width': dick ? 2 : 0.9, 'pointer-events': 'none' }));
   svg.appendChild(MB.svg('line', { x1: PAD, y1: pos, x2: 220 - PAD, y2: pos, stroke: dick ? '#493870' : '#ccc', 'stroke-width': dick ? 2 : 0.9, 'pointer-events': 'none' }));
 }
@@ -153,20 +155,44 @@ function neueAufgabe(){
   zeichnen();
 }
 
+function zeichneGitter(visCount){
+  var cnt = visCount != null ? Math.round(visCount) : anzahl();
+  for (var i = 0; i < 100; i++){
+    var on = visCount != null ? (i < cnt) : st.zellen[i];
+    zRects[i].setAttribute('fill', on ? (st.geloest ? '#b8dec6' : '#c5bcdb') : '#fff');
+  }
+  svg.setAttribute('aria-label', 'Hunderterfeld, ' + cnt + ' von 100 Feldern gefärbt');
+  if (st.modus === 'entdecken'){
+    var dez = cnt / 100;
+    $('haupt').innerHTML = '<span class="p">' + cnt + ' %</span>'
+      + '<span class="eq">=</span>' + MB.fr(cnt, 100)
+      + '<span class="eq">=</span><span>' + f(dez) + '</span>';
+    $('sub').textContent = cnt + ' von 100 Feldern = ' + cnt + ' % = ' + f(dez);
+  }
+}
+
+function animFeld(zielN){
+  stopAnim();
+  var von = st.animN;
+  fuellen(zielN);
+  zeichnen();
+  var diff = Math.abs(zielN - von);
+  if (MB.reduziert || diff < 1){ st.animN = zielN; zeichneGitter(zielN); return; }
+  var dauer = Math.min(720, Math.max(180, diff * 14));
+  animRef = MB.anim(von, zielN, dauer, function(v){
+    st.animN = v;
+    zeichneGitter(v);
+  }, function(){
+    animRef = null; st.animN = zielN; zeichnen();
+  });
+}
+
 function zeichnen(){
   var n = anzahl();
-  for (var i = 0; i < 100; i++){
-    zRects[i].setAttribute('fill', st.zellen[i] ? (st.geloest ? '#b8dec6' : '#c5bcdb') : '#fff');
-  }
-  svg.setAttribute('aria-label', 'Hunderterfeld, ' + n + ' von 100 Feldern gefärbt');
+  zeichneGitter(animRef ? st.animN : null);
 
   if (st.modus === 'entdecken'){
     $('auftr').textContent = 'Feld antippen oder Prozent wählen:';
-    var dez = Math.round(n) / 100;
-    $('haupt').innerHTML = '<span class="p">' + n + ' %</span>'
-      + '<span class="eq">=</span>' + MB.fr(n, 100)
-      + '<span class="eq">=</span><span>' + f(dez) + '</span>';
-    $('sub').textContent = n + ' von 100 Feldern = ' + n + ' % = ' + f(dez);
     $('schnell').querySelectorAll('button').forEach(function(b){
       b.setAttribute('aria-pressed', String(Number(b.dataset.p) === n));
     });
@@ -187,9 +213,11 @@ function zelleBei(e){
 svg.addEventListener('pointerdown', function(e){
   var i = zelleBei(e); if (i < 0) return;
   e.preventDefault();
+  stopAnim();
   st.geloest = false;
   st.zieht = true;
-  fuellen(i + 1 === anzahl() ? i : i + 1);
+  var neu = i + 1 === anzahl() ? i : i + 1;
+  fuellen(neu); st.animN = neu;
   if (svg.setPointerCapture) try { svg.setPointerCapture(e.pointerId); } catch (err) {}
   if (st.modus === 'aufgabe'){ $('meldung').className = 'meldung'; $('meldung').textContent = ''; }
   zeichnen();
@@ -197,7 +225,7 @@ svg.addEventListener('pointerdown', function(e){
 svg.addEventListener('pointermove', function(e){
   if (!st.zieht) return;
   var i = zelleBei(e); if (i < 0 || i + 1 === anzahl()) return;
-  fuellen(i + 1);
+  fuellen(i + 1); st.animN = i + 1;
   zeichnen();
 });
 function endeMalen(){ st.zieht = false; }
@@ -208,6 +236,7 @@ svg.addEventListener('pointercancel', endeMalen);
 $('modus').addEventListener('click', function(e){
   var b = e.target.closest('button[data-m]'); if (!b) return;
   var m = b.dataset.m; if (m === st.modus) return;
+  stopAnim();
   st.modus = m; st.geloest = false;
   $('modus').querySelectorAll('button').forEach(function(x){ x.setAttribute('aria-pressed', String(x === b)); });
   var aufg = m === 'aufgabe';
@@ -215,26 +244,27 @@ $('modus').addEventListener('click', function(e){
   $('box-aufgabe').classList.toggle('hidden', !aufg);
   $('bar-entdecken').classList.toggle('hidden', aufg);
   $('bar-aufgabe').classList.toggle('hidden', !aufg);
-  if (aufg) neueAufgabe(); else { if (anzahl() === 0) fuellen(25); zeichnen(); }
+  if (aufg){ neueAufgabe(); st.animN = 0; }
+  else { if (anzahl() === 0){ animFeld(25); } else { st.animN = anzahl(); zeichnen(); } }
 });
 
 /* Schnellwahl & −/+ */
 $('schnell').addEventListener('click', function(e){
   var b = e.target.closest('button[data-p]'); if (!b) return;
-  fuellen(Number(b.dataset.p)); zeichnen();
+  animFeld(Number(b.dataset.p));
 });
 $('bar-entdecken').addEventListener('click', function(e){
   var b = e.target.closest('button[data-d]'); if (!b) return;
   var neu = Math.max(0, Math.min(100, anzahl() + Number(b.dataset.d)));
-  fuellen(neu); zeichnen();
+  animFeld(neu);
 });
 
 /* Prüfen im Aufgaben-Modus */
 $('leeren').addEventListener('click', function(){
-  st.geloest = false; fuellen(0);
+  st.geloest = false;
   $('meldung').className = 'meldung'; $('meldung').textContent = '';
   $('erkl').textContent = 'Tippen Sie auf ein Feld: Es füllt von links oben bis dorthin aus. Dann «Prüfen».';
-  zeichnen();
+  animFeld(0);
 });
 $('neu').addEventListener('click', neueAufgabe);
 $('pruefen').addEventListener('click', function(){
@@ -265,7 +295,7 @@ $('pruefen').addEventListener('click', function(){
   }
 });
 
-zeichnen();
+animFeld(25);
 })();
 </script>
 </body>

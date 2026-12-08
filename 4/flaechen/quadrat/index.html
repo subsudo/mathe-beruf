@@ -45,16 +45,45 @@
 (function(){
 'use strict';
 var D = MB.d4;
-var S = { count: 10, einh: 'dm', falle: false };
+var S = { count: 10, animCount: 10, cutProg: 1, einh: 'dm', falle: false };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
 
 function gross(){ return S.einh === 'dm' ? '1 dm' : '1 m'; }
 function klein(){ return S.einh === 'dm' ? 'cm²' : 'dm²'; }
 function grossFl(){ return S.einh === 'dm' ? '1 dm²' : '1 m²'; }
 
+function zeichne(){
+  document.getElementById('stage').innerHTML = D.quadratSvg(S.animCount, { gross: gross(), falle: S.falle, cutProg: S.cutProg });
+}
+
+function animiere(prop, ziel, dauer, liveTxt){
+  stopAnim();
+  var von = S[prop], diff = Math.abs(ziel - von);
+  if (MB.reduziert || diff < 0.005){ S[prop] = ziel; render(); return; }
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S[prop] = von + (ziel - von) * e;
+    zeichne();
+    if (liveTxt){
+      var c = Math.round(S.animCount), reihen = Math.floor(c / 10);
+      document.getElementById('status').textContent = c + ' ' + klein() + ' gefüllt (' + reihen + ' von 10 Reihen). Tippen Sie ins Gitter!';
+    }
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S[prop] = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
+
 function render(){
   document.getElementById('p-dm').setAttribute('aria-pressed', String(S.einh === 'dm'));
   document.getElementById('p-m').setAttribute('aria-pressed', String(S.einh === 'm'));
-  document.getElementById('stage').innerHTML = D.quadratSvg(S.count, { gross: gross(), falle: S.falle });
+  zeichne();
 
   var st = document.getElementById('status');
   if (S.falle){
@@ -75,22 +104,37 @@ function render(){
 document.getElementById('stage').addEventListener('click', function(e){
   var c = e.target.closest('[data-cell]');
   if (!c) return;
-  S.falle = false;
+  stopAnim();
+  S.cutProg = 1; S.falle = false;
   S.count = Number(c.dataset.cell);
   render();
+  animiere('animCount', S.count, Math.max(180, Math.min(600, Math.abs(S.count - S.animCount) * 8)), true);
 });
 document.getElementById('b-reihe').addEventListener('click', function(){
-  S.falle = false;
+  S.cutProg = 1; S.falle = false;
   S.count = Math.min(100, Math.floor(S.count / 10) * 10 + 10);
   render();
+  animiere('animCount', S.count, 360, true);
 });
-document.getElementById('b-alle').addEventListener('click', function(){ S.falle = false; S.count = 100; render(); });
-document.getElementById('b-leer').addEventListener('click', function(){ S.falle = false; S.count = 0; render(); });
-document.getElementById('b-falle').addEventListener('click', function(){ S.falle = !S.falle; S.count = S.falle ? 10 : S.count; render(); });
-document.getElementById('p-dm').addEventListener('click', function(){ S.einh = 'dm'; S.falle = false; render(); });
-document.getElementById('p-m').addEventListener('click', function(){ S.einh = 'm'; S.falle = false; render(); });
+document.getElementById('b-alle').addEventListener('click', function(){
+  S.cutProg = 1; S.falle = false; S.count = 100; render(); animiere('animCount', 100, 900, true);
+});
+document.getElementById('b-leer').addEventListener('click', function(){
+  S.cutProg = 1; S.falle = false; S.count = 0; render(); animiere('animCount', 0, 380, true);
+});
+document.getElementById('b-falle').addEventListener('click', function(){
+  stopAnim(); S.cutProg = 1; S.falle = !S.falle; S.count = S.falle ? 10 : S.count; S.animCount = S.count; render();
+});
+document.getElementById('p-dm').addEventListener('click', function(){
+  S.einh = 'dm'; S.falle = false; S.animCount = S.count; S.cutProg = 0; render(); animiere('cutProg', 1, 650, false);
+});
+document.getElementById('p-m').addEventListener('click', function(){
+  S.einh = 'm'; S.falle = false; S.animCount = S.count; S.cutProg = 0; render(); animiere('cutProg', 1, 650, false);
+});
 
+S.cutProg = 0;
 render();
+animiere('cutProg', 1, 650, false);
 })();
 </script>
 </body>

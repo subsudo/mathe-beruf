@@ -54,20 +54,34 @@ var SZ = [
   { p1: 'Werkstatt 1', p2: 'Werkstatt 2', total: 90, einh: 'Lernende', a: 4, b: 5 }
 ];
 var idx = 0, a = 3, b = 5;
+var aDisp = 3, bDisp = 5;
+var anim = null;
 
-function kostenSvg(s, x, y){
-  var sum = x + y, W = 280, H = 68, bx = 10, bw = 260;
-  var w1 = bw * (x / sum), w2 = bw * (y / sum);
-  var bet1 = Math.round((s.total * x / sum) * 20) / 20;
-  var bet2 = Math.round((s.total * y / sum) * 20) / 20;
-  return '<svg viewBox="0 0 ' + W + ' ' + H + '" role="img" aria-label="Kostenverteilung">'
-    + '<rect x="' + bx + '" y="18" width="' + w1.toFixed(1) + '" height="28" rx="4" fill="#ad3a5b" stroke="#822540" stroke-width="1.3"/>'
-    + '<rect x="' + (bx + w1).toFixed(1) + '" y="18" width="' + w2.toFixed(1) + '" height="28" rx="4" fill="#dcecf9" stroke="#1b65a6" stroke-width="1.3"/>'
-    + '<text x="' + (bx + w1 / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#fff">CHF ' + D.chf(bet1) + '</text>'
-    + '<text x="' + (bx + w1 + w2 / 2).toFixed(1) + '" y="36" text-anchor="middle" font-size="11.5" font-weight="800" fill="#1b65a6">CHF ' + D.chf(bet2) + '</text>'
-    + '<text x="' + (bx + w1 / 2).toFixed(1) + '" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#822540">' + s.p1 + ' (' + x + ')</text>'
-    + '<text x="' + (bx + w1 + w2 / 2).toFixed(1) + '" y="60" text-anchor="middle" font-size="10.5" font-weight="700" fill="#1b65a6">' + s.p2 + ' (' + y + ')</text>'
-    + '</svg>';
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneSvg(){
+  document.getElementById('svg-box').innerHTML = D.kostenBalkenSvg(SZ[idx], aDisp, bDisp, a, b);
+}
+
+function animKosten(){
+  stopAnim();
+  var a0 = aDisp, b0 = bDisp;
+  if (MB.reduziert || (Math.abs(a - a0) < 0.01 && Math.abs(b - b0) < 0.01)){
+    aDisp = a; bDisp = b; render(); return;
+  }
+  var dauer = 380, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    aDisp = a0 + (a - a0) * e;
+    bDisp = b0 + (b - b0) * e;
+    zeichneSvg();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; aDisp = a; bDisp = b; render(); }
+  }
+  anim = requestAnimationFrame(bild);
 }
 
 function render(){
@@ -87,7 +101,7 @@ function render(){
   document.getElementById('p2-lab').textContent = String(b);
   document.getElementById('p1').value = String(a);
   document.getElementById('p2').value = String(b);
-  document.getElementById('svg-box').innerHTML = kostenSvg(s, a, b);
+  zeichneSvg();
   document.getElementById('tab').innerHTML =
     '<thead><tr><th>Wer</th><th>Anteile</th><th>Rechnung</th><th>Betrag</th></tr></thead><tbody>'
     + '<tr><td><b>' + s.p1 + '</b></td><td>' + a + ' von ' + sum + '</td><td>' + a + ' · ' + D.chf(pro) + '</td><td class="akt">CHF ' + D.chf(bet1) + '</td></tr>'
@@ -100,10 +114,11 @@ document.querySelectorAll('#sz .pill').forEach(function(p){
     idx = Number(p.dataset.i);
     a = SZ[idx].a; b = SZ[idx].b;
     render();
+    animKosten();
   });
 });
-document.getElementById('p1').addEventListener('input', function(){ a = Number(this.value); render(); });
-document.getElementById('p2').addEventListener('input', function(){ b = Number(this.value); render(); });
+document.getElementById('p1').addEventListener('input', function(){ a = Number(this.value); render(); animKosten(); });
+document.getElementById('p2').addEventListener('input', function(){ b = Number(this.value); render(); animKosten(); });
 render();
 })();
 </script>

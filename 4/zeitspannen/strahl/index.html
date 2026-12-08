@@ -55,7 +55,12 @@
 'use strict';
 var D = MB.d4;
 var FAHRTEN = [[8*60+35, 11*60+15], [7*60+45, 9*60+20], [13*60+40, 16*60+10], [9*60+50, 12*60+5], [14*60+25, 15*60+40]];
-var S = { start: 8 * 60 + 35, ende: 11 * 60 + 15, step: 0 };
+var S = { start: 8 * 60 + 35, ende: 11 * 60 + 15, step: 0, animStep: 0 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
 
 function calcPunkte(){
   var p = [S.start], cur = S.start;
@@ -67,12 +72,33 @@ function calcPunkte(){
   return p;
 }
 
+function zeichneStage(){
+  var pts = calcPunkte();
+  document.getElementById('stage').innerHTML = D.zeitstrahlSvg(pts, S.step, { prog: S.animStep });
+}
+
+function animZeit(ziel, dauer){
+  stopAnim();
+  var von = S.animStep, diff = Math.abs(ziel - von);
+  if (MB.reduziert || diff < 0.01){ S.animStep = ziel; render(); return; }
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.animStep = von + (ziel - von) * e;
+    zeichneStage();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.animStep = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
+
 function render(){
   var pts = calcPunkte(), totSteps = pts.length - 1;
-  if (S.step > totSteps) S.step = totSteps;
+  if (S.step > totSteps){ S.step = totSteps; S.animStep = totSteps; }
   document.getElementById('c-start').textContent = D.uz(S.start) + ' Uhr';
   document.getElementById('c-ende').textContent = D.uz(S.ende) + ' Uhr';
-  document.getElementById('stage').innerHTML = D.zeitstrahlSvg(pts, S.step);
+  zeichneStage();
 
   var zeilen = [];
   for (var i = 0; i < S.step; i++){
@@ -136,23 +162,28 @@ function uhrBlatt(titel, curMin, minLimit, maxLimit, cb){
 }
 
 document.getElementById('c-start').addEventListener('click', function(){
-  uhrBlatt('Startzeit wählen', S.start, 0, S.ende - 5, function(v){ S.start = v; S.step = 0; render(); });
+  stopAnim();
+  uhrBlatt('Startzeit wählen', S.start, 0, S.ende - 5, function(v){ S.start = v; S.step = 0; S.animStep = 0; render(); });
 });
 document.getElementById('c-ende').addEventListener('click', function(){
-  uhrBlatt('Endzeit wählen', S.ende, S.start + 5, 23 * 60 + 55, function(v){ S.ende = v; S.step = 0; render(); });
+  stopAnim();
+  uhrBlatt('Endzeit wählen', S.ende, S.start + 5, 23 * 60 + 55, function(v){ S.ende = v; S.step = 0; S.animStep = 0; render(); });
 });
 document.getElementById('btn-rnd').addEventListener('click', function(){
+  stopAnim();
   var f = MB.wahl(FAHRTEN);
-  S.start = f[0]; S.ende = f[1]; S.step = 0; render();
+  S.start = f[0]; S.ende = f[1]; S.step = 0; S.animStep = 0; render();
 });
 document.getElementById('btn-step').addEventListener('click', function(){
   var tot = calcPunkte().length - 1;
-  if (S.step < tot){ S.step++; render(); }
+  if (S.step < tot){ S.step++; render(); animZeit(S.step, 440); }
 });
 document.getElementById('btn-all').addEventListener('click', function(){
-  S.step = calcPunkte().length - 1; render();
+  var tot = calcPunkte().length - 1, rest = tot - S.step;
+  S.step = tot; render();
+  if (rest > 0) animZeit(tot, Math.min(1150, rest * 400));
 });
-document.getElementById('btn-reset').addEventListener('click', function(){ S.step = 0; render(); });
+document.getElementById('btn-reset').addEventListener('click', function(){ stopAnim(); S.step = 0; S.animStep = 0; render(); });
 
 render();
 })();

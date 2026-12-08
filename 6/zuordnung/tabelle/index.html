@@ -49,6 +49,38 @@ var BEISPIELE = [
 ];
 var idx = 0;
 var fak = 3;
+var animP = 1;
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneSvg(){
+  var b = BEISPIELE[idx];
+  document.getElementById('svg-box').innerHTML = D.dsSvg(
+    b.a, b.b,
+    [['1', D.chf(b.grund)], [String(fak), D.chf(fak * b.grund)]],
+    ['· ' + fak], ['· ' + fak],
+    { animProg: animP, animRow: 1 }
+  );
+}
+
+function animDs(){
+  stopAnim();
+  if (MB.reduziert){ animP = 1; zeichneSvg(); return; }
+  animP = 0;
+  var dauer = 420, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    animP = e;
+    zeichneSvg();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; animP = 1; zeichneSvg(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   var b = BEISPIELE[idx];
@@ -57,15 +89,7 @@ function render(){
   });
   document.getElementById('fak-lab').textContent = '· ' + fak;
 
-  var spalten = b.stufen.map(function(s){
-    var v = s * b.grund;
-    return [String(s), b.isChf ? D.chf(v) : D.fmt(v)];
-  });
-  document.getElementById('svg-box').innerHTML = D.dsSvg(
-    b.a, b.b,
-    [['1', D.chf(b.grund)], [String(fak), D.chf(fak * b.grund)]],
-    ['· ' + fak], ['· ' + fak]
-  );
+  zeichneSvg();
 
   var ths = '<th>' + b.a + '</th>' + b.stufen.map(function(s){
     return '<th' + (s === fak ? ' style="background:var(--a);color:#fff"' : '') + '>' + s + '</th>';
@@ -82,13 +106,16 @@ function render(){
 }
 
 document.querySelectorAll('#sz .pill').forEach(function(p){
-  p.addEventListener('click', function(){ idx = Number(p.dataset.i); render(); });
+  p.addEventListener('click', function(){ idx = Number(p.dataset.i); animP = 1; render(); animDs(); });
 });
 document.getElementById('fak').addEventListener('input', function(){
   fak = Number(this.value);
+  animP = 1;
   render();
+  animDs();
 });
 render();
+animDs();
 })();
 </script>
 </body>

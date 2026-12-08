@@ -1,0 +1,191 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Gleichungen &amp; Probe · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 5: Gleichungen an der Waage ablesen, im Kopf lösen, Probe prüfen und Berufsaufgaben rechnen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, wahl = D.wahl, fmt = D.fmt, z = D.zTok, w = D.wort;
+
+function genWaage(stufe){
+  var a = stufe === 1 ? r(1, 2) : stufe === 2 ? r(2, 3) : r(2, 4);
+  var b = stufe === 1 ? r(1, 6) : r(1, 9);
+  var x = stufe === 1 ? r(2, 7) : stufe === 2 ? r(2, 9) : r(3, 12);
+  if (stufe === 1 && a === 1) b = r(2, 8);
+  var c = a * x + b;
+  var lhs = (a === 1 ? 'x' : a + ' · x') + ' + ' + b;
+  return {
+    art: 'Waage ablesen',
+    satz: 'Die Waage ist im Gleichgewicht. Wie schwer ist ein Paket x?',
+    oben: D.waageStaticSvg(a, b, c),
+    frage: [w('x ='), '?'],
+    antwort: x,
+    weg: [
+      D.glrHtml([
+        [lhs, String(c), '− ' + b],
+        [a === 1 ? 'x' : (a + ' · x'), String(a * x), a > 1 ? (': ' + a) : ''],
+        a > 1 ? { l: 'x', r: String(x), u: '', hl: true } : null
+      ].filter(Boolean), { probe: (a === 1 ? x : a + ' · ' + x) + ' + ' + b + ' = ' + c + ' ✓' })
+    ],
+    tipp: 'Links liegen ' + (a === 1 ? '1 Paket x' : a + ' Pakete x') + ' und ' + b + ' kg, rechts ' + c + ' kg. Rechnen Sie: (' + c + ' − ' + b + ')' + (a > 1 ? ' : ' + a : '') + '.'
+  };
+}
+
+function genKopf(stufe){
+  var typ = r(0, 2);
+  var a = stufe === 1 ? 1 : r(2, stufe === 2 ? 4 : 6);
+  var x = r(2, stufe === 1 ? 12 : stufe === 2 ? 15 : 20);
+  var b = typ === 2 ? -r(1, Math.min(9, a * x - 2)) : r(1, stufe === 1 ? 15 : 25);
+  if (typ === 1 && a === 1) a = r(2, 5);
+  var c = a * x + b;
+  var op = b >= 0 ? ('+ ' + b) : ('− ' + Math.abs(b));
+  var lhs = (a === 1 ? 'x' : a + ' · x') + ' ' + op;
+  var rest = a * x;
+  var zeilen = [[lhs, String(c), b >= 0 ? ('− ' + b) : ('+ ' + Math.abs(b))]];
+  if (a > 1){
+    zeilen.push([a + ' · x', String(rest), ': ' + a]);
+  }
+  zeilen.push({ l: 'x', r: String(x), u: '', hl: true });
+  return {
+    art: 'Im Kopf lösen',
+    satz: 'Für welche Zahl stimmt die Gleichung?',
+    frage: [w(lhs + ' = ' + c), w('→'), w('x ='), '?'],
+    antwort: x,
+    weg: [
+      D.glrHtml(zeilen, { probe: (a === 1 ? x : a + ' · ' + x) + ' ' + op + ' = ' + c + ' ✓' })
+    ],
+    tipp: 'Probieren Sie eine passende Zahl und machen Sie im Kopf die Probe!'
+  };
+}
+
+function genProbe(stufe){
+  var a = stufe === 1 ? r(1, 2) : r(2, 5);
+  var b = r(2, stufe === 1 ? 10 : 20);
+  var xTrue = r(3, stufe === 1 ? 10 : 16);
+  var c = a * xTrue + b;
+  var delta = wahl([-3, -2, -1, 1, 2, 3]);
+  var xBehauptet = Math.max(1, xTrue + delta);
+  if (xBehauptet === xTrue) xBehauptet = xTrue + 2;
+  var lhs = (a === 1 ? 'x' : a + ' · x') + ' + ' + b;
+  var probeFalsch = a * xBehauptet + b;
+  var zeilen = [[lhs, String(c), '− ' + b]];
+  if (a > 1) zeilen.push([a + ' · x', String(a * xTrue), ': ' + a]);
+  zeilen.push({ l: 'x', r: String(xTrue), u: '', hl: true });
+
+  return {
+    art: 'Probe prüfen',
+    satz: 'Behauptung: <b>x = ' + xBehauptet + '</b> für <b>' + lhs + ' = ' + c + '</b>. Prüfen Sie und finden Sie das richtige x:',
+    frage: [w('Richtig: x ='), '?'],
+    antwort: xTrue,
+    vorstufe: {
+      frage: 'Schritt 1: Stimmt x = ' + xBehauptet + '?',
+      richtig: 'nein',
+      mischen: false,
+      okText: 'Genau: ' + (a === 1 ? xBehauptet : a + ' · ' + xBehauptet) + ' + ' + b + ' = ' + probeFalsch + ' ≠ ' + c + '.',
+      optionen: [
+        { id: 'ja', label: 'Ja, stimmt', sub: (a === 1 ? xBehauptet : a + ' · ' + xBehauptet) + ' + ' + b + ' = ' + c },
+        { id: 'nein', label: 'Nein, stimmt nicht', sub: 'Ergebnis ist ' + probeFalsch + ', nicht ' + c }
+      ],
+      hinweis: function(){
+        return 'Setzen Sie ' + xBehauptet + ' ein: ' + (a === 1 ? xBehauptet : a + ' · ' + xBehauptet) + ' + ' + b + ' = ' + probeFalsch + '.';
+      }
+    },
+    weg: [
+      'Probe mit ' + xBehauptet + ': ' + (a === 1 ? xBehauptet : a + ' · ' + xBehauptet) + ' + ' + b + ' = ' + probeFalsch + ' ≠ ' + c + '.',
+      D.glrHtml(zeilen, { probe: (a === 1 ? xTrue : a + ' · ' + xTrue) + ' + ' + b + ' = ' + c + ' ✓' })
+    ],
+    tipp: 'Rechnen Sie rückwärts von ' + c + ': zuerst minus ' + b + (a > 1 ? ', dann durch ' + a : '') + '.'
+  };
+}
+
+function genBeruf(stufe){
+  var x = stufe === 1 ? r(3, 12) : stufe === 2 ? r(4, 18) : r(5, 25);
+  var vorlagen = [
+    function(){
+      var rest = r(2, 9), stuecke = r(2, 4), tot = stuecke * x + rest;
+      return {
+        satz: '<b>Sanitär:</b> Ein ' + tot + ' m langes Rohr wird in ' + stuecke + ' gleiche Stücke und ein ' + rest + ' m langes Reststück geschnitten. Wie lang ist ein Stück?',
+        frage: ['?', w('m')],
+        gl: stuecke + ' · x + ' + rest, rhs: tot, umf1: '− ' + rest, restV: stuecke * x, a: stuecke,
+        tipp: 'Ziehen Sie das Reststück (' + rest + ' m) von ' + tot + ' m ab und teilen Sie durch ' + stuecke + '.'
+      };
+    },
+    function(){
+      var korb = r(2, 6), kisten = r(2, 5), tot = kisten * x + korb;
+      return {
+        satz: '<b>Küche:</b> ' + kisten + ' gleiche Harassen Tomaten und ein Korb mit ' + korb + ' kg wiegen zusammen ' + tot + ' kg. Wie schwer ist ein Harass?',
+        frage: ['?', w('kg')],
+        gl: kisten + ' · x + ' + korb, rhs: tot, umf1: '− ' + korb, restV: kisten * x, a: kisten,
+        tipp: 'Rechnen Sie: (' + tot + ' − ' + korb + ') : ' + kisten + '.'
+      };
+    },
+    function(){
+      var flaschen = r(2, 4), becher = r(10, 50) * 5, ges = flaschen * x * 10 + becher;
+      var xMl = x * 10;
+      return {
+        satz: '<b>Labor:</b> ' + flaschen + ' gleiche Proben und ' + becher + ' ml Vorrat ergeben zusammen ' + ges + ' ml. Wie viele ml hat eine Probe?',
+        frage: ['?', w('ml')],
+        antwOverride: xMl,
+        gl: flaschen + ' · x + ' + becher, rhs: ges, umf1: '− ' + becher, restV: flaschen * xMl, a: flaschen,
+        tipp: 'Zuerst ' + ges + ' − ' + becher + ', dann durch ' + flaschen + ' teilen.'
+      };
+    },
+    function(){
+      var anfahrt = r(15, 45), std = r(2, 5), preis = x * 10;
+      var tot = std * preis + anfahrt;
+      return {
+        satz: '<b>Werkstatt:</b> ' + std + ' Arbeitsstunden und CHF ' + anfahrt + '.– Anfahrt kosten zusammen CHF ' + tot + '.–. Stundenlohn?',
+        frage: [w('CHF'), '?'],
+        antwOverride: preis,
+        gl: std + ' · x + ' + anfahrt, rhs: tot, umf1: '− ' + anfahrt, restV: std * preis, a: std,
+        tipp: 'Ziehen Sie die Anfahrt (CHF ' + anfahrt + '.–) ab und teilen Sie durch ' + std + '.'
+      };
+    }
+  ];
+  var v = wahl(vorlagen)();
+  var ans = v.antwOverride || x;
+  return {
+    art: 'Im Beruf',
+    satz: v.satz,
+    frage: v.frage,
+    antwort: ans,
+    weg: [
+      D.glrHtml([
+        [v.gl, String(v.rhs), v.umf1],
+        [v.a + ' · x', String(v.restV), ': ' + v.a],
+        { l: 'x', r: String(ans), u: '', hl: true }
+      ], { probe: v.a + ' · ' + ans + ' ' + v.umf1.replace('−', '+') + ' = ' + v.rhs + ' ✓' })
+    ],
+    tipp: v.tipp
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-verstehen',
+  titel: 'Trainer Gleichungen & Probe',
+  kopf: 'Dossier 8 · Weiter üben · S. 5',
+  lead: 'Waagen ablesen, im Kopf lösen, Probe prüfen und Berufsaufgaben.',
+  bereiche: [
+    { id: 'waage', name: 'Waage ablesen', info: 'Gleichgewicht finden', gen: genWaage },
+    { id: 'kopf', name: 'Im Kopf lösen', info: 'Probieren & Probe', gen: genKopf },
+    { id: 'probe', name: 'Probe prüfen', info: 'Stimmt x oder nicht?', gen: genProbe },
+    { id: 'beruf', name: 'Im Beruf', info: 'Sanitär, Küche, Labor', gen: genBeruf }
+  ],
+  weiter: { art: 'Ausprobieren', titel: 'Balkenwaage: Probieren & Probe (S. 4)', url: '../waage/probieren/' }
+});
+})();
+</script>
+</body>
+</html>

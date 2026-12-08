@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Strichliste &amp; Anteil in % · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 9 «Umgang mit Daten», Seite 4: Zettel abhaken, Strichliste in Fünferbündeln führen und Anteil in Prozent berechnen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d9.css">
+<style>
+.zettel{display:grid;grid-template-columns:repeat(5,1fr);gap:4px;padding:6px;background:var(--t);border-radius:var(--r)}
+.zettel.klein{grid-template-columns:repeat(10,1fr);gap:3px}
+.z-item{min-height:36px;padding:2px 4px;border:1px solid var(--k20);border-radius:6px;background:#fff;font:700 13px/1.1 var(--tx);color:var(--k);cursor:pointer;text-align:center}
+.z-item.done{background:var(--af);border-color:var(--a);color:var(--a-dunkel);text-decoration:line-through}
+.zettel.klein .z-item{min-height:32px;font-size:12px;padding:2px}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 4</span></div>
+ <h1 class="tt">Strichliste &amp; Anteil in %</h1>
+ <p class="lead" style="margin-bottom:8px">Haken Sie die Antworten auf dem Zettel ab. Strichliste und Prozentstreifen wachsen sofort mit.</p>
+
+ <div class="pills" id="pre" role="group" aria-label="Umfrage wählen">
+  <button type="button" class="pill" data-p="znuni" aria-pressed="true">Znüni im Team (20)</button>
+  <button type="button" class="pill" data-p="velo" aria-pressed="false">Velo-Service (10)</button>
+  <button type="button" class="pill" data-p="shirt" aria-pressed="false">T-Shirt-Wahl (50)</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Abgehakt: <b id="st-cnt">0</b> von <b id="st-tot">20</b></span>
+   <span id="st-einzel">1 Antwort = <b>5 %</b></span>
+  </div>
+  <div class="zettel" id="zettel" aria-label="Notizzettel mit Antworten"></div>
+  <table class="d9-tab" id="tab" aria-label="Häufigkeitstabelle"></table>
+  <div class="stage" id="streifen-stage"></div>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1">Nächste abhaken</button>
+   <button type="button" class="btn" id="b-alle">Alle abhaken</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Zählen &amp; Anteile (S. 5)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9;
+var PRESETS = {
+  znuni: {
+    cats: ['Kaffee', 'Tee', 'Wasser'],
+    items: [
+      'Kaffee','Tee','Kaffee','Wasser','Kaffee',
+      'Kaffee','Tee','Wasser','Kaffee','Tee',
+      'Kaffee','Kaffee','Wasser','Tee','Kaffee',
+      'Tee','Kaffee','Wasser','Tee','Kaffee'
+    ],
+    proAntw: 5,
+    hin: 'Kontrolle: 10 + 6 + 4 = 20 Antworten und 50 % + 30 % + 20 % = 100 %.'
+  },
+  velo: {
+    cats: ['Bremse', 'Licht', 'Kette'],
+    items: ['Licht','Bremse','Kette','Licht','Licht','Bremse','Licht','Licht','Licht','Licht'],
+    proAntw: 10,
+    hin: '10 Antworten = 100 %, also zählt 1 Antwort genau 10 %.'
+  },
+  shirt: {
+    cats: ['Blau', 'Rot', 'Weiss', 'Grün'],
+    labels: { B: 'Blau', R: 'Rot', W: 'Weiss', G: 'Grün' },
+    items: (
+      'B,B,R,W,B,G,B,R,B,W,' +
+      'R,B,B,G,R,W,B,B,R,W,' +
+      'B,G,R,B,W,B,B,R,G,W,' +
+      'B,R,W,B,G,B,B,R,W,B,' +
+      'R,B,W,G,B,R,B,W,B,R'
+    ).split(','),
+    proAntw: 2,
+    hin: '50 Stimmen = 100 %, also ist 1 Stimme genau 2 % wert.'
+  }
+};
+
+var curKey = 'znuni';
+var checked = [];
+var lastCat = null;
+var aktAnim = null, seqTimer = null;
+
+function stopAnims(){
+  if (aktAnim){ aktAnim.stop(); aktAnim = null; }
+  if (seqTimer){ clearTimeout(seqTimer); seqTimer = null; }
+}
+
+function loadPreset(k){
+  stopAnims();
+  curKey = k;
+  var p = PRESETS[k];
+  checked = p.items.map(function(){ return false; });
+  lastCat = null;
+  render(1);
+}
+
+function catOf(val){
+  var p = PRESETS[curKey];
+  return p.labels ? p.labels[val] : val;
+}
+
+function counts(){
+  var p = PRESETS[curKey];
+  var c = {};
+  p.cats.forEach(function(cat){ c[cat] = 0; });
+  p.items.forEach(function(it, idx){
+    if (checked[idx]) c[catOf(it)]++;
+  });
+  return c;
+}
+
+function render(animLast, streifProg){
+  document.querySelectorAll('#pre .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.p === curKey));
+  });
+  var p = PRESETS[curKey];
+  var total = p.items.length;
+  var done = checked.filter(Boolean).length;
+  document.getElementById('st-cnt').textContent = done;
+  document.getElementById('st-tot').textContent = total;
+  document.getElementById('st-einzel').innerHTML = '1 Antwort = <b>' + p.proAntw + ' %</b>';
+
+  var zEl = document.getElementById('zettel');
+  zEl.className = 'zettel' + (total > 25 ? ' klein' : '');
+  zEl.innerHTML = p.items.map(function(it, idx){
+    return '<button type="button" class="z-item' + (checked[idx] ? ' done' : '') + '" data-i="' + idx + '" aria-pressed="' + checked[idx] + '">' + it + '</button>';
+  }).join('');
+
+  var c = counts();
+  var rows = ['<tr><th>Antwort</th><th>Strichliste</th><th class="num">Anzahl</th><th class="num">Anteil</th></tr>'];
+  p.cats.forEach(function(cat){
+    var n = c[cat];
+    var pct = n * p.proAntw;
+    var sOpt = (cat === lastCat && animLast != null) ? { kapazitaet: 10, animLast: animLast } : { kapazitaet: 10 };
+    rows.push('<tr><td><b>' + cat + '</b></td>'
+      + '<td>' + (n ? D.strichSvg(n, sOpt) : '<span style="color:var(--k40)">–</span>') + '</td>'
+      + '<td class="num">' + n + '</td>'
+      + '<td class="num"><b>' + pct + ' %</b></td></tr>');
+  });
+  rows.push('<tr class="tot"><td colspan="2">Total gezählt</td><td class="num">' + done + '</td><td class="num">' + (done * p.proAntw) + ' %</td></tr>');
+  document.getElementById('tab').innerHTML = rows.join('');
+
+  var teile = p.cats.map(function(cat){ return { lab: cat, anz: c[cat] }; });
+  document.getElementById('streifen-stage').innerHTML = D.anteilStreifenSvg(teile, total, {
+    animProg: streifProg != null ? streifProg : 1
+  });
+
+  var erkl = document.getElementById('erkl');
+  if (done === total){
+    erkl.innerHTML = '<b>Fertig!</b> ' + p.hin;
+  } else {
+    erkl.textContent = 'Tippen Sie auf einzelne Zettel-Einträge oder auf «Nächste abhaken». Jeder 5. Strich bündelt quer.';
+  }
+  document.getElementById('b-next').disabled = done >= total;
+}
+
+function checkIndex(idx, animiert){
+  checked[idx] = !checked[idx];
+  lastCat = checked[idx] ? catOf(PRESETS[curKey].items[idx]) : null;
+  if (animiert && !MB.reduziert && lastCat){
+    if (aktAnim) aktAnim.stop();
+    aktAnim = D.anim(220, function(prog){
+      render(prog, 1);
+    }, function(){ aktAnim = null; lastCat = null; render(null, 1); });
+  } else {
+    render(null, 1);
+  }
+}
+
+document.getElementById('zettel').addEventListener('click', function(e){
+  var b = e.target.closest('[data-i]');
+  if (!b) return;
+  stopAnims();
+  checkIndex(Number(b.dataset.i), true);
+});
+document.querySelectorAll('#pre .pill').forEach(function(b){
+  b.addEventListener('click', function(){ loadPreset(b.dataset.p); });
+});
+document.getElementById('b-next').addEventListener('click', function(){
+  stopAnims();
+  var idx = checked.indexOf(false);
+  if (idx >= 0) checkIndex(idx, true);
+});
+document.getElementById('b-alle').addEventListener('click', function(){
+  stopAnims();
+  var rest = [];
+  checked.forEach(function(v, i){ if (!v) rest.push(i); });
+  if (!rest.length) return;
+  if (MB.reduziert){
+    checked = checked.map(function(){ return true; });
+    render(null, 1);
+    return;
+  }
+  var stepDelay = rest.length > 25 ? 45 : 110;
+  function step(){
+    if (!rest.length){
+      aktAnim = D.anim(300, function(prog){ render(null, prog); }, function(){ aktAnim = null; });
+      return;
+    }
+    var idx = rest.shift();
+    checked[idx] = true;
+    lastCat = catOf(PRESETS[curKey].items[idx]);
+    render(1, 1);
+    seqTimer = setTimeout(step, stepDelay);
+  }
+  step();
+});
+document.getElementById('b-neu').addEventListener('click', function(){
+  loadPreset(curKey);
+});
+
+loadPreset('znuni');
+})();
+</script>
+</body>
+</html>

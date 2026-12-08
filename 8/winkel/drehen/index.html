@@ -81,7 +81,52 @@
 (function(){
 'use strict';
 var D = MB.d8;
-var S = { tab: 'winkel', deg: 40, al: 50, be: 60, zusammen: false };
+var S = { tab: 'winkel', deg: 40, animDeg: 40, al: 50, be: 60, zusammen: false, triT: 0 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneWinkel(){
+  document.getElementById('buehne').innerHTML = D.winkelSvg(S.animDeg, { ref90: true, fixedPivot: true });
+}
+
+function zeichneDreieck(){
+  document.getElementById('buehne').innerHTML = D.dreieckWinkelSvg(S.al, S.be, { t: S.triT });
+}
+
+function animDeg(ziel){
+  stopAnim();
+  var von = S.animDeg, diff = Math.abs(ziel - von);
+  if (MB.reduziert || diff < 0.5){ S.animDeg = ziel; render(); return; }
+  var dauer = Math.max(160, Math.min(720, diff * 5)), t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.animDeg = von + (ziel - von) * e;
+    zeichneWinkel();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.animDeg = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
+
+function animTri(ziel){
+  stopAnim();
+  var von = S.triT;
+  if (MB.reduziert || Math.abs(ziel - von) < 0.01){ S.triT = ziel; render(); return; }
+  var dauer = 950, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.triT = von + (ziel - von) * e;
+    zeichneDreieck();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.triT = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function artName(d){
   if (d < 90) return 'spitzer Winkel (< 90°)';
@@ -103,7 +148,7 @@ function render(){
       p.setAttribute('aria-pressed', String(Number(p.dataset.w) === S.deg));
     });
     document.getElementById('regel').innerHTML = '<b>Vergleich mit der 90°-Ecke</b> (gestrichelt): Wie weit öffnen die Linien?';
-    document.getElementById('buehne').innerHTML = D.winkelSvg(S.deg, { ref90: true });
+    zeichneWinkel();
     document.getElementById('schritte').innerHTML =
       '<li data-n="→"><b>' + artName(S.deg) + '</b></li>';
     document.getElementById('res').innerHTML = S.deg === 90
@@ -121,7 +166,7 @@ function render(){
     document.getElementById('regel').innerHTML = S.zusammen
       ? '<b>Alle drei Ecken nebeneinander:</b> Zusammen bilden sie immer eine gerade Linie (180°)!'
       : '<b>Winkelsumme im Dreieck:</b> Die drei Innenwinkel ergeben zusammen immer 180°.';
-    document.getElementById('buehne').innerHTML = D.dreieckWinkelSvg(S.al, S.be, { zusammen: S.zusammen });
+    zeichneDreieck();
     document.getElementById('schritte').innerHTML =
       '<li data-n="1.">Gegeben: α = ' + S.al + '°, β = ' + S.be + '°</li>' +
       '<li data-n="2.">Fehlender Winkel γ = 180° − ' + S.al + '° − ' + S.be + '° = <b>' + ga + '°</b></li>';
@@ -131,21 +176,20 @@ function render(){
 }
 
 document.querySelectorAll('#tabs .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.tab = p.dataset.tab; render(); });
+  p.addEventListener('click', function(){ stopAnim(); S.tab = p.dataset.tab; render(); });
 });
 document.querySelectorAll('#w-presets .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.deg = Number(p.dataset.w); render(); });
+  p.addEventListener('click', function(){ S.deg = Number(p.dataset.w); render(); animDeg(S.deg); });
 });
-document.getElementById('w-m').addEventListener('click', function(){ if (S.deg >= 10){ S.deg -= 5; render(); } });
-document.getElementById('w-p').addEventListener('click', function(){ if (S.deg <= 175){ S.deg += 5; render(); } });
-document.getElementById('al-m').addEventListener('click', function(){ if (S.al >= 25){ S.al -= 5; render(); } });
-document.getElementById('al-p').addEventListener('click', function(){ if (S.al + S.be <= 155){ S.al += 5; render(); } });
-document.getElementById('be-m').addEventListener('click', function(){ if (S.be >= 25){ S.be -= 5; render(); } });
-document.getElementById('be-p').addEventListener('click', function(){ if (S.al + S.be <= 155){ S.be += 5; render(); } });
+document.getElementById('w-m').addEventListener('click', function(){ if (S.deg >= 10){ S.deg -= 5; render(); animDeg(S.deg); } });
+document.getElementById('w-p').addEventListener('click', function(){ if (S.deg <= 175){ S.deg += 5; render(); animDeg(S.deg); } });
+document.getElementById('al-m').addEventListener('click', function(){ stopAnim(); if (S.al >= 25){ S.al -= 5; render(); } });
+document.getElementById('al-p').addEventListener('click', function(){ stopAnim(); if (S.al + S.be <= 155){ S.al += 5; render(); } });
+document.getElementById('be-m').addEventListener('click', function(){ stopAnim(); if (S.be >= 25){ S.be -= 5; render(); } });
+document.getElementById('be-p').addEventListener('click', function(){ stopAnim(); if (S.al + S.be <= 155){ S.be += 5; render(); } });
 document.getElementById('b-akt').addEventListener('click', function(){
-  if (S.tab === 'winkel'){ S.deg = 90; }
-  else { S.zusammen = !S.zusammen; }
-  render();
+  if (S.tab === 'winkel'){ S.deg = 90; render(); animDeg(90); }
+  else { S.zusammen = !S.zusammen; render(); animTri(S.zusammen ? 1 : 0); }
 });
 
 render();

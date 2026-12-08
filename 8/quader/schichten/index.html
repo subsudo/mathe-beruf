@@ -58,6 +58,7 @@
    <button type="button" class="btn" id="b-zur" style="flex:1">− Schicht</button>
    <button type="button" class="btn prim" id="b-next" style="flex:2">+ 1 Schicht</button>
   </div>
+  <div class="zeile" id="r-all"><button type="button" class="btn" id="b-all" style="flex:1">Alle Schichten stapeln</button></div>
  </div>
 
  <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Würfel &amp; Quader (S. 17)</span></span><span aria-hidden="true">›</span></a>
@@ -69,7 +70,46 @@
 (function(){
 'use strict';
 var D = MB.d8;
-var S = { l: 4, b: 3, h: 2, lagen: 2, mode: 'schichten' };
+var S = { l: 4, b: 3, h: 2, lagen: 2, mode: 'schichten', dropProg: 1 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneQuader(){
+  document.getElementById('buehne').innerHTML = D.quaderSvg(S.l, S.b, S.h, { mode: 'schichten', lagen: S.lagen, dropProg: S.dropProg });
+}
+
+function animSchichtDrop(cb){
+  stopAnim();
+  if (MB.reduziert){ S.dropProg = 1; render(); if (cb) cb(); return; }
+  S.dropProg = 0;
+  var dauer = 420, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = 1 - Math.pow(1 - x, 2);
+    S.dropProg = e;
+    zeichneQuader();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.dropProg = 1; render(); if (cb) cb(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
+
+function stapeleAlle(){
+  stopAnim();
+  if (MB.reduziert || S.h <= 1){ S.lagen = S.h; S.dropProg = 1; render(); return; }
+  S.lagen = 1;
+  S.dropProg = 1;
+  render();
+  function naechste(){
+    if (S.lagen >= S.h) return;
+    S.lagen++;
+    animSchichtDrop(naechste);
+  }
+  naechste();
+}
 
 function render(){
   if (S.lagen > S.h) S.lagen = S.h;
@@ -89,13 +129,14 @@ function render(){
   var schr = [], res = '';
   if (S.mode === 'schichten'){
     reg.innerHTML = '<b>Volumen = Schichten stapeln:</b> Jeder kleine Würfel ist <b>1 dm³ = 1 Liter</b>.';
-    document.getElementById('buehne').innerHTML = D.quaderSvg(S.l, S.b, S.h, { mode: 'schichten', lagen: S.lagen });
+    zeichneQuader();
     schr.push('<li data-n="1.">Bodenschicht: ' + S.l + ' · ' + S.b + ' = <b>' + boden + ' Würfel</b> (' + boden + ' l)</li>');
     schr.push('<li data-n="2.">Sichtbar: ' + S.lagen + ' von ' + S.h + (S.h === 1 ? ' Schicht' : ' Schichten') + ' → ' + (boden * S.lagen) + ' dm³</li>');
     res = 'Voller Quader: <b>V = ' + vol + ' dm³ = ' + vol + ' Liter</b>';
     document.getElementById('b-zur').disabled = S.lagen <= 1;
     document.getElementById('b-next').disabled = S.h === 1;
     document.getElementById('b-next').textContent = S.lagen >= S.h ? 'Bei 1 Schicht starten' : '+ 1 Schicht (' + (S.lagen + 1) + '/' + S.h + ')';
+    document.getElementById('r-all').style.display = S.h > 1 ? '' : 'none';
   } else {
     reg.innerHTML = '<b>Oberfläche = aufgeklapptes Netz:</b> Ein Quader hat 6 Flächen (je 2 gleich gross).';
     document.getElementById('buehne').innerHTML = D.quaderNetzSvg(S.l, S.b, S.h, 'dm');
@@ -105,30 +146,37 @@ function render(){
     document.getElementById('b-zur').disabled = false;
     document.getElementById('b-next').disabled = false;
     document.getElementById('b-next').textContent = 'Zurück zu Schichten';
+    document.getElementById('r-all').style.display = 'none';
   }
   document.getElementById('schritte').innerHTML = schr.join('');
   document.getElementById('res').innerHTML = res;
 }
 
-document.getElementById('l-m').addEventListener('click', function(){ if (S.l > 1){ S.l--; render(); } });
-document.getElementById('l-p').addEventListener('click', function(){ if (S.l < 5){ S.l++; render(); } });
-document.getElementById('b-m').addEventListener('click', function(){ if (S.b > 1){ S.b--; render(); } });
-document.getElementById('b-p').addEventListener('click', function(){ if (S.b < 4){ S.b++; render(); } });
-document.getElementById('h-m').addEventListener('click', function(){ if (S.h > 1){ S.h--; S.lagen = S.h; render(); } });
-document.getElementById('h-p').addEventListener('click', function(){ if (S.h < 4){ S.h++; S.lagen = S.h; render(); } });
+document.getElementById('l-m').addEventListener('click', function(){ stopAnim(); S.dropProg = 1; if (S.l > 1){ S.l--; render(); } });
+document.getElementById('l-p').addEventListener('click', function(){ stopAnim(); S.dropProg = 1; if (S.l < 5){ S.l++; render(); } });
+document.getElementById('b-m').addEventListener('click', function(){ stopAnim(); S.dropProg = 1; if (S.b > 1){ S.b--; render(); } });
+document.getElementById('b-p').addEventListener('click', function(){ stopAnim(); S.dropProg = 1; if (S.b < 4){ S.b++; render(); } });
+document.getElementById('h-m').addEventListener('click', function(){ stopAnim(); S.dropProg = 1; if (S.h > 1){ S.h--; S.lagen = S.h; render(); } });
+document.getElementById('h-p').addEventListener('click', function(){ stopAnim(); if (S.h < 4){ S.h++; S.lagen = S.h; render(); animSchichtDrop(); } });
 document.querySelectorAll('#modi .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.mode = p.dataset.m; render(); });
+  p.addEventListener('click', function(){ stopAnim(); S.dropProg = 1; S.mode = p.dataset.m; render(); });
 });
 document.getElementById('b-zur').addEventListener('click', function(){
+  stopAnim();
+  S.dropProg = 1;
   if (S.mode === 'schichten' && S.lagen > 1){ S.lagen--; render(); }
   else if (S.mode === 'netz'){ S.mode = 'schichten'; render(); }
 });
 document.getElementById('b-next').addEventListener('click', function(){
-  if (S.mode === 'schichten'){ S.lagen = S.lagen >= S.h ? 1 : S.lagen + 1; render(); }
-  else { S.mode = 'schichten'; render(); }
+  stopAnim();
+  if (S.mode === 'schichten'){
+    if (S.lagen >= S.h){ S.lagen = 1; S.dropProg = 1; render(); }
+    else { S.lagen++; render(); animSchichtDrop(); }
+  } else { S.mode = 'schichten'; S.dropProg = 1; render(); }
 });
+document.getElementById('b-all').addEventListener('click', function(){ stapeleAlle(); });
 
-render();
+stapeleAlle();
 })();
 </script>
 </body>

@@ -26,7 +26,7 @@
 .hin b{color:var(--a-dunkel);font-family:var(--ti)}
 
 .bw .stage{padding:6px}
-.bw .stage svg{max-height:min(290px,44vh);width:100%}
+.bw .stage svg{max-height:min(320px,46vh);width:100%}
 .zelle{cursor:pointer}
 
 /* Antwort: < = > */
@@ -47,7 +47,7 @@
 @media (max-height:700px){
  .chip{min-height:64px}
  .chip .fr{font-size:27px}
- .bw .stage svg{max-height:min(276px,44vh)}
+ .bw .stage svg{max-height:min(296px,46vh)}
  .wahl button{min-height:52px}
 }
 </style>
@@ -92,11 +92,15 @@
 var $ = function(id){ return document.getElementById(id); };
 var WAND = [1, 2, 3, 4, 5, 6, 8, 10, 12];
 var ST = { A: [2, 3], B: [3, 4], aktiv: 'A', fehler: 0, fertig: false };
+var curA = 2 / 3, curB = 3 / 4, overlayProg = 0;
+var glideAnim = null, overAnim = null;
 
 /* Masse der Wand (SVG-Einheiten) */
 var X0 = 4, BREIT = 332, OBEN = 17, RH = 24, LUECKE = 3;
 var H = OBEN + WAND.length * (RH + LUECKE) - LUECKE + 2;
+var HTOT = H + 46;
 var STRICH = '#333';
+var r1 = MB.r1;
 
 function kgv(a, b){ return a / MB.ggt(a, b) * b; }
 function vergl(p, q){ var d = p[0] * q[1] - q[0] * p[1]; return d < 0 ? -1 : d > 0 ? 1 : 0; }
@@ -105,7 +109,7 @@ var WORT = { '-1': 'ist kleiner als', '0': 'ist gleich gross wie', '1': 'ist gr�
 
 /* ---------- Bild ---------- */
 function wand(){
-  var svg = MB.svg('svg', { viewBox: '0 0 340 ' + H, role: 'group', 'aria-label': 'Bruchwand: ein Ganzes in Halbe, Drittel, Viertel, Fünftel, Sechstel, Achtel, Zehntel und Zwölftel geteilt' });
+  var svg = MB.svg('svg', { viewBox: '0 0 340 ' + HTOT, role: 'group', 'aria-label': 'Bruchwand: ein Ganzes in Halbe, Drittel, Viertel, Fünftel, Sechstel, Achtel, Zehntel und Zwölftel geteilt' });
   var defs = MB.svg('defs');
   var pat = MB.svg('pattern', { id: 'schraff', width: 6, height: 6, patternUnits: 'userSpaceOnUse', patternTransform: 'rotate(45)' });
   pat.appendChild(MB.svg('line', { x1: 0, y1: 0, x2: 0, y2: 6, stroke: '#1f7882', 'stroke-width': 2.2 }));
@@ -135,23 +139,78 @@ function wand(){
       svg.appendChild(g);
     }
   });
-  /* Linien am Ende von A (durchgezogen) und B (gestrichelt) */
-  var xA = X0 + BREIT * A[0] / A[1], xB = X0 + BREIT * B[0] / B[1];
+  /* Vergleichslinien A (durchgezogen) und B (gestrichelt) */
+  var xA = r1(X0 + BREIT * curA), xB = r1(X0 + BREIT * curB);
   var lA = xA, lB = xB;
   if (Math.abs(xA - xB) < 18){
     var m = (xA + xB) / 2;
     lA = m - 9; lB = m + 9;
     if (xA > xB){ lA = m + 9; lB = m - 9; }
-    if (vergl(A, B) === 0){ lA = m - 9; lB = m + 9; }
+    if (Math.abs(curA - curB) < 0.005){ lA = m - 9; lB = m + 9; }
     var k = Math.max(0, Math.max(lA, lB) - 334); lA -= k; lB -= k;
     var l = Math.max(0, 8 - Math.min(lA, lB)); lA += l; lB += l;
   }
-  svg.appendChild(MB.svg('line', { x1: xA, y1: OBEN - 3, x2: xA, y2: H - 1, stroke: '#17606a', 'stroke-width': 2.6, 'pointer-events': 'none' }));
-  svg.appendChild(MB.svg('line', { x1: xB, y1: OBEN - 3, x2: xB, y2: H - 1, stroke: '#17606a', 'stroke-width': 2.6, 'stroke-dasharray': '6 4', 'pointer-events': 'none' }));
+  svg.appendChild(MB.svg('line', { id: 'lnA', x1: xA, y1: OBEN - 3, x2: xA, y2: H + 22, stroke: '#17606a', 'stroke-width': 2.6, 'pointer-events': 'none' }));
+  svg.appendChild(MB.svg('line', { id: 'lnB', x1: xB, y1: OBEN - 3, x2: xB, y2: H + 40, stroke: '#17606a', 'stroke-width': 2.6, 'stroke-dasharray': '6 4', 'pointer-events': 'none' }));
   svg.appendChild(schrift);
-  svg.appendChild(MB.svg('text', { x: lA, y: 13, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#17606a' }, 'A'));
-  svg.appendChild(MB.svg('text', { x: lB, y: 13, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#17606a' }, 'B'));
+  svg.appendChild(MB.svg('text', { id: 'txA', x: r1(lA), y: 13, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#17606a' }, 'A'));
+  svg.appendChild(MB.svg('text', { id: 'txB', x: r1(lB), y: 13, 'text-anchor': 'middle', 'font-size': 14, 'font-weight': 800, fill: '#17606a' }, 'B'));
+
+  /* Streifen-Vergleichsband direkt unter der Wand (B gleitet bei Antwort über A) */
+  var yStripA = H + 7, sH = 16, dyB = r1((1 - overlayProg) * 19);
+  svg.appendChild(MB.svg('rect', { x: X0, y: yStripA, width: BREIT, height: sH, fill: '#fff', stroke: '#ccc', 'stroke-width': 1 }));
+  svg.appendChild(MB.svg('rect', { id: 'barA', x: X0, y: yStripA, width: r1(BREIT * curA), height: sH, fill: 'var(--af)', stroke: '#17606a', 'stroke-width': 1.4 }));
+  svg.appendChild(MB.svg('rect', { x: X0, y: H + 26, width: BREIT, height: sH, fill: '#fff', stroke: '#ccc', 'stroke-width': 1 }));
+  svg.appendChild(MB.svg('rect', { id: 'barB', x: X0, y: r1(yStripA + dyB), width: r1(BREIT * curB), height: sH, fill: 'url(#schraff)', stroke: '#17606a', 'stroke-width': 1.4, opacity: .88 }));
   $('stage').innerHTML = ''; $('stage').appendChild(svg);
+}
+
+function updatePositions(){
+  var svg = $('stage').firstChild; if (!svg) return;
+  var xA = r1(X0 + BREIT * curA), xB = r1(X0 + BREIT * curB);
+  var lA = xA, lB = xB;
+  if (Math.abs(xA - xB) < 18){
+    var m = (xA + xB) / 2;
+    lA = m - 9; lB = m + 9;
+    if (xA > xB){ lA = m + 9; lB = m - 9; }
+    if (Math.abs(curA - curB) < 0.005){ lA = m - 9; lB = m + 9; }
+    var k = Math.max(0, Math.max(lA, lB) - 334); lA -= k; lB -= k;
+    var l = Math.max(0, 8 - Math.min(lA, lB)); lA += l; lB += l;
+  }
+  var lnA = $('lnA'), lnB = $('lnB'), txA = $('txA'), txB = $('txB'), barA = $('barA'), barB = $('barB');
+  if (lnA){ lnA.setAttribute('x1', xA); lnA.setAttribute('x2', xA); }
+  if (lnB){ lnB.setAttribute('x1', xB); lnB.setAttribute('x2', xB); }
+  if (txA) txA.setAttribute('x', r1(lA));
+  if (txB) txB.setAttribute('x', r1(lB));
+  if (barA) barA.setAttribute('width', r1(BREIT * curA));
+  if (barB){
+    barB.setAttribute('width', r1(BREIT * curB));
+    barB.setAttribute('y', r1(H + 7 + (1 - overlayProg) * 19));
+  }
+}
+
+function animateGlide(){
+  if (glideAnim) glideAnim.stop();
+  var startA = curA, startB = curB;
+  var destA = ST.A[0] / ST.A[1], destB = ST.B[0] / ST.B[1];
+  if (Math.abs(destA - startA) < 0.001 && Math.abs(destB - startB) < 0.001){
+    curA = destA; curB = destB; updatePositions(); return;
+  }
+  glideAnim = MB.anim(320, function(p){
+    curA = startA + (destA - startA) * p;
+    curB = startB + (destB - startB) * p;
+    updatePositions();
+  }, function(){ curA = destA; curB = destB; updatePositions(); glideAnim = null; });
+}
+
+function animateOverlay(ziel){
+  if (overAnim) overAnim.stop();
+  var von = overlayProg;
+  if (Math.abs(ziel - von) < 0.01){ overlayProg = ziel; updatePositions(); return; }
+  overAnim = MB.anim(420, function(p){
+    overlayProg = von + (ziel - von) * p;
+    updatePositions();
+  }, function(){ overlayProg = ziel; updatePositions(); overAnim = null; });
 }
 
 function chips(){
@@ -165,13 +224,15 @@ function chips(){
 }
 
 function zuruecksetzen(){
+  if (overAnim) overAnim.stop();
+  overlayProg = 0;
   ST.fehler = 0; ST.fertig = false;
   $('zeichen').textContent = '?'; $('zeichen').className = 'zeichen';
   $('meldung').textContent = ''; $('meldung').className = 'meldung';
   $('erkl').innerHTML = '';
   [].forEach.call($('wahl').querySelectorAll('button'), function(b){ b.className = ''; b.disabled = false; });
 }
-function alles(){ chips(); wand(); zuruecksetzen(); }
+function alles(){ chips(); wand(); zuruecksetzen(); animateGlide(); }
 
 /* ---------- Begründung wie im Heft S. 10 ---------- */
 function gleichLang(p){
@@ -207,6 +268,7 @@ function antwort(w, knopf){
     $('meldung').className = 'meldung gut'; $('meldung').innerHTML = 'Richtig: ' + satz;
     $('erkl').innerHTML = begruendung();
     if (!MB.reduziert) $('zeichen').classList.add('hupf');
+    animateOverlay(1);
     return;
   }
   ST.fehler++;
@@ -221,6 +283,7 @@ function antwort(w, knopf){
     $('zeichen').textContent = ZEICHEN[v]; $('zeichen').className = 'zeichen gut';
     $('meldung').className = 'meldung nein'; $('meldung').innerHTML = 'Lösung: ' + satz;
     $('erkl').innerHTML = begruendung();
+    animateOverlay(1);
   } else {
     $('meldung').className = 'meldung nein'; $('meldung').textContent = 'Noch nicht.';
     $('erkl').textContent = tipp();

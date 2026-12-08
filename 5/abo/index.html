@@ -1,0 +1,143 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Handyabo-Vergleich &amp; Vorlage · Mathematik für die Berufsschule</title>
+<meta name="description" content="Vorlage zu Dossier 8 «Gleichungen», Seite 18: Monatskosten für 3 Handytarife mit Reisetagen im Ausland vergleichen und als Arbeitsblatt drucken.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Vorlage · S. 18</span></div>
+ <h1 class="tt">Handyabo-Vergleich &amp; Vorlage</h1>
+ <p class="lead no-print" style="margin-bottom:6px">Vergleichen Sie die Monatskosten je nach Reisetagen <b>x</b> im Ausland in Europa.</p>
+
+ <div class="app-karte no-print">
+  <div class="regler-zeile">
+   <span class="regler-kopf">Tage: <button type="button" class="chip" id="ch-x">x = 5 Tage</button></span>
+   <div class="stepper">
+    <button type="button" id="b-minus" aria-label="Weniger Reisetage">−</button>
+    <button type="button" id="b-plus" aria-label="Mehr Reisetage">+</button>
+   </div>
+  </div>
+
+  <div class="pills" id="personen" role="group" aria-label="Beratungsbeispiele">
+   <button type="button" class="pill" data-x="1">Mia (1 Tag)</button>
+   <button type="button" class="pill" data-x="3">Schnittpunkt (3)</button>
+   <button type="button" class="pill" data-x="5">Jan (5 Tage)</button>
+   <button type="button" class="pill" data-x="8">Schnittpunkt (8)</button>
+   <button type="button" class="pill" data-x="10">Ali (10 Tage)</button>
+  </div>
+
+  <div class="abo-balken" id="balken"></div>
+  <p class="meldung" id="meldung"></p>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="print-only">
+  <p><b>Arbeitsblatt S. 18:</b> Vergleichen Sie die drei Tarife für Reisetage <b>x</b> im Ausland in Europa.</p>
+  <p>Abo A: <b>CHF 15.– + CHF 5.– pro Tag</b> · Abo B: <b>CHF 40.–</b> (inkl.) · Abo C: <b>CHF 24.– + CHF 2.– pro Tag</b></p>
+  <table class="ptab" style="margin-top:8mm">
+   <thead><tr><th>Tarif / Gleichung</th><th>1 Tag</th><th>3 Tage</th><th>5 Tage</th><th>8 Tage</th><th>10 Tage</th></tr></thead>
+   <tbody>
+    <tr><td>Abo A: 15 + 5 · x</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Abo B: 40</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td>Abo C: 24 + 2 · x</td><td></td><td></td><td></td><td></td><td></td></tr>
+    <tr><td><b>Günstigstes Abo</b></td><td></td><td></td><td></td><td></td><td></td></tr>
+   </tbody>
+  </table>
+  <p style="margin-top:10mm">Wann kosten Abo A und Abo C gleich viel? Lösen Sie Zeile für Zeile:</p>
+  <div style="height:36mm;border:1pt solid #999;border-radius:2mm;margin-top:3mm"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-druck" style="flex:1">Arbeitsblatt drucken (A4)</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../gemischt/"><span><b>Weiter üben</b><span>Trainer Gleichungen gemischt (S. 19)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var xTage = 5;
+
+function preise(x){
+  return [
+    { id: 'A', name: 'Abo A', formel: '15 + 5 · ' + x, preis: 15 + 5 * x },
+    { id: 'B', name: 'Abo B', formel: '40 (inklusive)', preis: 40 },
+    { id: 'C', name: 'Abo C', formel: '24 + 2 · ' + x, preis: 24 + 2 * x }
+  ];
+}
+
+function render(){
+  document.getElementById('ch-x').textContent = 'x = ' + xTage + (xTage === 1 ? ' Tag' : ' Tage');
+  document.getElementById('b-minus').disabled = xTage <= 0;
+  document.getElementById('b-plus').disabled = xTage >= 12;
+
+  document.querySelectorAll('#personen .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(Number(p.dataset.x) === xTage));
+  });
+
+  var liste = preise(xTage);
+  var minP = Math.min(liste[0].preis, liste[1].preis, liste[2].preis);
+  var maxBar = 75;
+
+  document.getElementById('balken').innerHTML = liste.map(function(a){
+    var wPct = Math.min(100, Math.round((a.preis / maxBar) * 100));
+    var isBest = a.preis === minP;
+    return '<div class="abo-zeile' + (isBest ? ' best' : '') + '">' +
+      '<span>' + a.name + '</span>' +
+      '<div class="abo-spur"><div class="abo-fuell" style="width:' + wPct + '%"></div></div>' +
+      '<span class="abo-preis">CHF ' + D.chf(a.preis) + '</span>' +
+    '</div>';
+  }).join('');
+
+  var bestNamen = liste.filter(function(a){ return a.preis === minP; }).map(function(a){ return a.name; });
+  var meld = document.getElementById('meldung');
+  var erkl = document.getElementById('erkl');
+  meld.className = 'meldung gut';
+  if (xTage === 3){
+    meld.textContent = 'Schnittpunkt! Abo A und Abo C kosten beide CHF 30.–.';
+    erkl.innerHTML = 'Gleichung: <b>15 + 5 · x = 24 + 2 · x → x = 3 Tage</b>.';
+  } else if (xTage === 8){
+    meld.textContent = 'Schnittpunkt! Abo C und Abo B kosten beide CHF 40.–.';
+    erkl.innerHTML = 'Gleichung: <b>24 + 2 · x = 40 → x = 8 Tage</b>.';
+  } else {
+    meld.textContent = 'Am günstigsten: ' + bestNamen.join(' & ') + ' (CHF ' + D.chf(minP) + ').';
+    erkl.textContent = 'A: ' + liste[0].formel + ' = CHF ' + D.chf(liste[0].preis) + ' · B: CHF 40.– · C: ' + liste[2].formel + ' = CHF ' + D.chf(liste[2].preis);
+  }
+}
+
+document.getElementById('b-minus').addEventListener('click', function(){ if (xTage > 0){ xTage--; render(); } });
+document.getElementById('b-plus').addEventListener('click', function(){ if (xTage < 12){ xTage++; render(); } });
+document.querySelectorAll('#personen .pill').forEach(function(p){
+  p.addEventListener('click', function(){ xTage = Number(p.dataset.x); render(); });
+});
+document.getElementById('ch-x').addEventListener('click', function(){
+  D.openBlatt({
+    titel: 'Reisetage x eingeben',
+    start: xTage,
+    min: 0,
+    max: 12,
+    hinweis: '0 bis 12 Reisetage pro Monat',
+    onOk: function(v){ xTage = Math.max(0, Math.min(12, Math.round(v))); render(); }
+  });
+});
+document.getElementById('b-druck').addEventListener('click', function(){ window.print(); });
+
+render();
+window.D5_APP = { setX: function(v){ xTage = v; render(); }, getState: function(){ return { xTage: xTage, preise: preise(xTage) }; } };
+})();
+</script>
+</body>
+</html>

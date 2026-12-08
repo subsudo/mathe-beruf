@@ -1,0 +1,176 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Zählen &amp; Anteile · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 9 «Umgang mit Daten», Seite 5: Strichlisten ablesen, Anteile in Prozent berechnen und Anzahlen bestimmen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d9.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9, r = D.r, wahl = D.wahl, fmt = D.fmt, w = D.wort;
+
+function genStriche(stufe){
+  var min = stufe === 1 ? 3 : stufe === 2 ? 7 : 12;
+  var max = stufe === 1 ? 14 : stufe === 2 ? 24 : 34;
+  var n = r(min, max);
+  var f = Math.floor(n / 5), rest = n % 5;
+  return {
+    art: 'Strichliste',
+    satz: 'Wie viele Striche sind es? Zählen Sie in Fünferschritten.',
+    oben: D.strichSvg(n, { kapazitaet: n }),
+    frage: [w('Anzahl:'), '?'],
+    antwort: n,
+    weg: [
+      f + (f === 1 ? ' Fünferbündel' : ' Fünferbündel') + ' (= ' + (f * 5) + ')' + (rest ? ' plus ' + rest + ' einzelne Striche' : '') + '.',
+      'Zusammen sind es <b>' + n + '</b>.'
+    ],
+    tipp: 'Jedes durchgestrichene Bündel steht für 5.'
+  };
+}
+
+function genAnteil(stufe){
+  var pool = stufe === 1 ? [10, 20] : stufe === 2 ? [10, 20, 50, 100] : [20, 50, 100, 200];
+  var N = wahl(pool);
+  var stepK = N === 200 ? 2 : 1;
+  var k = r(1, Math.floor((N - stepK) / stepK)) * stepK;
+  var pct = Math.round(k * 100 / N);
+  var pro = D.clean(100 / N);
+  return {
+    art: 'Anteil',
+    satz: '<b>' + k + '</b> von <b>' + N + '</b> Antworten. Wie viel Prozent sind das?',
+    frage: ['?', w('%')],
+    antwort: pct,
+    bild: function(){
+      return D.anteilStreifenSvg([{ lab: 'Anteil', anz: k }, { lab: 'Rest', anz: N - k }], N);
+    },
+    weg: [
+      N + ' = 100 %, also ist 1 Antwort genau ' + fmt(pro) + ' % wert.',
+      k + ' · ' + fmt(pro) + ' % = <b>' + pct + ' %</b>.'
+    ],
+    tipp: 'Überlegen Sie zuerst: Wie viel Prozent ist 1 von ' + N + '?',
+    diagnose: function(v){
+      if (v === k) return k + ' ist die Anzahl, nicht der Anteil in Prozent (' + pct + ' %).';
+    }
+  };
+}
+
+function genAnzahl(stufe){
+  var pool = stufe === 1 ? [10, 20, 40] : stufe === 2 ? [20, 40, 50, 100] : [20, 50, 80, 200];
+  var N = wahl(pool);
+  var schrittP = N === 40 ? 25 : N === 80 ? 25 : N === 20 ? 5 : N === 10 ? 10 : 2;
+  var pct;
+  do {
+    pct = r(1, Math.floor(95 / schrittP)) * schrittP;
+  } while (pct <= 0 || pct >= 100);
+  var erg = Math.round(N * pct / 100);
+  return {
+    art: 'Anzahl',
+    satz: 'Berechnen Sie die Anzahl: <b>' + pct + ' %</b> von <b>' + N + '</b>.',
+    frage: [w(pct + ' % von ' + N + ' ='), '?'],
+    antwort: erg,
+    bild: function(){
+      return D.anteilStreifenSvg([{ lab: pct + ' %', anz: erg }, { lab: 'Rest', anz: N - erg }], N);
+    },
+    weg: [
+      pct === 25 ? (N + ' : 4 = <b>' + erg + '</b>.')
+      : pct === 50 ? (N + ' : 2 = <b>' + erg + '</b>.')
+      : pct === 75 ? ('Ein Viertel von ' + N + ' ist ' + (N / 4) + ', drei Viertel sind <b>' + erg + '</b>.')
+      : ('10 % sind ' + fmt(N / 10) + ' (oder 1 % = ' + fmt(N / 100) + '), damit sind ' + pct + ' % genau <b>' + erg + '</b>.')
+    ],
+    tipp: 'Nutzen Sie 10 % (= durch 10) oder 25 % (= ein Viertel).'
+  };
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 3);
+  if (typ === 0){
+    var N = stufe === 1 ? 20 : 50;
+    var def = r(1, stufe === 1 ? 6 : 12);
+    var pct = Math.round(def * 100 / N);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Elektroinstallation:</b> Von ' + N + ' geprüften Steckdosen sind ' + def + ' defekt. Wie viel Prozent sind defekt?',
+      frage: ['?', w('%')],
+      antwort: pct,
+      weg: [
+        N + ' Steckdosen = 100 %, also 1 Steckdose = ' + (100 / N) + ' %.',
+        def + ' · ' + (100 / N) + ' % = <b>' + pct + ' %</b>.'
+      ],
+      tipp: N + ' Teile sind 100 %. Teilen Sie 100 durch ' + N + '.'
+    };
+  }
+  if (typ === 1){
+    var Np = stufe === 1 ? 20 : 40;
+    var pers = Np === 20 ? r(2, 9) : r(1, 3) * 10;
+    var pctP = Math.round(pers * 100 / Np);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Pflege:</b> Von ' + Np + ' Personen brauchen ' + pers + ' Schonkost. Wie viel Prozent brauchen Schonkost?',
+      frage: ['?', w('%')],
+      antwort: pctP,
+      weg: [
+        Np + ' Personen = 100 %. ' + pers + ' von ' + Np + ' entsprechen <b>' + pctP + ' %</b>.'
+      ],
+      tipp: Np === 40 ? 'Kürzen oder in Viertel denken (10 von 40 = 25 %).' : 'Bei 20 Personen ist 1 Person = 5 %.'
+    };
+  }
+  if (typ === 2){
+    var Ns = stufe === 1 ? 20 : 50;
+    var pctS = wahl([10, 20, 30, 40, 60, 80]);
+    var anzS = Math.round(Ns * pctS / 100);
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Sanitär-Lager:</b> Von ' + Ns + ' Rohren sind ' + pctS + ' % genau 1 m lang. Wie viele Rohre sind das?',
+      frage: ['?', w('Stück')],
+      antwort: anzS,
+      weg: [
+        '10 % von ' + Ns + ' sind ' + (Ns / 10) + ' Rohre.',
+        pctS + ' % sind <b>' + anzS + '</b> Rohre.'
+      ],
+      tipp: 'Rechnen Sie zuerst 10 % aus (' + Ns + ' : 10).'
+    };
+  }
+  var totalT = stufe === 1 ? 20 : 100;
+  var a = r(3, Math.floor(totalT * 0.4)), b = r(3, Math.floor(totalT * 0.4));
+  var richtigC = totalT - a - b;
+  return {
+    art: 'Kontrolle',
+    satz: '<b>Kontrolle:</b> Eine Umfrage hat ' + totalT + ' Antworten (A: ' + a + ', B: ' + b + ', Rest C). Wie viele Antworten gehören zu C?',
+    frage: [w('C:'), '?'],
+    antwort: richtigC,
+    weg: [
+      'Alle Anzahlen zusammen müssen ' + totalT + ' ergeben: ' + a + ' + ' + b + ' = ' + (a + b) + '.',
+      totalT + ' − ' + (a + b) + ' = <b>' + richtigC + '</b>.'
+    ],
+    tipp: 'Ziehen Sie A + B vom Total (' + totalT + ') ab.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd9-zaehlen',
+  titel: 'Trainer Zählen & Anteile',
+  kopf: '<span>Weiter üben · S. 5</span>',
+  lead: 'Strichlisten in Fünferschritten zählen, Anteile in Prozent berechnen und Tabellen kontrollieren.',
+  komma: false,
+  weiter: { url: 'strichliste/', art: 'Ausprobieren', titel: 'Strichliste & Anteil in % (S. 4)' },
+  bereiche: [
+    { id: 'striche', name: 'Strichliste', info: 'Fünferbündel sicher und schnell ablesen.', gen: genStriche },
+    { id: 'anteil', name: 'Anteil in %', info: '«k von N» direkt in Prozent umrechnen.', gen: genAnteil },
+    { id: 'anzahl', name: 'Anzahl aus %', info: 'Aus Prozent und Total die Stückzahl berechnen.', gen: genAnzahl },
+    { id: 'beruf', name: 'Im Beruf', info: 'Prüfprotokolle, Lagerlisten und Tabellenkontrolle.', gen: genBeruf }
+  ]
+});
+})();
+</script>
+</body>
+</html>

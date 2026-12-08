@@ -80,7 +80,41 @@ var ZIELE = [
   { txt: 'Füllen Sie genau <b>0,4 l</b> ein.', dl: 4 },
   { txt: 'Füllen Sie genau <b>950 ml</b> ein.', dl: 9.5 }
 ];
-var S = { dl: 5, modus: 'frei', ziel: ZIELE[0] };
+var S = { dl: 5, animDl: 5, wavePhase: 0, waveAmp: 0, modus: 'frei', ziel: ZIELE[0] };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneBecher(live){
+  var v = S.animDl;
+  document.getElementById('stage').innerHTML = D.becherSvg(v, { klickbar: true, wavePhase: S.wavePhase, waveAmp: S.waveAmp });
+  var disp = live ? Math.round(v * 20) / 20 : S.dl;
+  document.getElementById('v-l').textContent = D.fmt(disp / 10);
+  document.getElementById('v-dl').textContent = D.fmt(disp);
+  document.getElementById('v-cl').textContent = D.fmt(Math.round(disp * 10));
+  document.getElementById('v-ml').textContent = D.fmt(Math.round(disp * 100));
+  document.getElementById('out-dl').textContent = D.fmt(disp) + ' dl (= ' + D.fmt(Math.round(disp * 100)) + ' ml)';
+}
+
+function animBecher(){
+  stopAnim();
+  var von = S.animDl, ziel = S.dl, diff = Math.abs(ziel - von);
+  if (MB.reduziert || diff < 0.01){ S.animDl = ziel; S.waveAmp = 0; render(); return; }
+  var dauer = Math.max(240, Math.min(720, diff * 85)), t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.animDl = von + (ziel - von) * e;
+    S.wavePhase = (t - t0) * 0.022;
+    S.waveAmp = 2.6 * Math.sin(x * Math.PI);
+    zeichneBecher(true);
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.animDl = ziel; S.waveAmp = 0; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   var isAufg = S.modus === 'aufg';
@@ -92,12 +126,7 @@ function render(){
     ? S.ziel.txt + ' <small>(Tippen oder −/+ nutzen)</small>'
     : 'Tippen Sie auf eine Marke im Becher oder nutzen Sie <b>−</b> / <b>+</b>.';
 
-  document.getElementById('stage').innerHTML = D.becherSvg(S.dl, { klickbar: true });
-  document.getElementById('v-l').textContent = D.fmt(S.dl / 10);
-  document.getElementById('v-dl').textContent = D.fmt(S.dl);
-  document.getElementById('v-cl').textContent = D.fmt(S.dl * 10);
-  document.getElementById('v-ml').textContent = D.fmt(S.dl * 100);
-  document.getElementById('out-dl').textContent = D.fmt(S.dl) + ' dl (= ' + D.fmt(S.dl * 100) + ' ml)';
+  zeichneBecher(false);
   document.getElementById('b-minus').disabled = S.dl <= 0;
   document.getElementById('b-plus').disabled = S.dl >= 10;
 }
@@ -112,17 +141,17 @@ document.getElementById('stage').addEventListener('click', function(e){
   var t = e.target.closest('[data-dl]');
   if (!t) return;
   S.dl = Number(t.dataset.dl);
-  setMsg(''); render();
+  setMsg(''); render(); animBecher();
 });
-document.getElementById('b-minus').addEventListener('click', function(){ S.dl = D.clean(Math.max(0, S.dl - 0.5)); setMsg(''); render(); });
-document.getElementById('b-plus').addEventListener('click', function(){ S.dl = D.clean(Math.min(10, S.dl + 0.5)); setMsg(''); render(); });
-document.getElementById('b-rnd').addEventListener('click', function(){ S.dl = MB.zufall(1, 20) / 2; setMsg(''); render(); });
-document.getElementById('b-leer').addEventListener('click', function(){ S.dl = 0; setMsg(''); render(); });
-document.getElementById('b-voll').addEventListener('click', function(){ S.dl = 10; setMsg(''); render(); });
+document.getElementById('b-minus').addEventListener('click', function(){ S.dl = D.clean(Math.max(0, S.dl - 0.5)); setMsg(''); render(); animBecher(); });
+document.getElementById('b-plus').addEventListener('click', function(){ S.dl = D.clean(Math.min(10, S.dl + 0.5)); setMsg(''); render(); animBecher(); });
+document.getElementById('b-rnd').addEventListener('click', function(){ S.dl = MB.zufall(1, 20) / 2; setMsg(''); render(); animBecher(); });
+document.getElementById('b-leer').addEventListener('click', function(){ S.dl = 0; setMsg(''); render(); animBecher(); });
+document.getElementById('b-voll').addEventListener('click', function(){ S.dl = 10; setMsg(''); render(); animBecher(); });
 
-document.getElementById('m-frei').addEventListener('click', function(){ S.modus = 'frei'; setMsg(''); render(); });
-document.getElementById('m-aufg').addEventListener('click', function(){ S.modus = 'aufg'; S.dl = 0; S.ziel = MB.wahl(ZIELE); setMsg(''); render(); });
-document.getElementById('b-neu').addEventListener('click', function(){ S.dl = 0; S.ziel = MB.wahl(ZIELE); setMsg(''); render(); });
+document.getElementById('m-frei').addEventListener('click', function(){ stopAnim(); S.modus = 'frei'; S.animDl = S.dl; setMsg(''); render(); });
+document.getElementById('m-aufg').addEventListener('click', function(){ stopAnim(); S.modus = 'aufg'; S.dl = 0; S.animDl = 0; S.ziel = MB.wahl(ZIELE); setMsg(''); render(); });
+document.getElementById('b-neu').addEventListener('click', function(){ stopAnim(); S.dl = 0; S.animDl = 0; S.ziel = MB.wahl(ZIELE); setMsg(''); render(); });
 document.getElementById('b-check').addEventListener('click', function(){
   if (Math.abs(S.dl - S.ziel.dl) < 1e-9){
     setMsg('Richtig! ' + D.fmt(S.dl) + ' dl = ' + D.fmt(S.dl * 100) + ' ml.', 'gut');

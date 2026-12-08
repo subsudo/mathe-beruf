@@ -37,6 +37,7 @@
    <button type="button" class="btn" id="b-zur" style="flex:1">Zurück</button>
    <button type="button" class="btn prim" id="b-next" style="flex:2">Weiter</button>
   </div>
+  <div class="zeile" id="r-anim" style="display:none"><button type="button" class="btn" id="b-anim" style="flex:1">Quadrate ineinander verschieben</button></div>
  </div>
 
  <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Pythagoras (S. 11)</span></span><span aria-hidden="true">›</span></a>
@@ -49,7 +50,33 @@
 'use strict';
 var D = MB.d8;
 var TRIPEL = [[3, 4, 5], [6, 8, 10], [5, 12, 13]];
-var S = { tIdx: 0, ziel: 'c', step: 2 };
+var S = { tIdx: 0, ziel: 'c', step: 2, animT: 0 };
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneDissect(){
+  var tr = TRIPEL[S.tIdx];
+  document.getElementById('buehne').innerHTML = D.pythagorasDissectSvg(tr[0], tr[1], tr[2], { t: S.animT });
+}
+
+function animDissect(ziel){
+  stopAnim();
+  var von = S.animT;
+  if (MB.reduziert || Math.abs(ziel - von) < 0.01){ S.animT = ziel; render(); return; }
+  var dauer = 1350, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer);
+    S.animT = von + (ziel - von) * x;
+    zeichneDissect();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.animT = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   var tr = TRIPEL[S.tIdx], a = tr[0], b = tr[1], c = tr[2];
@@ -75,7 +102,7 @@ function render(){
     }
     res = 'Das gefundene Quadrat hat Fläche <b>' + (S.ziel === 'c' ? c * c : b * b) + ' m²</b>.';
   } else {
-    reg.innerHTML = '<b>Schritt 3:</b> Die beiden kleinen Quadrate (' + (a * a) + ' + ' + (b * b) + ') sind zusammen genau gleich gross wie das grosse (' + (c * c) + ')!';
+    reg.innerHTML = '<b>Schritt 3:</b> Die beiden kleinen Quadrate (' + (a * a) + ' + ' + (b * b) + ') wandern exakt ins grosse (' + (c * c) + ')!';
     if (S.ziel === 'c'){
       schr.push('<li data-n="1.">a² + b² = ' + (a * a) + ' + ' + (b * b) + ' = <b>' + (c * c) + '</b></li>');
       schr.push('<li data-n="2.">Wurzel ziehen: √' + (c * c) + ' = <b>' + c + ' m</b></li>');
@@ -87,26 +114,47 @@ function render(){
     }
   }
 
-  document.getElementById('buehne').innerHTML = D.pythagorasSvg(a, b, c, {
-    mode: mode, gesucht: S.ziel === 'b' ? 'b' : (S.step === 0 ? 'c' : null),
-    bLbl: S.ziel === 'b' && S.step === 0 ? 'b = ?' : null
-  });
+  if (S.step === 2){
+    zeichneDissect();
+  } else {
+    document.getElementById('buehne').innerHTML = D.pythagorasSvg(a, b, c, {
+      mode: mode, gesucht: S.ziel === 'b' ? 'b' : (S.step === 0 ? 'c' : null),
+      bLbl: S.ziel === 'b' && S.step === 0 ? 'b = ?' : null
+    });
+  }
   document.getElementById('schritte').innerHTML = schr.join('');
   document.getElementById('res').innerHTML = res;
   document.getElementById('b-zur').disabled = S.step === 0;
   document.getElementById('b-next').textContent = S.step >= 2 ? 'Von vorn' : 'Weiter (' + (S.step + 1) + '/3)';
+  document.getElementById('r-anim').style.display = S.step === 2 ? '' : 'none';
+  document.getElementById('b-anim').textContent = S.animT > 0.5 ? 'Zurück in a² und b²' : 'Quadrate in c² verschieben';
 }
 
 document.querySelectorAll('#tripel .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.tIdx = Number(p.dataset.t); render(); });
+  p.addEventListener('click', function(){
+    stopAnim();
+    S.tIdx = Number(p.dataset.t);
+    if (S.step === 2){ S.animT = 0; render(); animDissect(1); }
+    else render();
+  });
 });
 document.querySelectorAll('#ziel .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.ziel = p.dataset.z; render(); });
+  p.addEventListener('click', function(){ stopAnim(); S.ziel = p.dataset.z; render(); });
 });
-document.getElementById('b-zur').addEventListener('click', function(){ if (S.step > 0){ S.step--; render(); } });
-document.getElementById('b-next').addEventListener('click', function(){ S.step = (S.step + 1) % 3; render(); });
+document.getElementById('b-zur').addEventListener('click', function(){ stopAnim(); if (S.step > 0){ S.step--; render(); } });
+document.getElementById('b-next').addEventListener('click', function(){
+  stopAnim();
+  S.step = (S.step + 1) % 3;
+  if (S.step === 2){ S.animT = 0; render(); animDissect(1); }
+  else render();
+});
+document.getElementById('b-anim').addEventListener('click', function(){
+  animDissect(S.animT > 0.5 ? 0 : 1);
+});
 
+S.animT = 0;
 render();
+animDissect(1);
 })();
 </script>
 </body>

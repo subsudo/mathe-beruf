@@ -1,0 +1,197 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Diagramme mit Hilfslinie · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 9 «Umgang mit Daten», Seite 6: Säulen-, Balken- und Liniendiagramme über Achse, Schritt und Hilfslinie ablesen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d9.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Ausprobieren · S. 6</span></div>
+ <h1 class="tt">Diagramme mit Hilfslinie</h1>
+ <p class="lead" style="margin-bottom:8px">Lesen Sie zuerst die Achse und den Schritt, dann zieht die Hilfslinie zum exakten Wert.</p>
+
+ <div class="pills" id="tabs" role="group" aria-label="Diagrammart wählen">
+  <button type="button" class="pill" data-t="saeule" aria-pressed="true">Säulendiagramm</button>
+  <button type="button" class="pill" data-t="balken" aria-pressed="false">Balkendiagramm</button>
+  <button type="button" class="pill" data-t="linie" aria-pressed="false">Liniendiagramm</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span id="st-was">Gezählt: <b>Anfragen</b></span>
+   <span id="st-step">1 Linie = <b>20</b></span>
+  </div>
+  <div class="pills" id="waehlen" role="group" aria-label="Eintrag auswählen"></div>
+  <div class="stage" id="stage"></div>
+  <p class="erkl" id="erkl"></p>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1">1. Achse prüfen</button>
+   <button type="button" class="btn" id="b-alle">Alle</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Diagramme lesen (S. 6)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9;
+var ARTEN = {
+  saeule: {
+    titel: 'Support-Anfragen pro Tag',
+    was: 'Anfragen',
+    step: 20, maxY: 120, einheit: '',
+    daten: [
+      { lab: 'Mo', val: 60 },
+      { lab: 'Di', val: 80 },
+      { lab: 'Mi', val: 90 },
+      { lab: 'Do', val: 50 },
+      { lab: 'Fr', val: 100 }
+    ],
+    startIdx: 2
+  },
+  balken: {
+    titel: 'Gereinigte Zimmer pro Stockwerk',
+    was: 'Zimmer',
+    step: 5, maxY: 30, einheit: '',
+    daten: [
+      { lab: 'EG', val: 15 },
+      { lab: '1. OG', val: 20 },
+      { lab: '2. OG', val: 25 },
+      { lab: '3. OG', val: 10 }
+    ],
+    startIdx: 2
+  },
+  linie: {
+    titel: 'Temperatur im Kühlraum',
+    was: 'Temperatur in °C',
+    step: 2, maxY: 12, einheit: '°C',
+    daten: [
+      { lab: '6 Uhr', val: 4 },
+      { lab: '8 Uhr', val: 6 },
+      { lab: '10 Uhr', val: 5 },
+      { lab: '12 Uhr', val: 8 },
+      { lab: '14 Uhr', val: 7 }
+    ],
+    startIdx: 2
+  }
+};
+
+var tab = 'saeule';
+var hlIdx = 2;
+var step = 0; // 0: Start, 1: Achse, 2: Hilfslinie, 3: Wert abgelesen
+var aktAnim = null;
+
+function stopAnim(){ if (aktAnim){ aktAnim.stop(); aktAnim = null; } }
+
+function render(animProg, hlProg){
+  document.querySelectorAll('#tabs .pill').forEach(function(b){
+    b.setAttribute('aria-pressed', String(b.dataset.t === tab));
+  });
+  var a = ARTEN[tab];
+  document.getElementById('st-was').innerHTML = 'Gezählt: <b>' + a.was + '</b>';
+  document.getElementById('st-step').innerHTML = '1 Linie = <b>' + a.step + (a.einheit ? ' ' + a.einheit : '') + '</b> (½ = ' + D.fmt(a.step / 2) + ')';
+
+  document.getElementById('waehlen').innerHTML = a.daten.map(function(d, i){
+    return '<button type="button" class="pill" data-idx="' + i + '" aria-pressed="' + (i === hlIdx) + '">' + d.lab + '</button>';
+  }).join('');
+
+  var opts = {
+    titel: a.titel,
+    minY: 0, minX: 0,
+    maxY: a.maxY, maxX: a.maxY,
+    step: a.step,
+    einheit: a.einheit,
+    animProg: animProg != null ? animProg : 1,
+    hlIdx: step >= 2 ? hlIdx : null,
+    hlProg: hlProg != null ? hlProg : 1,
+    zeigWerte: step >= 3,
+    klickbar: true
+  };
+  var html = tab === 'saeule' ? D.saeulenSvg(a.daten, opts)
+    : tab === 'balken' ? D.balkenSvg(a.daten, opts)
+    : D.linieSvg(a.daten, opts);
+  document.getElementById('stage').innerHTML = html;
+
+  var pt = a.daten[hlIdx];
+  var erkl = document.getElementById('erkl');
+  if (step === 0){
+    erkl.textContent = 'Tippen Sie auf eine Säule/Station oder gehen Sie Schritt für Schritt vor.';
+  } else if (step === 1){
+    erkl.innerHTML = 'Schritt 1 (Achse): Gezählt werden <b>' + a.was + '</b>. Von Linie zu Linie geht es um <b>' + a.step + '</b> (halb: ' + D.fmt(a.step / 2) + ').';
+  } else if (step === 2){
+    erkl.innerHTML = 'Schritt 2 (Hilfslinie): Die Linie führt direkt von <b>' + pt.lab + '</b> bis zur Achse.';
+  } else {
+    erkl.innerHTML = 'Schritt 3 (Ablesen): Bei <b>' + pt.lab + '</b> zeigt die Achse <b>' + D.fmt(pt.val) + (a.einheit ? ' ' + a.einheit : '') + '</b>.';
+  }
+
+  var bn = document.getElementById('b-next');
+  bn.disabled = step >= 3;
+  bn.textContent = step === 0 ? '1. Achse prüfen' : step === 1 ? '2. Hilfslinie ziehen' : step === 2 ? '3. Wert ablesen' : 'Fertig abgelesen';
+}
+
+function waehlePunkt(idx){
+  stopAnim();
+  hlIdx = idx;
+  if (step < 2) step = 2;
+  aktAnim = D.anim(320, function(p){
+    render(1, p);
+  }, function(){ aktAnim = null; step = 3; render(1, 1); });
+}
+
+document.querySelectorAll('#tabs .pill').forEach(function(b){
+  b.addEventListener('click', function(){
+    stopAnim();
+    tab = b.dataset.t;
+    hlIdx = ARTEN[tab].startIdx;
+    step = 0;
+    aktAnim = D.anim(320, function(p){ render(p, 1); }, function(){ aktAnim = null; });
+  });
+});
+document.getElementById('waehlen').addEventListener('click', function(e){
+  var b = e.target.closest('[data-idx]');
+  if (b) waehlePunkt(Number(b.dataset.idx));
+});
+document.getElementById('stage').addEventListener('click', function(e){
+  var g = e.target.closest('[data-idx]');
+  if (g) waehlePunkt(Number(g.dataset.idx));
+});
+document.getElementById('b-next').addEventListener('click', function(){
+  if (step >= 3) return;
+  stopAnim();
+  step++;
+  if (step === 2){
+    aktAnim = D.anim(360, function(p){ render(1, p); }, function(){ aktAnim = null; });
+  } else {
+    render(1, 1);
+  }
+});
+document.getElementById('b-alle').addEventListener('click', function(){
+  stopAnim();
+  step = 3;
+  aktAnim = D.anim(360, function(p){ render(1, p); }, function(){ aktAnim = null; });
+});
+document.getElementById('b-neu').addEventListener('click', function(){
+  stopAnim();
+  step = 0;
+  render(1, 1);
+});
+
+aktAnim = D.anim(360, function(p){ render(p, 1); }, function(){ aktAnim = null; });
+})();
+</script>
+</body>
+</html>

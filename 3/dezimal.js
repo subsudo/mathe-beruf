@@ -68,9 +68,36 @@ function kommaPfad(x, y, s, farbe){
   return '<g transform="translate(' + x.toFixed(1) + ' ' + y.toFixed(1) + ') scale(' + s + ')"><path d="M-3.2 0 a3.2 3.2 0 1 1 6.4 0 c0 4.2 -2.4 7.6 -6.2 9.2 l-0.9 -1.6 c2 -1.2 3.2 -2.8 3.4 -4.6 a3.2 3.2 0 0 1 -2.7 -3 z" fill="' + (farbe || 'var(--a)') + '" stroke="#fff" stroke-width="1.4" paint-order="stroke"/></g>';
 }
 
+function quadSubPath(x0, y0, cx, cy, x1, y1, t){
+  var q0x = x0 + t * (cx - x0), q0y = y0 + t * (cy - y0);
+  var q1x = cx + t * (x1 - cx), q1y = cy + t * (y1 - cy);
+  var bx = q0x + t * (q1x - q0x), by = q0y + t * (q1y - q0y);
+  return 'M' + x0.toFixed(1) + ' ' + y0.toFixed(1) + ' Q' + q0x.toFixed(1) + ' ' + q0y.toFixed(1) + ' ' + bx.toFixed(1) + ' ' + by.toFixed(1);
+}
+
+function anim(dur, onFrame, onDone){
+  var id = null, stop = false, t0 = null;
+  if (MB.reduziert || !dur || typeof requestAnimationFrame === 'undefined'){
+    onFrame(1);
+    if (onDone) onDone();
+    return { stop: function(){} };
+  }
+  function tick(ts){
+    if (stop) return;
+    if (t0 === null) t0 = ts;
+    var p = Math.min(1, (ts - t0) / dur);
+    onFrame(1 - Math.pow(1 - p, 2));
+    if (p < 1) id = requestAnimationFrame(tick);
+    else { id = null; onFrame(1); if (onDone) onDone(); }
+  }
+  id = requestAnimationFrame(tick);
+  return { stop: function(){ stop = true; if (id !== null) cancelAnimationFrame(id); } };
+}
+
 /* 1. Stellenwerttafel E | z | h | t mit optionalem Null-Auffuellen und Vergleichszeichen */
 function stellentafelSvg(zeilen, opts){
   opts = opts || {};
+  var ap = opts.animProg != null ? Math.max(0, Math.min(1, opts.animProg)) : 1;
   var spalten = opts.spalten || 'Ezh';
   var nDec = spalten.indexOf('z') >= 0 ? (spalten.length - spalten.indexOf('z')) : 0;
   var commaCol = spalten.indexOf('z'); // Komma links der Zehntelspalte
@@ -110,9 +137,9 @@ function stellentafelSvg(zeilen, opts){
         if (dIdx < decPart.length) val = decPart[dIdx];
         else if (opts.auffuellen){ val = '0'; neu = true; }
       }
-      o.push('<rect x="' + cx + '" y="' + y + '" width="' + cw + '" height="' + ch + '" fill="' + (neu ? 'var(--af)' : '#fff') + '" stroke="#999" stroke-width="1"/>');
+      o.push('<rect x="' + cx + '" y="' + y + '" width="' + cw + '" height="' + ch + '" fill="' + (neu ? 'var(--af)' : '#fff') + '" fill-opacity="' + (neu ? ap.toFixed(2) : '1') + '" stroke="#999" stroke-width="1"/>');
       if (val !== null){
-        o.push('<text x="' + (cx + cw / 2) + '" y="' + (y + 18) + '" text-anchor="middle" font-size="16" font-weight="' + (neu ? '800' : '700') + '" fill="' + (neu ? 'var(--a-dunkel)' : '#111') + '">' + val + '</text>');
+        o.push('<text x="' + (cx + cw / 2) + '" y="' + (y + 18) + '" text-anchor="middle" font-size="16" font-weight="' + (neu ? '800' : '700') + '" fill="' + (neu ? 'var(--a-dunkel)' : '#111') + '" opacity="' + (neu ? ap.toFixed(2) : '1') + '">' + val + '</text>');
       }
     }
     o.push(kommaPfad(x0 + commaCol * cw, y + ch - 7, 1.05, 'var(--a)'));
@@ -120,17 +147,19 @@ function stellentafelSvg(zeilen, opts){
 
   if (opts.hl != null){
     var hx = x0 + opts.hl * cw;
-    o.push('<rect x="' + (hx + 1) + '" y="' + (y0 + hk + 1) + '" width="' + (cw - 2) + '" height="' + (zeilen.length * ch - 2) + '" rx="2" fill="none" stroke="var(--a)" stroke-width="2.5"/>');
+    o.push('<rect x="' + (hx + 1) + '" y="' + (y0 + hk + 1) + '" width="' + (cw - 2) + '" height="' + (zeilen.length * ch - 2) + '" rx="2" fill="none" stroke="var(--a)" stroke-width="2.5" opacity="' + ap.toFixed(2) + '"/>');
   }
   if (opts.vergleich){
-    o.push('<text x="' + (x0 + spalten.length * cw + 12) + '" y="' + (y0 + hk + ch + 5) + '" text-anchor="middle" font-size="18" font-weight="800" fill="var(--a-dunkel)">' + opts.vergleich + '</text>');
+    o.push('<text x="' + (x0 + spalten.length * cw + 12) + '" y="' + (y0 + hk + ch + 5) + '" text-anchor="middle" font-size="18" font-weight="800" fill="var(--a-dunkel)" opacity="' + ap.toFixed(2) + '">' + opts.vergleich + '</text>');
   }
   o.push('</svg>');
   return o.join('');
 }
 
 /* 2. Meterstab 0..1 m mit Holzleisten in exakter Laenge */
-function meterstabSvg(leisten){
+function meterstabSvg(leisten, opts){
+  opts = opts || {};
+  var ap = opts.animProg != null ? Math.max(0, Math.min(1, opts.animProg)) : 1;
   var x0 = 10, L = 240, U = L / 100, yr = 16, hr = 18;
   var o = [];
   for (var g = 0; g < 5; g++){
@@ -152,10 +181,11 @@ function meterstabSvg(leisten){
   var y = yr + hr + 10;
   leisten.forEach(function(it){
     var mVal = typeof it.val === 'number' ? it.val : Number(String(it.val).replace(',', '.'));
-    var lw = Math.max(4, mVal * 100 * U);
+    var lwFull = Math.max(4, mVal * 100 * U);
+    var lw = Math.max(2, lwFull * ap);
     o.push('<line x1="' + (x0 + lw).toFixed(1) + '" y1="' + (yr + hr) + '" x2="' + (x0 + lw).toFixed(1) + '" y2="' + y + '" stroke="#888" stroke-width="0.9" stroke-dasharray="3 2"/>');
     o.push('<rect x="' + x0 + '" y="' + y + '" width="' + lw.toFixed(1) + '" height="14" rx="2" fill="var(--af)" stroke="#333" stroke-width="1.2"/>');
-    o.push('<text x="' + (x0 + lw + 6).toFixed(1) + '" y="' + (y + 11) + '" text-anchor="start" font-size="11.5" font-weight="800" fill="#111">' + it.label + '</text>');
+    o.push('<text x="' + (x0 + lw + 6).toFixed(1) + '" y="' + (y + 11) + '" text-anchor="start" font-size="11.5" font-weight="800" fill="#111" opacity="' + Math.min(1, 0.25 + 0.75 * ap).toFixed(2) + '">' + it.label + '</text>');
     y += 22;
   });
   var W = x0 + L + 76, Htot = y + 4;
@@ -166,14 +196,19 @@ function meterstabSvg(leisten){
 function lupeSvg(von, zoom, opts){
   opts = opts || {};
   var x0 = 16, L = 248, y1 = 26, y2 = 86;
+  var zv = opts.zoomView != null ? opts.zoomView : zoom;
+  var zo = opts.zoomOpen != null ? Math.max(0, Math.min(1, opts.zoomOpen)) : 1;
   var X1 = function(v){ return x0 + (v - von) * L; };
-  var X2 = function(v){ return x0 + ((v - zoom) * 10) * L; };
-  var a = X1(zoom), b = X1(clean(zoom + 0.1));
-  var o = [];
-  o.push('<path d="M' + a.toFixed(1) + ' ' + (y1 + 3) + ' L' + x0 + ' ' + (y2 - 3) + ' H' + (x0 + L) + ' L' + b.toFixed(1) + ' ' + (y1 + 3) + ' Z" fill="var(--t)" stroke="#999" stroke-width="0.8" stroke-dasharray="3 2"/>');
+  var X2 = function(v){ return x0 + ((v - zv) * 10) * L; };
+  var a = X1(zv), b = X1(clean(zv + 0.1));
+  var yBot = y1 + 3 + (y2 - 3 - (y1 + 3)) * zo;
+  var bx0 = a + (x0 - a) * zo, bx1 = b + (x0 + L - b) * zo;
+  var cid = uid();
+  var o = ['<defs><clipPath id="' + cid + '"><rect x="' + (x0 - 8) + '" y="' + (y2 - 26) + '" width="' + (L + 16) + '" height="54"/></clipPath></defs>'];
+  o.push('<path d="M' + a.toFixed(1) + ' ' + (y1 + 3) + ' L' + bx0.toFixed(1) + ' ' + yBot.toFixed(1) + ' H' + bx1.toFixed(1) + ' L' + b.toFixed(1) + ' ' + (y1 + 3) + ' Z" fill="var(--t)" stroke="#999" stroke-width="0.8" stroke-dasharray="3 2"/>');
   o.push('<rect x="' + a.toFixed(1) + '" y="' + (y1 - 3) + '" width="' + (b - a).toFixed(1) + '" height="6" fill="var(--af)"/>');
 
-  function zeichneStrahl(y, Xfn, startVal, stp){
+  function zeichneStrahlOben(y, Xfn, startVal, stp){
     o.push('<line x1="' + (x0 - 6) + '" y1="' + y + '" x2="' + (x0 + L + 6) + '" y2="' + y + '" stroke="#333" stroke-width="1.5"/>');
     for (var k = 0; k <= 10; k++){
       var v = clean(startVal + k * stp);
@@ -186,19 +221,36 @@ function lupeSvg(von, zoom, opts){
       }
     }
   }
-  zeichneStrahl(y1, X1, von, 0.1);
-  zeichneStrahl(y2, X2, zoom, 0.01);
+  zeichneStrahlOben(y1, X1, von, 0.1);
+
+  var baseZ = Math.round(zv * 10) / 10;
+  var low = ['<line x1="' + (x0 - 6) + '" y1="' + y2 + '" x2="' + (x0 + L + 6) + '" y2="' + y2 + '" stroke="#333" stroke-width="1.5"/>'];
+  var kMin = opts.zoomView != null ? -10 : 0, kMax = opts.zoomView != null ? 20 : 10;
+  for (var k = kMin; k <= kMax; k++){
+    var v2 = clean(baseZ + k * 0.01);
+    if (v2 < von - 1e-6 || v2 > von + 1 + 1e-6) continue;
+    var xx2 = X2(v2);
+    if (xx2 < x0 - 12 || xx2 > x0 + L + 12) continue;
+    var kMod = ((k % 10) + 10) % 10;
+    var big2 = (kMod === 0 || kMod === 5);
+    var h2 = big2 ? 6 : 3.5;
+    low.push('<line x1="' + xx2.toFixed(1) + '" y1="' + (y2 - h2) + '" x2="' + xx2.toFixed(1) + '" y2="' + (y2 + h2) + '" stroke="#333" stroke-width="' + (big2 ? '1.5' : '1') + '"/>');
+    if (big2){
+      low.push('<text x="' + xx2.toFixed(1) + '" y="' + (y2 + 16) + '" text-anchor="middle" font-size="11" font-weight="800" fill="#222">' + fmt(v2) + '</text>');
+    }
+  }
 
   if (opts.marker != null){
     var m = opts.marker;
     var mx1 = X1(m);
     o.push('<circle cx="' + mx1.toFixed(1) + '" cy="' + y1 + '" r="4" fill="var(--a)" stroke="#fff" stroke-width="1.2"/>');
-    if (m >= zoom - 1e-6 && m <= zoom + 0.1 + 1e-6){
+    if (m >= zv - 0.12 && m <= zv + 0.22){
       var mx2 = X2(m);
-      o.push('<circle cx="' + mx2.toFixed(1) + '" cy="' + y2 + '" r="5" fill="var(--mk)" stroke="#fff" stroke-width="1.4"/>');
-      o.push('<text x="' + mx2.toFixed(1) + '" y="' + (y2 - 10) + '" text-anchor="middle" font-size="12" font-weight="800" fill="var(--mk)">' + fmt(m) + '</text>');
+      low.push('<circle cx="' + mx2.toFixed(1) + '" cy="' + y2 + '" r="5" fill="var(--mk)" stroke="#fff" stroke-width="1.4" opacity="' + zo.toFixed(2) + '"/>');
+      low.push('<text x="' + mx2.toFixed(1) + '" y="' + (y2 - 10) + '" text-anchor="middle" font-size="12" font-weight="800" fill="var(--mk)" opacity="' + zo.toFixed(2) + '">' + fmt(m) + '</text>');
     }
   }
+  o.push('<g clip-path="url(#' + cid + ')">' + low.join('') + '</g>');
   function pfeil(y, xx, lab){
     o.push('<path d="M' + xx.toFixed(1) + ' ' + (y - 4) + ' l-4 -7 h8 z" fill="var(--a)"/>');
     o.push('<line x1="' + xx.toFixed(1) + '" y1="' + (y - 10) + '" x2="' + xx.toFixed(1) + '" y2="' + (y - 16) + '" stroke="var(--a)" stroke-width="1.5"/>');
@@ -245,6 +297,9 @@ function rundStrahlSvg(wert, lo, schritt, ziel, opts){
   var stufe = opts.stufe != null ? opts.stufe : 3;
   var format = opts.format || 'dz';
   var einh = opts.einheit != null ? opts.einheit : '';
+  var animSt = opts.animStufe;
+  var ap = opts.animProg != null ? Math.max(0, Math.min(1, opts.animProg)) : 1;
+  var pw = opts.punktWert != null ? opts.punktWert : wert;
   var fLab = function(v){ return format === 'chf' ? chf(v) : fmt(v); };
   var x0 = 26, U = 21, y = 44;
   var X = function(v){ return x0 + ((v - lo) / schritt) * U; };
@@ -263,25 +318,44 @@ function rundStrahlSvg(wert, lo, schritt, ziel, opts){
       var nb = stufe >= 1 && (Math.abs(v - unten) < 1e-6 || Math.abs(v - oben) < 1e-6);
       o.push('<text x="' + X(v).toFixed(1) + '" y="' + (y + 20) + '" text-anchor="middle" font-size="11.5" font-weight="' + (nb ? '800' : '600') + '" fill="' + (nb ? 'var(--a-dunkel)' : '#333') + '">' + fLab(v) + '</text>');
       if (nb){
-        o.push('<rect x="' + (X(v) - 20).toFixed(1) + '" y="' + (y + 8) + '" width="40" height="16" rx="3" fill="none" stroke="var(--a)" stroke-width="1.4"/>');
+        var op1 = animSt === 1 ? ap.toFixed(2) : '1';
+        o.push('<rect x="' + (X(v) - 20).toFixed(1) + '" y="' + (y + 8) + '" width="40" height="16" rx="3" fill="none" stroke="var(--a)" stroke-width="1.4" opacity="' + op1 + '"/>');
       }
     }
   }
-  o.push('<circle cx="' + X(wert).toFixed(1) + '" cy="' + y + '" r="4.5" fill="var(--a)"/>');
-  o.push('<text x="' + X(wert).toFixed(1) + '" y="' + (y - 9) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--a-dunkel)">' + (format === 'chf' ? 'CHF ' + fLab(wert) : fLab(wert)) + '</text>');
+  var p2 = animSt === 2 ? ap : 1;
   if (stufe >= 2){
     var yb = y + 32;
     [[unten, wert], [wert, oben]].forEach(function(p){
       var d = Math.round(Math.abs(p[1] - p[0]) / schritt * 10) / 10;
-      o.push('<path d="M' + X(p[0]).toFixed(1) + ' ' + (yb - 4) + ' V' + yb + ' H' + X(p[1]).toFixed(1) + ' V' + (yb - 4) + '" fill="none" stroke="#777" stroke-width="1"/>');
-      o.push('<text x="' + ((X(p[0]) + X(p[1])) / 2).toFixed(1) + '" y="' + (yb + 12) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#333">' + fmt(d) + (einh ? ' ' + einh : '') + '</text>');
+      var xFrom = X(wert);
+      var xEnd = Math.abs(p[0] - wert) < 1e-6 ? X(p[1]) : X(p[0]);
+      var xCur = xFrom + (xEnd - xFrom) * p2;
+      var xaK = Math.min(xFrom, xCur), xbK = Math.max(xFrom, xCur);
+      if (xbK - xaK > 1){
+        o.push('<path d="M' + xaK.toFixed(1) + ' ' + (yb - 4) + ' V' + yb + ' H' + xbK.toFixed(1) + ' V' + (yb - 4) + '" fill="none" stroke="#777" stroke-width="1"/>');
+      }
+      o.push('<text x="' + ((X(p[0]) + X(p[1])) / 2).toFixed(1) + '" y="' + (yb + 12) + '" text-anchor="middle" font-size="10.5" font-weight="700" fill="#333" opacity="' + p2.toFixed(2) + '">' + fmt(d) + (einh ? ' ' + einh : '') + '</text>');
     });
   }
   if (stufe >= 3){
+    var p3 = animSt === 3 ? ap : 1;
     var xa = X(wert), xb = X(naeher);
     var sgn = xb >= xa ? 1 : -1;
-    o.push('<path d="M' + (xa + sgn * 3).toFixed(1) + ' ' + (y - 22) + ' Q' + ((xa + xb) / 2).toFixed(1) + ' ' + (y - 38) + ' ' + (xb - sgn * 1).toFixed(1) + ' ' + (y - 7) + '" fill="none" stroke="var(--a)" stroke-width="1.8" marker-end="url(#' + mid + ')"/>');
+    if (p3 > 0.02){
+      o.push('<path d="' + quadSubPath(xa + sgn * 3, y - 22, (xa + xb) / 2, y - 38, xb - sgn * 1, y - 7, p3) + '" fill="none" stroke="var(--a)" stroke-width="1.8" marker-end="url(#' + mid + ')"/>');
+    }
+    if (animSt != null){
+      o.push('<circle cx="' + xa.toFixed(1) + '" cy="' + y + '" r="4" fill="#fff" stroke="var(--a)" stroke-width="1.5" opacity="0.65"/>');
+      var xDot = xa + (xb - xa) * p3;
+      o.push('<circle cx="' + xDot.toFixed(1) + '" cy="' + y + '" r="4.8" fill="var(--mk)" stroke="#fff" stroke-width="1.2"/>');
+    } else {
+      o.push('<circle cx="' + X(pw).toFixed(1) + '" cy="' + y + '" r="4.5" fill="var(--a)"/>');
+    }
+  } else {
+    o.push('<circle cx="' + X(pw).toFixed(1) + '" cy="' + y + '" r="4.5" fill="var(--a)"/>');
   }
+  o.push('<text x="' + X(pw).toFixed(1) + '" y="' + (y - 9) + '" text-anchor="middle" font-size="12.5" font-weight="800" fill="var(--a-dunkel)">' + (format === 'chf' ? 'CHF ' + fLab(wert) : fLab(wert)) + '</text>');
   var W = X(lo + 10 * schritt) + 26;
   var Htot = y + (stufe >= 2 ? 48 : 28);
   return '<svg viewBox="0 0 ' + W.toFixed(1) + ' ' + Htot + '" role="img" aria-label="Rundungsstrahl">' + o.join('') + '</svg>';
@@ -292,6 +366,8 @@ function rechenstrichSvg(start, ziele, opts){
   opts = opts || {};
   var pts = [start].concat(ziele);
   var stufe = opts.stufe != null ? opts.stufe : ziele.length;
+  var ai = opts.animIdx;
+  var ap = opts.animProg != null ? Math.max(0, Math.min(1, opts.animProg)) : 1;
   var pos = [24];
   var br = [];
   for (var i = 0; i < ziele.length; i++){
@@ -305,21 +381,27 @@ function rechenstrichSvg(start, ziele, opts){
   o.push('<line x1="12" y1="' + y + '" x2="' + (pos[pos.length - 1] + 12).toFixed(1) + '" y2="' + y + '" stroke="#333" stroke-width="1.6"/>');
   for (var j = 0; j < pts.length; j++){
     var visible = (j === 0 || j <= stufe || j === pts.length - 1);
+    var opTick = (ai != null && j === ai + 1) ? Math.max(0, Math.min(1, (ap - 0.65) / 0.35)) : 1;
     o.push('<line x1="' + pos[j].toFixed(1) + '" y1="' + (y - 5) + '" x2="' + pos[j].toFixed(1) + '" y2="' + (y + 5) + '" stroke="#333" stroke-width="1.5"/>');
     if (visible){
-      o.push('<text x="' + pos[j].toFixed(1) + '" y="' + (y + 18) + '" text-anchor="middle" font-size="11.5" font-weight="' + (j === 0 || j === pts.length - 1 ? '800' : '600') + '" fill="#111">' + chf(pts[j]) + '</text>');
+      o.push('<text x="' + pos[j].toFixed(1) + '" y="' + (y + 18) + '" text-anchor="middle" font-size="11.5" font-weight="' + (j === 0 || j === pts.length - 1 ? '800' : '600') + '" fill="#111" opacity="' + (j === 0 || j === pts.length - 1 ? 1 : opTick).toFixed(2) + '">' + chf(pts[j]) + '</text>');
     }
   }
   for (var s = 0; s < Math.min(stufe, ziele.length); s++){
     var x1 = pos[s], x2 = pos[s + 1], xm = (x1 + x2) / 2;
-    o.push('<path d="M' + (x1 + 3).toFixed(1) + ' ' + (y - 6) + ' Q' + xm.toFixed(1) + ' ' + (y - 32) + ' ' + (x2 - 3).toFixed(1) + ' ' + (y - 6) + '" fill="none" stroke="var(--a)" stroke-width="1.8" marker-end="url(#' + mid + ')"/>');
-    o.push('<text x="' + xm.toFixed(1) + '" y="' + (y - 24) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--a-dunkel)">+ CHF ' + chf(pts[s + 1] - pts[s]) + '</text>');
+    var ps = (ai != null && s === ai) ? ap : 1;
+    var opLab = (ai != null && s === ai) ? Math.min(1, Math.max(0, (ps - 0.25) / 0.4)) : 1;
+    if (ps > 0.02){
+      o.push('<path d="' + quadSubPath(x1 + 3, y - 6, xm, y - 32, x2 - 3, y - 6, ps) + '" fill="none" stroke="var(--a)" stroke-width="1.8" marker-end="url(#' + mid + ')"/>');
+    }
+    o.push('<text x="' + xm.toFixed(1) + '" y="' + (y - 24) + '" text-anchor="middle" font-size="11.5" font-weight="800" fill="var(--a-dunkel)" opacity="' + opLab.toFixed(2) + '">+ CHF ' + chf(pts[s + 1] - pts[s]) + '</text>');
   }
   var Htot = y + 24;
   if (opts.summe && stufe >= ziele.length){
     var yb = y + 28;
-    o.push('<path d="M' + pos[0].toFixed(1) + ' ' + (yb - 4) + ' V' + yb + ' H' + pos[pos.length - 1].toFixed(1) + ' V' + (yb - 4) + '" fill="none" stroke="var(--a)" stroke-width="1.4"/>');
-    o.push('<text x="' + ((pos[0] + pos[pos.length - 1]) / 2).toFixed(1) + '" y="' + (yb + 14) + '" text-anchor="middle" font-size="12" font-weight="800" fill="var(--a-dunkel)">Rückgeld: CHF ' + chf(pts[pts.length - 1] - pts[0]) + '</text>');
+    var opSum = (ai != null && ai === ziele.length - 1) ? Math.max(0, Math.min(1, (ap - 0.7) / 0.3)) : 1;
+    o.push('<g opacity="' + opSum.toFixed(2) + '"><path d="M' + pos[0].toFixed(1) + ' ' + (yb - 4) + ' V' + yb + ' H' + pos[pos.length - 1].toFixed(1) + ' V' + (yb - 4) + '" fill="none" stroke="var(--a)" stroke-width="1.4"/>');
+    o.push('<text x="' + ((pos[0] + pos[pos.length - 1]) / 2).toFixed(1) + '" y="' + (yb + 14) + '" text-anchor="middle" font-size="12" font-weight="800" fill="var(--a-dunkel)">Rückgeld: CHF ' + chf(pts[pts.length - 1] - pts[0]) + '</text></g>');
     Htot = yb + 20;
   }
   return '<svg viewBox="0 0 ' + (pos[pos.length - 1] + 24).toFixed(1) + ' ' + Htot + '" role="img" aria-label="Rechenstrich Rückgeld">' + o.join('') + '</svg>';
@@ -481,6 +563,7 @@ MB.d3 = {
   chf: chf,
   runde5: runde5,
   rundeStelle: rundeStelle,
+  anim: anim,
   H: H,
   wort: wort,
   zTok: zTok,

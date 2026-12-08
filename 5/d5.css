@@ -1,0 +1,158 @@
+/* Dossier 5 «Gleichungen» (gedruckt: Dossier 8): Schiefer-Palette (#4a6274) und gemeinsame Komponenten. */
+:root{
+ --a:#4a6274;
+ --a-dunkel:#314554;
+ --t:#e7ecf0;
+ --af:#bfccd6;
+ --mk:#c24b17;
+}
+
+/* Grundlayout und SVG-Bühnen */
+.fig-box{display:flex;justify-content:center;align-items:center;margin:4px 0 6px}
+.fig-box svg,.oben svg{width:100%;max-height:118px;height:auto;display:block;overflow:visible}
+.oben{display:flex;justify-content:center;align-items:center;margin:2px 0 6px;width:100%}
+.stage{background:var(--t);border-radius:var(--r);padding:8px 8px;margin:6px 0;display:flex;flex-direction:column;align-items:center;justify-content:center}
+.stage svg{width:100%;max-height:180px;height:auto;display:block;overflow:visible}
+.stage svg text,.oben svg text,.weg svg text,.fig-box svg text{font-family:var(--tx);font-variant-numeric:tabular-nums}
+
+/* Kompakte Trainer-Ergänzungen */
+.kachel{min-height:64px;padding:8px 12px}
+.kachel b{font-size:17.5px}
+.kachel span{font-size:13.5px}
+h1{margin-top:10px;font-size:24px}
+.tkopf{padding:2px 0 4px}
+.aufgabe{min-height:0;padding:2px 0 4px}
+.art{margin-bottom:4px}
+.frage{font-size:25px;gap:4px 8px}
+.satz+.frage{font-size:23px}
+.satz{margin:0 0 6px;font-size:16px;line-height:1.34;color:var(--k80);width:100%}
+.rm{min-height:24px;margin-top:4px;font-size:16.5px}
+.tippzeile{margin-top:3px;font-size:15px}
+.tasten{gap:6px}
+.tasten button{min-height:48px;font-size:23px}
+.unter{margin-top:6px}
+
+/* Gleichungs-Raster (.glr) wie im Heft S. 6–20 */
+.glr{display:grid;grid-template-columns:minmax(0,1fr) auto minmax(0,1fr) auto;align-items:center;justify-content:center;column-gap:4px;row-gap:3px;background:#fff;border:1.5px solid var(--k20);border-radius:var(--r);padding:8px 10px;margin:6px auto;font:700 17px/1.35 var(--ti);font-variant-numeric:tabular-nums;width:100%;max-width:340px}
+.glr .l{text-align:right;white-space:nowrap}
+.glr .eq{text-align:center;color:var(--k60);padding:0 2px}
+.glr .r{text-align:left;white-space:nowrap;padding-right:6px}
+.glr .u{color:var(--a-dunkel);border-left:2.5px solid var(--a);padding-left:8px;white-space:nowrap;font-weight:800;min-height:22px;display:flex;align-items:center}
+.glr .u.leer{border-left-color:transparent}
+.glr .hl{background:var(--t);border-radius:4px;padding-top:2px;padding-bottom:2px}
+.glr .hl.l{padding-left:6px}
+.glr .hl.r{padding-right:8px}
+.glr-probe{grid-column:1/-1;margin-top:4px;padding-top:5px;border-top:1px dashed var(--k20);font:700 15.5px/1.3 var(--tx);color:var(--gut);text-align:center}
+.glr-notiz{grid-column:1/-1;font:600 13.5px/1.25 var(--tx);color:var(--k60);text-align:right;padding-bottom:2px}
+.glr-neu{animation:glrIn .26s ease both}
+@keyframes glrIn{from{opacity:0;transform:translateY(-4px)}to{opacity:1;transform:translateY(0)}}
+.weg .glr{margin:6px auto 4px}
+
+/* Vorstufe (Umformung wählen, Probe prüfen, richtig einsetzen) */
+.vs-titel{margin:0 0 8px;font:700 15.5px/1.3 var(--ti);color:var(--k80);text-align:center}
+.vs-wahl{display:grid;grid-template-columns:1fr;gap:8px;margin-top:4px}
+.vs-wahl.zwei{grid-template-columns:1fr 1fr}
+.vs-wahl button{min-height:52px;padding:8px 10px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;color:var(--k);font:700 15.5px/1.25 var(--ti);text-align:center;cursor:pointer;transition:border-color .14s ease,background .14s ease}
+.vs-wahl button:hover{border-color:var(--a);background:var(--t)}
+.vs-wahl button.richtig{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.vs-wahl button.falsch{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+.vs-wahl button b{display:block;font-weight:800}
+.vs-wahl button span{display:block;margin-top:2px;font:500 13px/1.2 var(--tx);color:var(--k60)}
+
+/* Ausprobieren: Karten, Pills, Stepper, Chips, Probier-Tabelle */
+.wz{padding-bottom:0}
+.wz .fuss{padding-bottom:16px}
+.app-karte{margin:6px 0;padding:10px 12px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff}
+.stat-leiste{display:flex;justify-content:space-between;align-items:center;gap:8px;margin:4px 0;padding:6px 10px;border-radius:var(--r);background:var(--t);font:600 14px/1.2 var(--ti);font-variant-numeric:tabular-nums;color:var(--k80);flex-wrap:wrap}
+.stat-leiste b{color:var(--a-dunkel);font-weight:800;white-space:nowrap}
+
+.pills{display:flex;flex-wrap:wrap;gap:6px;justify-content:center;margin:6px 0}
+.pills.zwei{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.pill{min-height:48px;min-width:48px;padding:6px 10px;border:1.5px solid var(--k20);border-radius:var(--r);background:#fff;font:700 14.5px/1.2 var(--ti);color:var(--k);cursor:pointer}
+.pill:hover{border-color:var(--a)}
+.pill[aria-pressed="true"]{background:var(--a);border-color:var(--a);color:#fff}
+.pill.gut{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+.pill.falsch{border-color:var(--falsch);background:var(--falsch-hell);color:var(--falsch)}
+
+.regler-zeile{display:flex;align-items:center;justify-content:space-between;gap:10px;margin:6px 0}
+.regler-kopf{display:flex;align-items:baseline;gap:8px;flex:1;min-width:0;font:700 15.5px var(--ti);color:var(--k80)}
+.regler-kopf b{color:var(--a-dunkel);font-variant-numeric:tabular-nums;font-size:18px;white-space:nowrap}
+.stepper{display:flex;gap:6px;flex:none}
+.stepper button{width:52px;height:48px;border-radius:12px;border:1.5px solid var(--a);background:var(--t);font:800 26px/1 var(--ti);color:var(--a-dunkel);cursor:pointer;touch-action:manipulation;padding:0;display:grid;place-items:center}
+.stepper button:active:not(:disabled){background:var(--af)}
+.stepper button:disabled{opacity:.32;cursor:default}
+
+.chip{font:800 18px/1.1 var(--ti);min-width:2.4em;min-height:48px;padding:0 12px;border:2px solid var(--a);border-radius:10px;background:var(--t);color:var(--k);cursor:pointer;display:inline-flex;align-items:center;justify-content:center;gap:4px;font-variant-numeric:tabular-nums;white-space:nowrap}
+.chip:active{transform:translateY(1px)}
+.chip.ziel{border-color:var(--a);background:#fff}
+.chip.gefuellt{border-color:var(--gut);background:var(--gut-hell);color:var(--gut)}
+
+.meldung{min-height:24px;margin:6px 0 2px;font:700 16.5px/1.3 var(--ti);text-align:center}
+.meldung.gut{color:var(--gut)}
+.meldung.falsch{color:var(--falsch)}
+.erkl{margin:2px 0 6px;font-size:15.5px;line-height:1.35;color:var(--k80);text-align:center}
+.erkl b{color:var(--a-dunkel)}
+
+/* Probier-Tabelle */
+.ptab{width:100%;border-collapse:collapse;margin:6px 0;font-size:15px;font-variant-numeric:tabular-nums}
+.ptab th,.ptab td{border:1px solid var(--k20);padding:5px 6px;text-align:center}
+.ptab th{background:var(--k10);font:700 13.5px var(--ti);color:var(--k80)}
+.ptab tr.ok td{background:var(--gut-hell);font-weight:700;color:var(--gut)}
+.ptab tr.neu td{animation:glrIn .22s ease both}
+
+/* Animierte Balken (Abo-Vergleich & Streifen) */
+.abo-balken{display:grid;gap:7px;margin:8px 0}
+.abo-zeile{display:grid;grid-template-columns:56px 1fr auto;align-items:center;gap:8px;font:700 14.5px var(--ti);font-variant-numeric:tabular-nums}
+.abo-spur{height:24px;background:var(--k10);border-radius:6px;overflow:hidden;position:relative}
+.abo-fuell{height:100%;background:var(--af);border-right:3px solid var(--a);border-radius:6px 0 0 6px;transition:width .28s cubic-bezier(.22,.8,.36,1),background-color .22s ease}
+.abo-zeile.best .abo-fuell{background:#bfe3ca;border-right-color:var(--gut)}
+.abo-zeile.best .abo-preis{color:var(--gut);font-weight:800}
+
+/* Text-Übersetzer: Karten und Slots */
+.txt-teile{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0}
+.txt-teil{padding:7px 6px;border-radius:8px;border:1.5px solid var(--k20);background:var(--k05);font-size:13.5px;line-height:1.25;text-align:center;min-height:54px;display:flex;align-items:center;justify-content:center}
+.txt-teil.aktiv{border-color:var(--a);background:var(--t);font-weight:700}
+.txt-teil.fertig{border-color:var(--gut);background:var(--gut-hell);color:var(--gut);font-weight:700}
+.txt-slots{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;margin:4px 0 8px}
+.txt-slot{min-height:48px;border:2px dashed var(--k40);border-radius:8px;display:flex;align-items:center;justify-content:center;font:800 17px var(--ti);background:#fff;cursor:pointer}
+.txt-slot.aktiv{border-color:var(--a);border-style:solid;background:var(--t)}
+.txt-slot.fertig{border-color:var(--gut);border-style:solid;background:var(--gut-hell);color:var(--gut);animation:slotPop .24s ease}
+@keyframes slotPop{0%{transform:scale(.92)}60%{transform:scale(1.06)}100%{transform:scale(1)}}
+
+/* Sticky-Fussleiste */
+.leiste{position:sticky;bottom:0;z-index:5;background:#fff;margin:8px -16px 0;padding:10px 16px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--k10)}
+.leiste .zeile{display:flex;gap:8px;flex-wrap:wrap}
+.leiste .btn{padding:0 12px;font-size:15.5px;min-height:48px}
+
+/* Bottom-Sheet Ziffern-Tastatur */
+.blatt-hg{position:fixed;inset:0;z-index:20;background:rgba(0,0,0,.35);display:flex;align-items:flex-end;justify-content:center}
+.blatt{width:100%;max-width:480px;background:#fff;border-radius:16px 16px 0 0;padding:8px 16px calc(16px + env(safe-area-inset-bottom))}
+.bkopf{display:flex;justify-content:space-between;align-items:center;font:800 18px var(--ti)}
+.bkopf .x{width:48px;height:48px;border:0;background:none;display:grid;place-items:center;cursor:pointer;margin-right:-10px}
+.bkopf .x svg{width:22px;height:22px}
+.bwert{margin:4px auto 2px;min-height:54px;max-width:240px;border:2.5px solid var(--a);border-radius:12px;display:grid;place-items:center;font:800 32px var(--ti);font-variant-numeric:tabular-nums}
+.bhin{text-align:center;margin:4px 0 8px;font-size:14px;color:var(--k60)}
+.bhin.fehler{color:var(--falsch);font-weight:700}
+
+@media (max-height:700px){
+ .fig-box svg,.oben svg{max-height:92px}
+ .stage{padding:6px 6px}
+ .stage svg{max-height:160px}
+ .satz{margin:0 0 4px;font-size:15px}
+ .frage{font-size:23px;margin:2px 0}
+ .rm{margin-bottom:2px;min-height:22px}
+}
+@media (prefers-reduced-motion:reduce){
+ .glr-neu,.txt-slot.fertig{animation:none!important}
+ .abo-fuell,.pill,.vs-wahl button{transition:none!important}
+}
+
+/* Druckansicht für Vorlage S. 18 (A4) */
+.print-only{display:none}
+@media print{
+ body{background:#fff;font-size:11pt}
+ .wrap{max-width:none;padding:8mm 12mm;display:block}
+ .no-print,.leiste,.weiter,.fuss,.run{display:none!important}
+ .print-only{display:block!important}
+ .ptab th,.ptab td{border:1pt solid #444;padding:4mm 3mm;font-size:10.5pt}
+}

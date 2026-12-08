@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Daten gemischt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 9 «Umgang mit Daten», Seite 11: Gemischte Vorbereitung auf den Abschlusstest zu Strichlisten, Diagrammen, Durchschnitt und Achsen-Tricks.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d9.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../daten.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d9, r = D.r, wahl = D.wahl, fmt = D.fmt, w = D.wort;
+
+function genZaehlen(stufe){
+  if (Math.random() < 0.45){
+    var n = r(stufe === 1 ? 4 : 8, stufe === 1 ? 14 : 29);
+    return {
+      art: 'Strichliste',
+      satz: 'Wie viele Striche zeigt die Strichliste?',
+      oben: D.strichSvg(n, { kapazitaet: n }),
+      frage: [w('Anzahl:'), '?'],
+      antwort: n,
+      weg: ['Fünferbündel zählen: ' + Math.floor(n / 5) + ' · 5 + ' + (n % 5) + ' = <b>' + n + '</b>.'],
+      tipp: 'Jedes gebündelte Paket zählt 5.'
+    };
+  }
+  var N = wahl(stufe === 1 ? [20, 50] : [20, 50, 100, 200]);
+  var mult = N === 200 ? 2 : 1;
+  var k = r(1, Math.floor((N - mult) / mult)) * mult;
+  var pct = Math.round(k * 100 / N);
+  return {
+    art: 'Anteil',
+    satz: '<b>' + k + '</b> von <b>' + N + '</b>. Wie viel Prozent sind das?',
+    frage: ['?', w('%')],
+    antwort: pct,
+    weg: [N + ' = 100 %, also ' + k + ' von ' + N + ' = <b>' + pct + ' %</b>.'],
+    tipp: 'Was ist 1 (oder 10) von ' + N + ' in Prozent?'
+  };
+}
+
+function genDiagramme(stufe){
+  if (Math.random() < 0.35){
+    var tot = stufe === 1 ? 40 : wahl([40, 80, 120, 200]);
+    var p = wahl([25, 50, 75]);
+    var rest = 100 - p;
+    var erg = Math.round(tot * p / 100);
+    return {
+      art: 'Kreisdiagramm',
+      satz: '<b>' + tot + '</b> Personen im Betrieb. Wie viele gehören zum Teil <b>«A»</b>?',
+      oben: D.kreisSvg([{ lab: 'A', pct: p }, { lab: 'Übrige', pct: rest }], { total: tot, viertelLinien: 0.7 }),
+      frage: [w('A:'), '?'],
+      antwort: erg,
+      weg: [p + ' % (' + (p === 25 ? 'ein Viertel' : p === 50 ? 'halb' : 'drei Viertel') + ') von ' + tot + ' = <b>' + erg + '</b>.'],
+      tipp: 'Denken Sie in Vierteln zu je 25 %.'
+    };
+  }
+  var step = stufe === 1 ? 5 : 10;
+  var labs = ['Mo', 'Di', 'Mi', 'Do', 'Fr'];
+  var daten = labs.map(function(l){
+    var m = r(1, 5);
+    return { lab: l, val: m * step + (stufe >= 2 && Math.random() < 0.4 ? step / 2 : 0) };
+  });
+  var i = r(0, 4);
+  return {
+    art: 'Säulen lesen',
+    satz: 'Wie viel wurde am <b>' + daten[i].lab + '</b> gezählt?',
+    oben: D.saeulenSvg(daten, { titel: 'Tageswerte', step: step, maxY: step * 6 }),
+    frage: [w(daten[i].lab + ':'), '?'],
+    antwort: daten[i].val,
+    bild: function(){ return D.saeulenSvg(daten, { titel: 'Tageswerte', step: step, maxY: step * 6, hlIdx: i, zeigWerte: true }); },
+    weg: ['1 Linie = ' + step + '. Bei ' + daten[i].lab + ' zeigt die Achse <b>' + daten[i].val + '</b>.'],
+    tipp: 'Zuerst Schrittgrösse an der linken Achse ablesen.'
+  };
+}
+
+function genSchnitt(stufe){
+  var n = stufe === 1 ? 3 : 4;
+  var avg = stufe >= 2 && Math.random() < 0.35 ? D.clean(r(2, 8) + 0.5) : r(3, 9);
+  var sum = Math.round(avg * n);
+  var arr = [], rest = sum;
+  for (var i = 0; i < n - 1; i++){
+    var v = (i === 1 && stufe >= 2 && Math.random() < 0.4 && rest <= (n - 1) * 12) ? 0 : r(Math.max(0, Math.floor(avg - 3)), Math.min(rest, Math.ceil(avg + 3)));
+    arr.push(v); rest -= v;
+  }
+  arr.push(rest);
+  arr = D.shuffle(arr);
+  return {
+    art: 'Durchschnitt',
+    satz: 'Berechnen Sie den Durchschnitt von <b>' + arr.join('; ') + '</b>.',
+    frage: [w('Durchschnitt:'), '?'],
+    antwort: avg,
+    weg: ['(' + arr.join(' + ') + ') : ' + n + ' = ' + sum + ' : ' + n + ' = <b>' + fmt(avg) + '</b>.'],
+    tipp: 'Auch eine 0 zählt beim Teilen mit!'
+  };
+}
+
+function genTaeuschen(stufe){
+  var cut = stufe === 1 ? wahl([35, 80, 90]) : wahl([80, 90, 450]);
+  var diff = cut >= 400 ? 50 : r(3, 8);
+  var a = cut + diff, b = cut + diff * 2;
+  if (Math.random() < 0.5){
+    var labA = cut >= 400 ? 'Vorjahr' : 'Hotel A', labB = cut >= 400 ? 'Aktuell' : 'Hotel B';
+    return {
+      art: 'Täuschung',
+      satz: 'Die Achse beginnt bei <b>' + cut + '</b>: ' + labA + ' hat ' + a + ', ' + labB + ' hat ' + b + '. Wie gross ist der <b>echte Unterschied</b>?',
+      oben: D.saeulenSvg([{ lab: labA, val: a }, { lab: labB, val: b }], { minY: cut, maxY: cut + diff * 3, step: diff, warnBruch: true, zeigWerte: true }),
+      frage: [w('Unterschied:'), '?'],
+      antwort: diff,
+      weg: [
+        'Nicht auf die Säulenhöhe schauen, sondern Zahlen ablesen: ' + b + ' und ' + a + '.',
+        'Unterschied: ' + b + ' − ' + a + ' = <b>' + diff + '</b>.'
+      ],
+      tipp: 'Vergleichen Sie die echten Zahlenwerte, nicht die gezeichnete Höhe.'
+    };
+  }
+  var fakt = Math.round((b - cut) / (a - cut));
+  return {
+    art: 'Achse prüfen',
+    satz: 'Die Achse beginnt bei <b>' + cut + '</b> (A = ' + a + ', B = ' + b + '). Wie viel mal so hoch wirkt Säule B?',
+    oben: D.saeulenSvg([{ lab: 'A', val: a }, { lab: 'B', val: b }], { minY: cut, maxY: cut + diff * 3, step: diff, warnBruch: true, zeigWerte: true }),
+    frage: ['?', w('-mal so hoch')],
+    antwort: fakt,
+    weg: [
+      'Gezeichnete Höhe ab ' + cut + ': A hat ' + (a - cut) + ', B hat ' + (b - cut) + '.',
+      (b - cut) + ' : ' + (a - cut) + ' = <b>' + fakt + '</b>-mal so hoch (obwohl es nur ' + diff + ' Unterschied ist!).'
+    ],
+    tipp: 'Messen Sie die Höhe ab dem Achsenstart ' + cut + '.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd9-gemischt',
+  titel: 'Trainer Daten gemischt',
+  kopf: '<span>Weiter üben · S. 11</span>',
+  lead: 'Fit für den Abschlusstest: Strichlisten, Prozentanteile, Diagramme, Durchschnitt und Achsen-Tricks.',
+  komma: true,
+  weiter: { url: '../taeuschen/achse/', art: 'Ausprobieren', titel: 'Achsen-Trick: Täuschen (S. 10)' },
+  bereiche: [
+    { id: 'zaehlen', name: 'Zählen & %', info: 'Strichlisten zählen und Prozentanteile bestimmen.', gen: genZaehlen },
+    { id: 'diagramme', name: 'Diagramme', info: 'Säulen- und Kreisdiagramme ablesen.', gen: genDiagramme },
+    { id: 'schnitt', name: 'Durchschnitt', info: 'Durchschnitt mit allen Werten (inkl. 0) rechnen.', gen: genSchnitt },
+    { id: 'taeuschen', name: 'Täuschen', info: 'Abgeschnittene Achsen durchschauen.', gen: genTaeuschen }
+  ]
+});
+})();
+</script>
+</body>
+</html>

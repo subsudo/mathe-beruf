@@ -24,7 +24,12 @@
 
  <div class="pills" id="tabs" role="group" aria-label="Was anschauen?">
   <button type="button" class="pill" data-t="abrollen" aria-pressed="true">1. Umfang abrollen</button>
-  <button type="button" class="pill" data-t="flaeche" aria-pressed="false">2. Fläche r²-Raster</button>
+  <button type="button" class="pill" data-t="flaeche" aria-pressed="false">2. Fläche umlegen</button>
+ </div>
+ <div class="pills hidden" id="teile" role="group" aria-label="Anzahl Tortenstücke">
+  <button type="button" class="pill" data-n="8" aria-pressed="false">8 Stücke</button>
+  <button type="button" class="pill" data-n="16" aria-pressed="true">16 Stücke</button>
+  <button type="button" class="pill" data-n="24" aria-pressed="false">24 Stücke</button>
  </div>
 
  <p class="regel" id="regel"></p>
@@ -51,8 +56,12 @@
 'use strict';
 var D = MB.d8;
 var SCHRITTE = [0, 1, 2, 3, 3.14];
-var S = { d: 60, tab: 'abrollen', stepIdx: 4, pos: 3.14 };
+var S = { d: 60, tab: 'abrollen', stepIdx: 4, pos: 3.14, nTeile: 16, flaecheT: 0 };
 var anim = null;   // laufende Animation (requestAnimationFrame)
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
 
 function zeichneRolle(){
   document.getElementById('buehne').innerHTML = D.kreisSvg(S.d, { mode: 'abrollen', schritt: S.pos });
@@ -60,9 +69,13 @@ function zeichneRolle(){
   if (li) li.innerHTML = 'Abgerollt: <b>' + D.fmt(D.clean(Math.round(S.pos * 100) / 100)) + ' · d</b> = ' + D.fmt(D.clean(Math.round(S.pos * 100) / 100)) + ' · ' + S.d + ' = <b>' + D.fmt(D.clean(Math.round(S.pos * 100) / 100 * S.d)) + ' cm</b>';
 }
 
+function zeichneFlaeche(){
+  document.getElementById('buehne').innerHTML = D.kreisFlaecheAnimSvg(S.d, { n: S.nTeile, t: S.flaecheT });
+}
+
 /* Flüssig von der jetzigen Lage zu ziel rollen: etwa 0,8 s pro d, sanft anfahren und bremsen */
 function rolle(ziel){
-  if (anim) cancelAnimationFrame(anim);
+  stopAnim();
   var von = S.pos, weg = Math.abs(ziel - von);
   if (MB.reduziert || weg < 0.001){ S.pos = ziel; render(); return; }
   var dauer = Math.max(450, weg * 800), t0 = null;
@@ -79,12 +92,33 @@ function rolle(ziel){
   anim = requestAnimationFrame(bild);
 }
 
+/* Tortenstücke in Fast-Rechteck r · (3,14 · r) umlegen oder zurück in Kreis */
+function animFlaeche(ziel){
+  stopAnim();
+  var von = S.flaecheT;
+  if (MB.reduziert || Math.abs(ziel - von) < 0.01){ S.flaecheT = ziel; render(); return; }
+  var dauer = 1350, t0 = null;
+  document.getElementById('b-next').disabled = true;
+  document.getElementById('b-zur').disabled = true;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer);
+    S.flaecheT = von + (ziel - von) * x;
+    zeichneFlaeche();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.flaecheT = ziel; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
+
 function render(){
   var r = D.clean(S.d / 2);
   var u = D.clean(3.14 * S.d);
   var A = D.clean(3.14 * r * r);
   document.querySelectorAll('#diams .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(Number(p.dataset.d) === S.d)); });
   document.querySelectorAll('#tabs .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(p.dataset.t === S.tab)); });
+  document.getElementById('teile').classList.toggle('hidden', S.tab !== 'flaeche');
+  document.querySelectorAll('#teile .pill').forEach(function(p){ p.setAttribute('aria-pressed', String(Number(p.dataset.n) === S.nTeile)); });
 
   var reg = document.getElementById('regel');
   var schr = [], res = '';
@@ -94,41 +128,66 @@ function render(){
     schr.push('<li data-n="π">1 ganze Umdrehung = <b>3,14 · d</b> (etwas mehr als 3-mal d)</li>');
     res = '<b>u = π · d = 3,14 · ' + S.d + ' = ' + D.fmt(u) + ' cm</b>';
     document.getElementById('b-zur').disabled = S.stepIdx === 0;
+    document.getElementById('b-zur').textContent = 'Zurück';
     document.getElementById('b-next').disabled = false;
     document.getElementById('b-next').textContent = S.stepIdx >= 4 ? 'Von vorn rollen' : S.stepIdx === 0 ? 'Rollen bis 1 · d' : 'Weiter rollen bis ' + D.fmt(SCHRITTE[S.stepIdx + 1]) + ' · d';
     document.getElementById('b-alle').parentNode.style.display = S.stepIdx >= 4 ? 'none' : '';
   } else {
-    reg.innerHTML = '<b>Fläche A (Falle vermeiden!):</b> Zuerst Radius r = d : 2 bilden, dann gut 3 Quadrate r · r!';
-    document.getElementById('buehne').innerHTML = D.kreisSvg(S.d, { mode: 'flaeche' });
-    schr.push('<li data-n="1.">Radius: r = ' + S.d + ' : 2 = <b>' + r + ' cm</b></li>');
-    schr.push('<li data-n="2.">1 Quadrat r · r = ' + r + ' · ' + r + ' = <b>' + (r * r) + ' cm²</b></li>');
-    res = '<b>A = π · r · r = 3,14 · ' + r + ' · ' + r + ' = ' + D.fmt(A) + ' cm²</b>';
+    reg.innerHTML = '<b>Fläche A:</b> Schneiden Sie den Kreis in ' + S.nTeile + ' Tortenstücke. Ineinander geschoben entsteht ein Rechteck mit Höhe <b>r</b> und Breite <b>3,14 · r</b>!';
+    schr.push('<li data-n="1.">Radius = Höhe des Rechtecks: r = ' + S.d + ' : 2 = <b>' + r + ' cm</b></li>');
+    schr.push('<li data-n="2.">Halber Umfang = Breite: 3,14 · ' + r + ' = <b>' + D.fmt(D.clean(3.14 * r)) + ' cm</b></li>');
+    res = '<b>A = r · (3,14 · r) = 3,14 · ' + r + ' · ' + r + ' = ' + D.fmt(A) + ' cm²</b>';
     document.getElementById('b-zur').disabled = false;
+    document.getElementById('b-zur').textContent = S.flaecheT > 0.5 ? 'Wieder als Kreis' : 'Zum Abrollen';
     document.getElementById('b-next').disabled = false;
-    document.getElementById('b-next').textContent = 'Zurück zum Abrollen';
+    document.getElementById('b-next').textContent = S.flaecheT > 0.5 ? 'Nochmal umlegen' : 'In Rechteck umlegen';
     document.getElementById('b-alle').parentNode.style.display = 'none';
   }
   document.getElementById('schritte').innerHTML = schr.join('');
   document.getElementById('res').innerHTML = res;
   if (S.tab === 'abrollen') zeichneRolle();
+  else zeichneFlaeche();
 }
 
 document.querySelectorAll('#diams .pill').forEach(function(p){
-  p.addEventListener('click', function(){ S.d = Number(p.dataset.d); if (anim){ cancelAnimationFrame(anim); anim = null; S.pos = SCHRITTE[S.stepIdx]; } render(); });
+  p.addEventListener('click', function(){
+    S.d = Number(p.dataset.d);
+    stopAnim();
+    if (S.tab === 'abrollen') S.pos = SCHRITTE[S.stepIdx];
+    render();
+  });
 });
 document.querySelectorAll('#tabs .pill').forEach(function(p){
-  p.addEventListener('click', function(){ if (anim){ cancelAnimationFrame(anim); anim = null; S.pos = SCHRITTE[S.stepIdx]; } S.tab = p.dataset.t; render(); });
+  p.addEventListener('click', function(){
+    stopAnim();
+    if (S.tab === 'abrollen') S.pos = SCHRITTE[S.stepIdx];
+    S.tab = p.dataset.t;
+    if (S.tab === 'flaeche'){ S.flaecheT = 0; render(); animFlaeche(1); }
+    else render();
+  });
+});
+document.querySelectorAll('#teile .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    stopAnim();
+    S.nTeile = Number(p.dataset.n);
+    render();
+    if (S.flaecheT < 0.5) animFlaeche(1);
+  });
 });
 document.getElementById('b-zur').addEventListener('click', function(){
   if (S.tab === 'abrollen' && S.stepIdx > 0){ S.stepIdx--; rolle(SCHRITTE[S.stepIdx]); }
-  else if (S.tab === 'flaeche'){ S.tab = 'abrollen'; render(); }
+  else if (S.tab === 'flaeche'){
+    if (S.flaecheT > 0.5) animFlaeche(0);
+    else { S.tab = 'abrollen'; render(); }
+  }
 });
 document.getElementById('b-next').addEventListener('click', function(){
   if (S.tab === 'abrollen'){
     if (S.stepIdx >= 4){ S.stepIdx = 0; S.pos = 0; render(); S.stepIdx = 1; rolle(1); }
     else { S.stepIdx++; rolle(SCHRITTE[S.stepIdx]); }
+  } else {
+    S.flaecheT = 0; zeichneFlaeche(); animFlaeche(1);
   }
-  else { S.tab = 'abrollen'; S.stepIdx = 4; S.pos = 3.14; render(); }
 });
 document.getElementById('b-alle').addEventListener('click', function(){
   S.stepIdx = 4; rolle(3.14);

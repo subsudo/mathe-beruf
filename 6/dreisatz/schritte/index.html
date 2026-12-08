@@ -50,6 +50,42 @@ var AUFG = [
 ];
 var idx = 0;
 var step = 1;
+var animP = 1;
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; }
+}
+
+function zeichneSvg(){
+  var q = AUFG[idx];
+  var ein = D.clean(q.wa / q.a);
+  var ziel = D.clean(ein * q.b);
+  var fmtW = function(v){ return q.sp2.indexOf('CHF') >= 0 ? D.chf(v) : D.fmt(v); };
+  var z1 = [String(q.a), fmtW(q.wa)];
+  var z2 = step >= 2 ? ['1', fmtW(ein)] : ['1', '?'];
+  var z3 = step >= 3 ? [String(q.b), fmtW(ziel)] : [String(q.b), '?'];
+  var pL = [step >= 2 ? ': ' + q.a : '', step >= 3 ? '· ' + q.b : ''];
+  var pR = [step >= 2 ? ': ' + q.a : '', step >= 3 ? '· ' + q.b : ''];
+  var opts = step >= 2 ? { animProg: animP, animRow: step - 1 } : {};
+  document.getElementById('svg-box').innerHTML = D.dsSvg(q.sp1, q.sp2, [z1, z2, z3], pL, pR, opts);
+}
+
+function animSchritt(){
+  stopAnim();
+  if (MB.reduziert || step < 2){ animP = 1; zeichneSvg(); return; }
+  animP = 0;
+  var dauer = 520, t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    animP = e;
+    zeichneSvg();
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; animP = 1; zeichneSvg(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   var q = AUFG[idx];
@@ -61,13 +97,7 @@ function render(){
     p.setAttribute('aria-pressed', String(Number(p.dataset.i) === idx));
   });
 
-  var z1 = [String(q.a), fmtW(q.wa)];
-  var z2 = step >= 2 ? ['1', fmtW(ein)] : ['1', '?'];
-  var z3 = step >= 3 ? [String(q.b), fmtW(ziel)] : [String(q.b), '?'];
-  var pL = [step >= 2 ? ': ' + q.a : '', step >= 3 ? '· ' + q.b : ''];
-  var pR = [step >= 2 ? ': ' + q.a : '', step >= 3 ? '· ' + q.b : ''];
-
-  document.getElementById('svg-box').innerHTML = D.dsSvg(q.sp1, q.sp2, [z1, z2, z3], pL, pR);
+  zeichneSvg();
 
   var rows = [
     { nr: '1. Gegeben', l: q.a + ' ' + q.sp1.split(' ')[0], mid: '→', r: fmtW(q.wa), akt: step === 1, vis: true },
@@ -86,14 +116,18 @@ function render(){
 }
 
 document.querySelectorAll('#sz .pill').forEach(function(p){
-  p.addEventListener('click', function(){ idx = Number(p.dataset.i); step = 1; render(); });
+  p.addEventListener('click', function(){ stopAnim(); idx = Number(p.dataset.i); step = 1; animP = 1; render(); });
 });
 document.getElementById('b-vor').addEventListener('click', function(){
   step = step < 3 ? step + 1 : 1;
+  animP = 1;
   render();
+  if (step >= 2) animSchritt();
 });
 document.getElementById('b-zur').addEventListener('click', function(){
+  stopAnim();
   if (step > 1) step--;
+  animP = 1;
   render();
 });
 render();

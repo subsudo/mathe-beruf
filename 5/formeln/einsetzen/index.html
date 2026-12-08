@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Formel-Werkstatt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Gleichungen», Seite 14: Gegebene Zahlen animiert in Formeln einsetzen, Gleichung lösen und Einheit dazuschreiben.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d5.css">
+<style>
+.f-chip{display:inline-block;padding:1px 7px;border-radius:6px;background:var(--af);color:var(--a-dunkel);font-weight:800;margin:0 2px}
+.f-ges{display:inline-block;padding:1px 7px;border-radius:6px;background:#fbeae8;color:var(--mk);font-weight:800;margin:0 2px}
+</style>
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 14</span></div>
+ <h1 class="tt">Formel-Werkstatt</h1>
+ <p class="lead" style="margin-bottom:6px">Gegeben → einsetzen → lösen → <b>Einheit</b> dazuschreiben.</p>
+
+ <div class="pills" id="formeln" role="group" aria-label="Formel wählen">
+  <button type="button" class="pill" data-f="beet" aria-pressed="true">Beet (u)</button>
+  <button type="button" class="pill" data-f="weg" aria-pressed="false">Weg (s)</button>
+  <button type="button" class="pill" data-f="flaeche" aria-pressed="false">Fläche (A)</button>
+  <button type="button" class="pill" data-f="elektro" aria-pressed="false">Elektro (P)</button>
+ </div>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span id="geg-line">Gegeben: <b>u = 18 m, a = 5 m</b></span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Neues Beispiel</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="meldung" id="meldung"></p>
+  <div id="raster"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1">1. Zahlen einsetzen</button>
+   <button type="button" class="btn" id="b-alle">Alle</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Formeln im Beruf (S. 15)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var F_DATEN = {
+  beet: [
+    { a: 5, b: 4, gesucht: 'b' },
+    { a: 8, b: 5, gesucht: 'b' },
+    { a: 7, b: 3, gesucht: 'u' },
+    { a: 9, b: 6, gesucht: 'b' }
+  ],
+  weg: [
+    { v: 80, t: 3, gesucht: 't' },
+    { v: 60, t: 4, gesucht: 'v' },
+    { v: 50, t: 3, gesucht: 's' },
+    { v: 75, t: 2, gesucht: 't' }
+  ],
+  flaeche: [
+    { a: 8, b: 6, gesucht: 'b' },
+    { a: 12, b: 4, gesucht: 'b' },
+    { a: 7, b: 5, gesucht: 'A' },
+    { a: 9, b: 6, gesucht: 'a' }
+  ],
+  elektro: [
+    { U: 230, I: 3, gesucht: 'I' },
+    { U: 230, I: 5, gesucht: 'I' },
+    { U: 12, I: 4, gesucht: 'P' },
+    { U: 24, I: 5, gesucht: 'I' }
+  ]
+};
+
+var fKey = 'beet';
+var idx = 0;
+var step = 0; // 0 Formel, 1 eingesetzt, 2 gelöst + Einheit
+var lkwProg = 0;
+var lkwRaf = null;
+
+function curItem(){
+  var list = F_DATEN[fKey];
+  return list[idx % list.length];
+}
+
+function bauModell(it){
+  if (fKey === 'beet'){
+    var u = 2 * it.a + 2 * it.b;
+    var r = it.gesucht === 'b'
+      ? [
+          ['2 · a + 2 · b', 'u', ''],
+          { l: '<span class="f-chip">2 · ' + it.a + '</span> + 2 · <span class="f-ges">b</span>', r: '<span class="f-chip">' + u + '</span>', u: '', hl: step === 1, neu: step === 1 },
+          [2 * it.a + ' + 2 · b', String(u), '− ' + (2 * it.a)],
+          ['2 · b', String(2 * it.b), ': 2'],
+          { l: 'b', r: '<b>' + it.b + ' m</b>', u: '', hl: true, neu: true }
+        ]
+      : [
+          ['u', '2 · a + 2 · b', ''],
+          { l: '<span class="f-ges">u</span>', r: '2 · <span class="f-chip">' + it.a + '</span> + 2 · <span class="f-chip">' + it.b + '</span>', u: '', hl: step === 1, neu: step === 1 },
+          { l: 'u', r: '<b>' + u + ' m</b>', u: '', hl: true, neu: true }
+        ];
+    return {
+      geg: it.gesucht === 'b' ? ('u = ' + u + ' m, a = ' + it.a + ' m, b = ?') : ('a = ' + it.a + ' m, b = ' + it.b + ' m, u = ?'),
+      rows: r,
+      ans: it.gesucht === 'b' ? ('b = ' + it.b + ' m') : ('u = ' + u + ' m'),
+      probe: '2 · ' + it.a + ' + 2 · ' + it.b + ' = ' + u + ' ✓',
+      svg: D.beetSvg(it.a, it.b, it.gesucht, step >= 2)
+    };
+  }
+  if (fKey === 'weg'){
+    var s = it.v * it.t;
+    var rWeg;
+    if (it.gesucht === 't'){
+      rWeg = [
+        ['v · t', 's', ''],
+        { l: '<span class="f-chip">' + it.v + '</span> · <span class="f-ges">t</span>', r: '<span class="f-chip">' + s + '</span>', u: ': ' + it.v, hl: step === 1, neu: step === 1 },
+        { l: 't', r: '<b>' + it.t + ' h</b>', u: '', hl: true, neu: true }
+      ];
+    } else if (it.gesucht === 'v'){
+      rWeg = [
+        ['v · t', 's', ''],
+        { l: '<span class="f-ges">v</span> · <span class="f-chip">' + it.t + '</span>', r: '<span class="f-chip">' + s + '</span>', u: ': ' + it.t, hl: step === 1, neu: step === 1 },
+        { l: 'v', r: '<b>' + it.v + ' km/h</b>', u: '', hl: true, neu: true }
+      ];
+    } else {
+      rWeg = [
+        ['s', 'v · t', ''],
+        { l: '<span class="f-ges">s</span>', r: '<span class="f-chip">' + it.v + '</span> · <span class="f-chip">' + it.t + '</span>', u: '', hl: step === 1, neu: step === 1 },
+        { l: 's', r: '<b>' + s + ' km</b>', u: '', hl: true, neu: true }
+      ];
+    }
+    return {
+      geg: it.gesucht === 't' ? ('s = ' + s + ' km, v = ' + it.v + ' km/h, t = ?') : it.gesucht === 'v' ? ('s = ' + s + ' km, t = ' + it.t + ' h, v = ?') : ('v = ' + it.v + ' km/h, t = ' + it.t + ' h, s = ?'),
+      rows: rWeg,
+      ans: it.gesucht === 't' ? ('t = ' + it.t + ' h') : it.gesucht === 'v' ? ('v = ' + it.v + ' km/h') : ('s = ' + s + ' km'),
+      probe: it.v + ' · ' + it.t + ' = ' + s + ' ✓',
+      svg: D.lkwWegSvg(it.gesucht === 'v' && step < 2 ? '?' : it.v, it.gesucht === 't' && step < 2 ? '?' : it.t, it.gesucht === 's' && step < 2 ? '?' : s, step === 0 ? 0.1 : step === 1 ? 0.5 : lkwProg)
+    };
+  }
+  if (fKey === 'flaeche'){
+    var A = it.a * it.b;
+    var rFl = it.gesucht === 'A'
+      ? [
+          ['A', 'a · b', ''],
+          { l: '<span class="f-ges">A</span>', r: '<span class="f-chip">' + it.a + '</span> · <span class="f-chip">' + it.b + '</span>', u: '', hl: step === 1, neu: step === 1 },
+          { l: 'A', r: '<b>' + A + ' m²</b>', u: '', hl: true, neu: true }
+        ]
+      : it.gesucht === 'b'
+      ? [
+          ['a · b', 'A', ''],
+          { l: '<span class="f-chip">' + it.a + '</span> · <span class="f-ges">b</span>', r: '<span class="f-chip">' + A + '</span>', u: ': ' + it.a, hl: step === 1, neu: step === 1 },
+          { l: 'b', r: '<b>' + it.b + ' m</b>', u: '', hl: true, neu: true }
+        ]
+      : [
+          ['a · b', 'A', ''],
+          { l: '<span class="f-ges">a</span> · <span class="f-chip">' + it.b + '</span>', r: '<span class="f-chip">' + A + '</span>', u: ': ' + it.b, hl: step === 1, neu: step === 1 },
+          { l: 'a', r: '<b>' + it.a + ' m</b>', u: '', hl: true, neu: true }
+        ];
+    return {
+      geg: it.gesucht === 'A' ? ('a = ' + it.a + ' m, b = ' + it.b + ' m, A = ?') : it.gesucht === 'b' ? ('A = ' + A + ' m², a = ' + it.a + ' m, b = ?') : ('A = ' + A + ' m², b = ' + it.b + ' m, a = ?'),
+      rows: rFl,
+      ans: it.gesucht + ' = ' + (it.gesucht === 'A' ? A + ' m²' : (it.gesucht === 'b' ? it.b : it.a) + ' m'),
+      probe: it.a + ' · ' + it.b + ' = ' + A + ' ✓',
+      svg: '<svg viewBox="0 0 300 100" role="img" aria-label="Rechteckfläche"><rect x="70" y="16" width="160" height="58" rx="4" fill="var(--af)" stroke="var(--a)" stroke-width="2"/><text x="150" y="50" text-anchor="middle" font-size="14" font-weight="800" fill="var(--a-dunkel)">' + (it.gesucht === 'A' && step < 2 ? 'A = ?' : 'A = ' + A + ' m²') + '</text><text x="150" y="90" text-anchor="middle" font-size="12" font-weight="800" fill="#111">a = ' + (it.gesucht === 'a' && step < 2 ? '?' : it.a + ' m') + ' · b = ' + (it.gesucht === 'b' && step < 2 ? '?' : it.b + ' m') + '</text></svg>'
+    };
+  }
+  // elektro: P = U · I
+  var P = it.U * it.I;
+  var rEl = it.gesucht === 'P'
+    ? [
+        ['P', 'U · I', ''],
+        { l: '<span class="f-ges">P</span>', r: '<span class="f-chip">' + it.U + '</span> · <span class="f-chip">' + it.I + '</span>', u: '', hl: step === 1, neu: step === 1 },
+        { l: 'P', r: '<b>' + P + ' W</b>', u: '', hl: true, neu: true }
+      ]
+    : [
+        ['U · I', 'P', ''],
+        { l: '<span class="f-chip">' + it.U + '</span> · <span class="f-ges">I</span>', r: '<span class="f-chip">' + P + '</span>', u: ': ' + it.U, hl: step === 1, neu: step === 1 },
+        { l: 'I', r: '<b>' + it.I + ' A</b>', u: '', hl: true, neu: true }
+      ];
+  return {
+    geg: it.gesucht === 'P' ? ('U = ' + it.U + ' V, I = ' + it.I + ' A, P = ?') : ('P = ' + P + ' W, U = ' + it.U + ' V, I = ?'),
+    rows: rEl,
+    ans: it.gesucht === 'P' ? ('P = ' + P + ' W') : ('I = ' + it.I + ' A'),
+    probe: it.U + ' · ' + it.I + ' = ' + P + ' ✓',
+    svg: '<svg viewBox="0 0 300 96" role="img" aria-label="Leistungsformel P = U mal I"><rect x="44" y="14" width="212" height="68" rx="8" fill="#fff" stroke="var(--a)" stroke-width="2"/><text x="150" y="39" text-anchor="middle" font-size="14" font-weight="800" fill="var(--a-dunkel)">' + (it.gesucht === 'P' && step < 2 ? 'P = ?' : 'P = ' + P + ' W') + '</text><text x="150" y="64" text-anchor="middle" font-size="13" font-weight="700" fill="#222">U = ' + it.U + ' V  |  I = ' + (it.gesucht === 'I' && step < 2 ? '?' : it.I + ' A') + '</text></svg>'
+  };
+}
+
+function render(){
+  document.querySelectorAll('#formeln .pill').forEach(function(p){
+    p.setAttribute('aria-pressed', String(p.dataset.f === fKey));
+  });
+  var it = curItem();
+  var mod = bauModell(it);
+  document.getElementById('geg-line').innerHTML = 'Gegeben: <b>' + mod.geg + '</b>';
+  document.getElementById('stage').innerHTML = mod.svg;
+
+  var maxIdx = mod.rows.length - 1;
+  var shown = step === 0 ? [mod.rows[0]] : step === 1 ? mod.rows.slice(0, 2) : mod.rows;
+  var rBox = document.getElementById('raster');
+  rBox.innerHTML = D.glrHtml(shown, step >= 2 ? { hl: shown.length - 1, probe: mod.probe, probeNeu: true } : { hl: shown.length - 1 });
+
+  var meld = document.getElementById('meldung');
+  var bn = document.getElementById('b-next');
+  if (step === 0){
+    meld.className = 'meldung';
+    meld.textContent = 'Schritt 1: Gegebene Werte auf die passenden Buchstaben einsetzen.';
+    bn.disabled = false; bn.textContent = '1. Zahlen einsetzen';
+  } else if (step === 1){
+    meld.className = 'meldung';
+    meld.textContent = 'Schritt 2: Gleichung lösen und Einheit nicht vergessen!';
+    bn.disabled = false; bn.textContent = '2. Gleichung lösen';
+  } else {
+    meld.className = 'meldung gut';
+    meld.textContent = 'Ergebnis mit Einheit: ' + mod.ans;
+    bn.disabled = true; bn.textContent = 'Fertig gelöst';
+  }
+}
+
+function startLkwAnim(){
+  if (lkwRaf) cancelAnimationFrame(lkwRaf);
+  if (MB.reduziert || fKey !== 'weg'){ lkwProg = 1; render(); return; }
+  var t0 = performance.now();
+  lkwProg = 0.25;
+  function tick(now){
+    var u = Math.min(1, (now - t0) / 700);
+    lkwProg = 0.25 + 0.75 * (1 - Math.pow(1 - u, 2));
+    render();
+    if (u < 1) lkwRaf = requestAnimationFrame(tick);
+  }
+  lkwRaf = requestAnimationFrame(tick);
+}
+
+document.getElementById('b-next').addEventListener('click', function(){
+  if (step < 2){
+    step++;
+    if (step === 2) startLkwAnim();
+    else render();
+  }
+});
+document.getElementById('b-alle').addEventListener('click', function(){
+  step = 2;
+  startLkwAnim();
+});
+document.getElementById('b-neu').addEventListener('click', function(){ step = 0; lkwProg = 0; render(); });
+document.getElementById('b-zuf').addEventListener('click', function(){ idx++; step = 0; lkwProg = 0; render(); });
+document.querySelectorAll('#formeln .pill').forEach(function(p){
+  p.addEventListener('click', function(){
+    fKey = p.dataset.f; idx = 0; step = 0; lkwProg = 0;
+    render();
+  });
+});
+
+render();
+window.D5_APP = { getState: function(){ return { fKey: fKey, step: step }; } };
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,175 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Trainer Mal &amp; Geteilt · Mathematik für die Berufsschule</title>
+<meta name="description" content="Endlos-Trainer zu Dossier 8 «Gleichungen», Seite 9: Gleichungen mit mal und geteilt lösen sowie passende Gegenoperation erkennen.">
+<link rel="preload" href="../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../d5.css">
+</head>
+<body>
+<main class="wrap" id="app"><noscript>Diese Seite braucht JavaScript.</noscript></main>
+<script src="../../gemeinsam/basis.js"></script>
+<script src="../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5, r = D.r, wahl = D.wahl, w = D.wort;
+
+function genMal(stufe){
+  var a = stufe === 1 ? r(2, 6) : stufe === 2 ? r(3, 12) : r(6, 18);
+  var x = stufe === 1 ? r(2, 10) : stufe === 2 ? r(4, 16) : r(6, 25);
+  var b = a * x;
+  var lhs = r(0, 1) === 0 ? (a + ' · x') : ('x · ' + a);
+  return {
+    art: 'Mal weg (:)',
+    satz: 'Lösen Sie nach x auf:',
+    frage: [w(lhs + ' = ' + b), w('→'), w('x ='), '?'],
+    antwort: x,
+    diagnose: function(val){
+      if (val === a * b) return 'Sie haben mal ' + a + ' statt durch ' + a + ' gerechnet!';
+      return 'Das Gegenteil von · ' + a + ' ist : ' + a + '.';
+    },
+    weg: [
+      D.glrHtml([
+        [lhs, String(b), ': ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: a + ' · ' + x + ' = ' + b + ' ✓' })
+    ],
+    tipp: 'Teilen Sie beide Seiten durch ' + a + ': ' + b + ' : ' + a + '.'
+  };
+}
+
+function genGeteilt(stufe){
+  var a = stufe === 1 ? r(2, 6) : stufe === 2 ? r(3, 9) : r(4, 15);
+  var b = stufe === 1 ? r(2, 9) : stufe === 2 ? r(4, 14) : r(6, 20);
+  var x = a * b;
+  var lhs = 'x : ' + a;
+  return {
+    art: 'Geteilt weg (·)',
+    satz: 'Denken Sie daran: x muss grösser werden!',
+    frage: [w(lhs + ' = ' + b), w('→'), w('x ='), '?'],
+    antwort: x,
+    diagnose: function(val){
+      if (val === Math.floor(b / a) || val === a + b) return 'Bei x : ' + a + ' wird x grösser — rechnen Sie · ' + a + '!';
+      return 'Rechnen Sie ' + b + ' · ' + a + '.';
+    },
+    weg: [
+      D.glrHtml([
+        [lhs, String(b), '· ' + a],
+        { l: 'x', r: String(x), u: '', hl: true }
+      ], { probe: x + ' : ' + a + ' = ' + b + ' ✓' })
+    ],
+    tipp: 'Das Gegenteil von : ' + a + ' ist · ' + a + ' auf beiden Seiten.'
+  };
+}
+
+function genWahl(stufe){
+  var art = r(0, 3); // 0:+, 1:-, 2:*, 3:/
+  var num = stufe === 1 ? r(3, 8) : r(4, 12);
+  var x, rhs, lhs, umf, probe, richtig;
+  if (art === 0){
+    x = r(4, 24); rhs = x + num; lhs = 'x + ' + num; umf = '− ' + num; probe = x + ' + ' + num + ' = ' + rhs + ' ✓'; richtig = 'minus';
+  } else if (art === 1){
+    rhs = r(4, 20); x = rhs + num; lhs = 'x − ' + num; umf = '+ ' + num; probe = x + ' − ' + num + ' = ' + rhs + ' ✓'; richtig = 'plus';
+  } else if (art === 2){
+    x = r(3, 14); rhs = num * x; lhs = num + ' · x'; umf = ': ' + num; probe = num + ' · ' + x + ' = ' + rhs + ' ✓'; richtig = 'get';
+  } else {
+    rhs = r(3, 14); x = rhs * num; lhs = 'x : ' + num; umf = '· ' + num; probe = x + ' : ' + num + ' = ' + rhs + ' ✓'; richtig = 'mal';
+  }
+
+  return {
+    art: '+, −, · oder :?',
+    satz: 'Wählen Sie zuerst die richtige Umformung:',
+    frage: [w(lhs + ' = ' + rhs), w('→'), w('x ='), '?'],
+    antwort: x,
+    vorstufe: {
+      frage: 'Welche Umformung steht hinter dem Strich?',
+      richtig: richtig,
+      mischen: false,
+      okText: 'Richtig: | ' + umf + '!',
+      optionen: [
+        { id: 'minus', label: '| − ' + num },
+        { id: 'plus', label: '| + ' + num },
+        { id: 'get', label: '| : ' + num },
+        { id: 'mal', label: '| · ' + num }
+      ],
+      hinweis: function(){ return 'Nehmen Sie das Gegenteil von der Zahl bei x (richtig: | ' + umf + ').'; }
+    },
+    weg: [D.glrHtml([[lhs, String(rhs), umf], { l: 'x', r: String(x), u: '', hl: true }], { probe: probe })],
+    tipp: 'Gegenoperation hinter dem Strich anwenden: | ' + umf + '.'
+  };
+}
+
+function genBeruf(stufe){
+  var typ = r(0, 3);
+  var k = stufe === 1 ? r(3, 6) : stufe === 2 ? r(4, 10) : r(6, 15);
+  var x = stufe === 1 ? r(4, 12) : stufe === 2 ? r(5, 18) : r(8, 30);
+  if (typ === 0){
+    var tot = k * x;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Logistik:</b> ' + k + ' gleiche Pakete wiegen zusammen ' + tot + ' kg. Wie schwer ist ein Paket?',
+      frage: ['?', w('kg')],
+      antwort: x,
+      weg: [D.glrHtml([[k + ' · x', String(tot), ': ' + k], { l: 'x', r: String(x), u: '', hl: true }], { probe: k + ' · ' + x + ' = ' + tot + ' ✓' })],
+      tipp: 'Gleichung: ' + k + ' · x = ' + tot + '. Teilen Sie durch ' + k + '.'
+    };
+  }
+  if (typ === 1){
+    var st = r(3, 12);
+    var ges = k * st;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Elektro:</b> Eine Kabelrolle wird in ' + k + ' gleiche Stücke zu je ' + st + ' m geschnitten. Wie lang war die ganze Rolle?',
+      frage: ['?', w('m')],
+      antwort: ges,
+      weg: [D.glrHtml([['x : ' + k, String(st), '· ' + k], { l: 'x', r: String(ges), u: '', hl: true }], { probe: ges + ' : ' + k + ' = ' + st + ' ✓' })],
+      tipp: 'Gleichung: x : ' + k + ' = ' + st + '. Rechnen Sie ' + st + ' · ' + k + '.'
+    };
+  }
+  if (typ === 2){
+    var preis = r(12, 35);
+    var tot2 = k * preis;
+    return {
+      art: 'Im Beruf',
+      satz: '<b>Detailhandel:</b> ' + k + ' gleiche T-Shirts kosten zusammen CHF ' + tot2 + '.–. Was kostet eines?',
+      frage: [w('CHF'), '?'],
+      antwort: preis,
+      weg: [D.glrHtml([[k + ' · x', String(tot2), ': ' + k], { l: 'x', r: String(preis), u: '', hl: true }], { probe: k + ' · ' + preis + ' = ' + tot2 + ' ✓' })],
+      tipp: 'Teilen Sie CHF ' + tot2 + '.– durch ' + k + '.'
+    };
+  }
+  var port = r(15, 50) * 2;
+  var pers = r(4, 12);
+  var vorrat = port * pers;
+  return {
+    art: 'Im Beruf',
+    satz: '<b>Gastronomie:</b> Ein Topf Suppe wird in ' + pers + ' gleich grosse Portionen zu je ' + port + ' ml abgefüllt. Wie viele ml waren im Topf?',
+    frage: ['?', w('ml')],
+    antwort: vorrat,
+    weg: [D.glrHtml([['x : ' + pers, String(port), '· ' + pers], { l: 'x', r: String(vorrat), u: '', hl: true }], { probe: vorrat + ' : ' + pers + ' = ' + port + ' ✓' })],
+    tipp: 'Gleichung: x : ' + pers + ' = ' + port + '. Multiplizieren Sie beide Seiten mit ' + pers + '.'
+  };
+}
+
+MB.Trainer({
+  schluessel: 'd5-maldurch',
+  titel: 'Trainer Mal & Geteilt',
+  kopf: 'Dossier 8 · Weiter üben · S. 9',
+  lead: 'Mal wegnehmen mit Geteilt, Geteilt wegnehmen mit Mal.',
+  bereiche: [
+    { id: 'mal', name: 'Mal weg (:)', info: 'a · x = b lösen', gen: genMal },
+    { id: 'get', name: 'Geteilt weg (·)', info: 'x : a = b lösen', gen: genGeteilt },
+    { id: 'wahl', name: '+, −, · oder :?', info: 'Operation erkennen', gen: genWahl },
+    { id: 'beruf', name: 'Im Beruf', info: 'Logistik, Elektro, Gastro', gen: genBeruf }
+  ],
+  weiter: { art: 'Ausprobieren', titel: 'Waage: Mal & Geteilt (S. 8)', url: 'waage/' }
+});
+})();
+</script>
+</body>
+</html>

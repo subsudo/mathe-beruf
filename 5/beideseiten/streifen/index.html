@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Streifen: x auf beiden Seiten · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Gleichungen», Seite 13: x auf der Seite mit weniger x beidseitig wegnehmen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d5.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 13</span></div>
+ <h1 class="tt">Streifen: x auf beiden Seiten</h1>
+ <p class="lead" style="margin-bottom:6px">Nehmen Sie <b>x</b> immer von der Seite mit <b>weniger x</b> auf beiden Seiten weg.</p>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Gleichung: <b id="eq-label">4 · x = 2 · x + 10</b></span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Neue Gleichung</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <p class="vs-titel" id="schritt-frage" style="margin-top:4px">Welcher Schritt räumt auf einer Seite alle x weg?</p>
+  <div class="pills" id="schritt-wahl"></div>
+  <p class="meldung" id="meldung"></p>
+  <div id="raster"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-next" style="flex:1" disabled>Weiter teilen</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer x auf beiden Seiten (S. 13)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var BSP = [
+  { a: 4, b: 0, c: 2, x: 5 },
+  { a: 5, b: 0, c: 2, x: 4 },
+  { a: 4, b: 0, c: 1, x: 6 },
+  { a: 5, b: 4, c: 2, x: 3 },
+  { a: 6, b: 2, c: 3, x: 4 },
+  { a: 3, b: 6, c: 1, x: 5 }
+];
+var idx = 0;
+var cur = BSP[0];
+var phase = 0; // 0 Start, 1 x weggenommen, 2 gelöst
+
+function getEq(){
+  var xVal = cur.x;
+  var d = (cur.a - cur.c) * xVal + cur.b;
+  var l1 = cur.a + ' · x' + (cur.b ? ' + ' + cur.b : '');
+  var r1 = (cur.c === 1 ? 'x' : (cur.c + ' · x')) + ' + ' + d;
+  var diffA = cur.a - cur.c;
+  var l2 = (diffA === 1 ? 'x' : (diffA + ' · x')) + (cur.b ? ' + ' + cur.b : '');
+  var r2 = String(d);
+  var xWeg = cur.c === 1 ? '− x' : ('− ' + cur.c + ' · x');
+  var tot = cur.a * xVal + cur.b;
+  return { d: d, l1: l1, r1: r1, l2: l2, r2: r2, diffA: diffA, xWeg: xWeg, tot: tot };
+}
+
+function render(){
+  var eq = getEq();
+  document.getElementById('eq-label').textContent = eq.l1 + ' = ' + eq.r1;
+  document.getElementById('stage').innerHTML = D.vergleichStreifenSvg(cur.a, cur.b, cur.c, eq.d, phase);
+  var wahl = document.getElementById('schritt-wahl');
+  var frage = document.getElementById('schritt-frage');
+  var meld = document.getElementById('meldung');
+  var rBox = document.getElementById('raster');
+  var bn = document.getElementById('b-next');
+
+  if (phase === 0){
+    frage.textContent = 'Welche Seite hat weniger x? Wählen Sie die erste Umformung:';
+    wahl.innerHTML =
+      '<button type="button" class="pill" data-opt="gut">| ' + eq.xWeg + '</button>' +
+      '<button type="button" class="pill" data-opt="falsch">| − ' + cur.a + ' · x</button>';
+    rBox.innerHTML = D.glrHtml([[eq.l1, eq.r1, '?']], { hl: 0 });
+    bn.disabled = true;
+    bn.textContent = 'Zuerst x wegnehmen';
+  } else if (phase === 1){
+    frage.textContent = 'Auf einer Seite sind alle x weg!';
+    wahl.innerHTML = '';
+    var rows = [[eq.l1, eq.r1, eq.xWeg]];
+    if (cur.b > 0){
+      rows.push({ l: eq.l2, r: eq.r2, u: '− ' + cur.b, hl: true, neu: true });
+    } else {
+      rows.push({ l: eq.l2, r: eq.r2, u: eq.diffA > 1 ? (': ' + eq.diffA) : '', hl: true, neu: true });
+    }
+    rBox.innerHTML = D.glrHtml(rows);
+    bn.disabled = false;
+    bn.textContent = cur.b > 0 ? ('Zahl weg & durch ' + eq.diffA + ' teilen') : (eq.diffA > 1 ? ('Durch ' + eq.diffA + ' teilen (| : ' + eq.diffA + ')') : 'Probe zeigen');
+  } else {
+    frage.textContent = 'Gelöst und geprüft!';
+    wahl.innerHTML = '';
+    meld.className = 'meldung gut';
+    meld.textContent = 'Auf beiden Seiten gleich: ' + eq.tot + ' = ' + eq.tot + ' ✓';
+    var rows2 = [[eq.l1, eq.r1, eq.xWeg]];
+    if (cur.b > 0){
+      rows2.push([eq.l2, eq.r2, '− ' + cur.b]);
+      rows2.push([eq.diffA + ' · x', String(eq.diffA * cur.x), ': ' + eq.diffA]);
+    } else {
+      rows2.push([eq.l2, eq.r2, ': ' + eq.diffA]);
+    }
+    rows2.push({ l: 'x', r: String(cur.x), u: '', hl: true, neu: true });
+    rBox.innerHTML = D.glrHtml(rows2, { probe: eq.tot + ' = ' + eq.tot + ' ✓', probeNeu: true });
+    bn.disabled = true;
+    bn.textContent = 'Fertig gelöst';
+  }
+}
+
+document.getElementById('schritt-wahl').addEventListener('click', function(e){
+  var b = e.target.closest('[data-opt]');
+  if (!b || phase !== 0) return;
+  var meld = document.getElementById('meldung');
+  if (b.dataset.opt === 'gut'){
+    phase = 1;
+    meld.className = 'meldung gut';
+    meld.textContent = 'Genau! Rechts standen nur ' + cur.c + ' · x — die fallen weg.';
+    render();
+  } else {
+    b.classList.add('falsch');
+    meld.className = 'meldung falsch';
+    meld.textContent = 'Vorsicht: Rechts gibt es nur ' + cur.c + ' · x, da entstehen sonst negative x!';
+  }
+});
+
+document.getElementById('b-next').addEventListener('click', function(){
+  if (phase === 1){
+    phase = 2;
+    render();
+  }
+});
+
+function neu(){
+  phase = 0;
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  render();
+}
+document.getElementById('b-neu').addEventListener('click', neu);
+document.getElementById('b-zuf').addEventListener('click', function(){
+  idx = (idx + 1) % BSP.length;
+  cur = BSP[idx];
+  neu();
+});
+
+neu();
+window.D5_APP = { getState: function(){ return { phase: phase, cur: cur }; } };
+})();
+</script>
+</body>
+</html>

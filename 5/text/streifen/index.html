@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Text-Übersetzer · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Gleichungen», Seite 16: Textbausteine Schritt für Schritt in eine Gleichung übersetzen und lösen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d5.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 16</span></div>
+ <h1 class="tt">Text-Übersetzer</h1>
+ <p class="lead" style="margin-bottom:6px">Was man sucht, heisst <b>x</b>. Übersetzen Sie jedes Textstück in Zeichen.</p>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span id="x-def"><b>x</b> = Preis einer Pizza</span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Nächster Text</button>
+  </div>
+  <div class="txt-teile" id="teile"></div>
+  <div class="txt-slots" id="slots"></div>
+  <p class="vs-titel" id="chip-frage">Tippen Sie das Zeichen für Feld 1:</p>
+  <div class="pills" id="chips"></div>
+  <p class="meldung" id="meldung"></p>
+  <div id="raster"></div>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-solve" style="flex:1" disabled>Gleichung lösen</button>
+   <button type="button" class="btn" id="b-neu">Nochmals</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../"><span><b>Weiter üben</b><span>Trainer Vom Text zur Gleichung (S. 17)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var TEXTE = [
+  {
+    xDef: 'x = Preis einer Pizza',
+    teile: ['4 gleiche Pizzen', 'und CHF 12.– Getränke', 'kosten total CHF 72.–'],
+    soll: ['4 · x', '+ 12', '= 72'],
+    fallen: [
+      { txt: 'x + 4', hin: '4 gleiche Pizzen heisst 4-mal x, nicht plus 4!' },
+      { txt: '− 12', hin: 'Getränke kommen zum Preis dazu (+).' }
+    ],
+    gl: { a: 4, b: 12, x: 15, c: 72 },
+    antwortSatz: 'Eine Pizza kostet CHF 15.–.'
+  },
+  {
+    xDef: 'x = Länge eines Bretts',
+    teile: ['3 gleiche Bretter', 'minus 20 cm Abschnitt', 'bleiben 190 cm übrig'],
+    soll: ['3 · x', '− 20', '= 190'],
+    fallen: [
+      { txt: 'x + 3', hin: '3 gleiche Bretter sind 3 · x.' },
+      { txt: '+ 20', hin: 'Abgeschnitten bedeutet minus (− 20).' }
+    ],
+    gl: { a: 3, b: -20, x: 70, c: 190 },
+    antwortSatz: 'Ein Brett ist 70 cm lang.'
+  },
+  {
+    xDef: 'x = Gewicht einer Kiste',
+    teile: ['5 gleiche Kisten', 'und eine 8-kg-Palette', 'wiegen zusammen 68 kg'],
+    soll: ['5 · x', '+ 8', '= 68'],
+    fallen: [
+      { txt: '5 + x', hin: '5 gleiche Kisten bedeuten 5 · x.' },
+      { txt: '− 8', hin: 'Die Palette wiegt zusätzlich (+ 8).' }
+    ],
+    gl: { a: 5, b: 8, x: 12, c: 68 },
+    antwortSatz: 'Eine Kiste wiegt 12 kg.'
+  },
+  {
+    xDef: 'x = Länge der Rolle',
+    teile: ['Die Hälfte einer Stoffrolle', 'plus 4 m Reststück', 'ergibt 19 m Stoff'],
+    soll: ['x : 2', '+ 4', '= 19'],
+    fallen: [
+      { txt: '2 · x', hin: 'Die Hälfte ist geteilt durch 2 (x : 2), nicht das Doppelte!' },
+      { txt: '− 4', hin: 'Plus 4 m bedeutet + 4.' }
+    ],
+    gl: { div: 2, b: 4, x: 30, c: 19 },
+    antwortSatz: 'Die Stoffrolle war 30 m lang.'
+  },
+  {
+    xDef: 'x = Eintrittspreis',
+    teile: ['Das Doppelte eines Eintritts', 'und CHF 6.– Reservation', 'kostet CHF 34.–'],
+    soll: ['2 · x', '+ 6', '= 34'],
+    fallen: [
+      { txt: 'x + 2', hin: 'Das Doppelte heisst 2-mal (2 · x)!' },
+      { txt: 'x : 2', hin: 'Das Doppelte macht grösser (2 · x), nicht kleiner.' }
+    ],
+    gl: { a: 2, b: 6, x: 14, c: 34 },
+    antwortSatz: 'Ein Eintritt kostet CHF 14.–.'
+  }
+];
+
+var idx = 0;
+var slotsDone = [null, null, null];
+var aktivSlot = 0;
+var geloest = false;
+var curChips = [];
+
+function buildChips(){
+  var t = TEXTE[idx];
+  var arr = t.soll.map(function(s){ return { txt: s }; }).concat(t.fallen);
+  curChips = D.shuffle(arr);
+}
+
+function render(){
+  var t = TEXTE[idx];
+  document.getElementById('x-def').innerHTML = '<b>x</b> = ' + t.xDef.replace(/^x\s*=\s*/, '');
+
+  document.getElementById('teile').innerHTML = t.teile.map(function(txt, i){
+    var cls = slotsDone[i] ? 'fertig' : i === aktivSlot ? 'aktiv' : '';
+    return '<div class="txt-teil ' + cls + '">' + txt + '</div>';
+  }).join('');
+
+  document.getElementById('slots').innerHTML = t.soll.map(function(_, i){
+    var val = slotsDone[i];
+    var cls = val ? 'fertig' : i === aktivSlot ? 'aktiv' : '';
+    return '<div class="txt-slot ' + cls + '" data-slot="' + i + '">' + (val || '?') + '</div>';
+  }).join('');
+
+  var allSet = slotsDone.every(Boolean);
+  var cf = document.getElementById('chip-frage');
+  var cBox = document.getElementById('chips');
+  var bSolve = document.getElementById('b-solve');
+  var rBox = document.getElementById('raster');
+
+  if (!allSet){
+    cf.textContent = 'Passendes Zeichen für «' + t.teile[aktivSlot] + '»:';
+    cBox.innerHTML = curChips.map(function(c, i){
+      var used = slotsDone.indexOf(c.txt) >= 0;
+      return '<button type="button" class="pill" data-ci="' + i + '"' + (used ? ' disabled' : '') + '>' + c.txt + '</button>';
+    }).join('');
+    bSolve.disabled = true;
+    rBox.innerHTML = '';
+  } else {
+    cf.textContent = 'Gleichung komplett übersetzt!';
+    cBox.innerHTML = '';
+    bSolve.disabled = geloest;
+    bSolve.textContent = geloest ? 'Fertig gelöst' : 'Gleichung lösen';
+    var lhs = t.soll[0] + ' ' + t.soll[1];
+    var rhs = t.soll[2].replace(/^=\s*/, '');
+    if (!geloest){
+      rBox.innerHTML = D.glrHtml([[lhs, rhs, '']], { hl: 0 });
+    } else {
+      var rows;
+      var g = t.gl;
+      var opStr = g.b >= 0 ? ('+ ' + g.b) : ('− ' + Math.abs(g.b));
+      var inv1 = g.b >= 0 ? ('− ' + g.b) : ('+ ' + Math.abs(g.b));
+      var rest = g.c - g.b;
+      if (g.div){
+        rows = [
+          [lhs, rhs, inv1],
+          ['x : ' + g.div, String(rest), '· ' + g.div],
+          { l: 'x', r: String(g.x), u: '', hl: true, neu: true }
+        ];
+      } else {
+        rows = [
+          [lhs, rhs, inv1],
+          [g.a + ' · x', String(rest), ': ' + g.a],
+          { l: 'x', r: String(g.x), u: '', hl: true, neu: true }
+        ];
+      }
+      rBox.innerHTML = D.glrHtml(rows, { probe: t.antwortSatz + ' ✓', probeNeu: true });
+    }
+  }
+}
+
+document.getElementById('chips').addEventListener('click', function(e){
+  var b = e.target.closest('[data-ci]');
+  if (!b) return;
+  var t = TEXTE[idx];
+  var c = curChips[Number(b.dataset.ci)];
+  var meld = document.getElementById('meldung');
+
+  if (c.txt === t.soll[aktivSlot]){
+    slotsDone[aktivSlot] = c.txt;
+    meld.className = 'meldung gut';
+    meld.textContent = 'Passt!';
+    var nextIdx = slotsDone.indexOf(null);
+    if (nextIdx >= 0) aktivSlot = nextIdx;
+    render();
+  } else {
+    b.classList.add('falsch');
+    meld.className = 'meldung falsch';
+    meld.textContent = c.hin || 'Dieses Zeichen passt zu einem anderen Satzteil!';
+  }
+});
+
+document.getElementById('b-solve').addEventListener('click', function(){
+  geloest = true;
+  document.getElementById('meldung').className = 'meldung gut';
+  document.getElementById('meldung').textContent = TEXTE[idx].antwortSatz;
+  render();
+});
+
+function neu(){
+  slotsDone = [null, null, null];
+  aktivSlot = 0;
+  geloest = false;
+  document.getElementById('meldung').textContent = '';
+  document.getElementById('meldung').className = 'meldung';
+  buildChips();
+  render();
+}
+document.getElementById('b-neu').addEventListener('click', neu);
+document.getElementById('b-zuf').addEventListener('click', function(){
+  idx = (idx + 1) % TEXTE.length;
+  neu();
+});
+
+neu();
+window.D5_APP = { getState: function(){ return { idx: idx, slotsDone: slotsDone, geloest: geloest }; } };
+})();
+</script>
+</body>
+</html>

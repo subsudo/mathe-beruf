@@ -74,17 +74,37 @@
 (function(){
 'use strict';
 var $ = function(id){ return document.getElementById(id); };
-var ST = { form: 'kreis', n: 4, an: [true, true, true, false], ziel: null };
+var ST = { form: 'kreis', n: 4, an: [true, true, true, false], off: [1, 1, 1, 0], ziel: null };
 var RASTER = { 6: [2, 3], 8: [2, 4], 9: [3, 3], 10: [2, 5], 12: [3, 4] };   /* Schokolade: Zeilen × Spalten */
 var STRICH = '#333';
+var r1 = MB.r1;
+var aktAnim = null, schnittAnim = null;
 
 function zaehler(){ return ST.an.filter(Boolean).length; }
 function setzeN(n){
   var k = Math.min(zaehler(), n);
-  ST.n = n; ST.an = [];
-  for (var i = 0; i < n; i++) ST.an.push(i < k);
+  ST.n = n; ST.an = []; ST.off = [];
+  for (var i = 0; i < n; i++){ var on = i < k; ST.an.push(on); ST.off.push(on ? 1 : 0); }
 }
 function setzeZ(k){ for (var i = 0; i < ST.n; i++) ST.an[i] = i < k; }
+
+function teilTransform(i, off){
+  if (!off) return '';
+  var dx = 0, dy = 0;
+  if (ST.form === 'kreis'){
+    if (ST.n === 1){ dy = -8 * off; }
+    else {
+      var mid = (-90 + 360 * (i + 0.5) / ST.n) * Math.PI / 180;
+      dx = 10 * off * Math.cos(mid);
+      dy = 10 * off * Math.sin(mid);
+    }
+  } else if (ST.form === 'rechteck'){
+    dx = 4 * off; dy = -4 * off;
+  } else {
+    dy = -6 * off;
+  }
+  return 'translate(' + r1(dx) + ',' + r1(dy) + ')';
+}
 
 function teil(el, i){
   el.setAttribute('class', 'teil');
@@ -93,29 +113,70 @@ function teil(el, i){
   el.setAttribute('tabindex', '0'); el.setAttribute('role', 'button');
   el.setAttribute('aria-label', 'Stück ' + (i + 1) + (ST.an[i] ? ', genommen' : ', frei'));
   el.setAttribute('data-i', i);
+  var tr = teilTransform(i, ST.off[i] || 0);
+  if (tr) el.setAttribute('transform', tr);
   return el;
 }
 
-function bild(){
-  var n = ST.n, svg, i;
+function animiereTeile(){
+  if (aktAnim) aktAnim.stop();
+  var von = ST.off.slice(), ziel = ST.an.map(function(v){ return v ? 1 : 0; });
+  var gleich = ziel.every(function(z, i){ return Math.abs(z - (von[i] || 0)) < 0.01; });
+  if (gleich){ ST.off = ziel; return; }
+  aktAnim = MB.anim(220, function(p){
+    for (var i = 0; i < ST.n; i++){
+      var o = (von[i] || 0) + (ziel[i] - (von[i] || 0)) * p;
+      ST.off[i] = o;
+      var el = $('stage').querySelector('[data-i="' + i + '"]');
+      if (el){
+        var tr = teilTransform(i, o);
+        if (tr) el.setAttribute('transform', tr);
+        else el.removeAttribute('transform');
+      }
+    }
+  }, function(){ ST.off = ziel; aktAnim = null; });
+}
+
+function bild(mitEinblend){
+  var n = ST.n, svg, i, el, taken = [], free = [];
   if (ST.form === 'kreis'){
-    svg = MB.svg('svg', { viewBox: '0 0 240 240', role: 'group', 'aria-label': 'Pizza in ' + n + ' Stücke geteilt' });
-    if (n === 1) svg.appendChild(teil(MB.svg('circle', { cx: 120, cy: 120, r: 114 }), 0));
-    else for (i = 0; i < n; i++) svg.appendChild(teil(MB.svg('path', { d: MB.sektor(120, 120, 114, i, n) }), i));
+    svg = MB.svg('svg', { viewBox: '0 0 264 264', role: 'group', 'aria-label': 'Pizza in ' + n + ' Stücke geteilt' });
+    if (n === 1){
+      el = teil(MB.svg('circle', { cx: 132, cy: 132, r: 110 }), 0);
+      (ST.an[0] ? taken : free).push(el);
+    } else {
+      for (i = 0; i < n; i++){
+        el = teil(MB.svg('path', { d: MB.sektor(132, 132, 110, i, n) }), i);
+        (ST.an[i] ? taken : free).push(el);
+      }
+    }
   } else if (ST.form === 'rechteck'){
     var rc = RASTER[n] || [1, n], R = rc[0], C = rc[1];
-    var u = Math.min(300 / C, 150 / R, 64), W = C * u + 4, H = R * u + 4;
+    var u = Math.min(300 / C, 150 / R, 64), W = C * u + 16, H = R * u + 16;
     svg = MB.svg('svg', { viewBox: '0 0 ' + W + ' ' + H, role: 'group', 'aria-label': 'Schokolade aus ' + n + ' Stücken' });
     for (i = 0; i < n; i++){
       var r = Math.floor(i / C), c = i % C;
-      svg.appendChild(teil(MB.svg('rect', { x: 2 + c * u, y: 2 + r * u, width: u, height: u }), i));
+      el = teil(MB.svg('rect', { x: 8 + c * u, y: 8 + r * u, width: u, height: u }), i);
+      (ST.an[i] ? taken : free).push(el);
     }
   } else {
-    var w = 320 / n;
-    svg = MB.svg('svg', { viewBox: '0 0 324 70', role: 'group', 'aria-label': 'Streifen in ' + n + ' Teile geteilt' });
-    for (i = 0; i < n; i++) svg.appendChild(teil(MB.svg('rect', { x: 2 + i * w, y: 2, width: w, height: 66 }), i));
+    var w = 316 / n;
+    svg = MB.svg('svg', { viewBox: '0 0 328 82', role: 'group', 'aria-label': 'Streifen in ' + n + ' Teile geteilt' });
+    for (i = 0; i < n; i++){
+      el = teil(MB.svg('rect', { x: 6 + i * w, y: 12, width: w, height: 64 }), i);
+      (ST.an[i] ? taken : free).push(el);
+    }
   }
+  free.forEach(function(node){ svg.appendChild(node); });
+  taken.forEach(function(node){ svg.appendChild(node); });
   $('stage').innerHTML = ''; $('stage').appendChild(svg);
+  if (mitEinblend && !MB.reduziert){
+    if (schnittAnim) schnittAnim.stop();
+    svg.setAttribute('opacity', '0.35');
+    schnittAnim = MB.anim(180, function(p){
+      svg.setAttribute('opacity', String(Math.round((0.35 + 0.65 * p) * 100) / 100));
+    }, function(){ schnittAnim = null; });
+  }
 }
 
 function text(){
@@ -128,7 +189,7 @@ function text(){
   stZ.setzen(k, 0, n); stN.setzen(n);
   pruefe();
 }
-function alles(){ bild(); text(); }
+function alles(mitEinblend){ bild(mitEinblend); text(); }
 
 function pruefe(){
   var a = $('auftrag');
@@ -154,20 +215,31 @@ function tippe(e){
   ST.an[i] = !ST.an[i];
   t.setAttribute('fill', ST.an[i] ? 'var(--af)' : '#fff');
   t.setAttribute('aria-label', 'Stück ' + (i + 1) + (ST.an[i] ? ', genommen' : ', frei'));
+  if (t.parentNode) t.parentNode.appendChild(t);
+  animiereTeile();
   text();
 }
 $('stage').addEventListener('click', tippe);
 $('stage').addEventListener('keydown', function(e){ if (e.key === 'Enter' || e.key === ' '){ e.preventDefault(); tippe(e); } });
 
-var stZ = MB.stell($('stZ'), 3, 0, 4, function(v){ setzeZ(v); alles(); });
-var stN = MB.stell($('stN'), 4, 1, 12, function(v){ setzeN(v); alles(); });
+var stZ = MB.stell($('stZ'), 3, 0, 4, function(v){
+  setzeZ(v);
+  [].forEach.call($('stage').querySelectorAll('[data-i]'), function(t){
+    var i = Number(t.getAttribute('data-i'));
+    t.setAttribute('fill', ST.an[i] ? 'var(--af)' : '#fff');
+    t.setAttribute('aria-label', 'Stück ' + (i + 1) + (ST.an[i] ? ', genommen' : ', frei'));
+  });
+  animiereTeile();
+  text();
+});
+var stN = MB.stell($('stN'), 4, 1, 12, function(v){ setzeN(v); alles(true); });
 
 $('formen').addEventListener('click', function(e){
   var b = e.target.closest('button'); if (!b) return;
   ST.form = b.getAttribute('data-f');
   [].forEach.call(this.querySelectorAll('button'), function(x){ x.setAttribute('aria-pressed', x === b ? 'true' : 'false'); });
   /* Schokolade ab 2 Stücken, Pizza und Streifen ab 1 */
-  alles();
+  alles(true);
 });
 $('aufgabe').addEventListener('click', function(){
   var alt = ST.ziel, n, z;
@@ -176,9 +248,9 @@ $('aufgabe').addEventListener('click', function(){
   this.textContent = 'Neue Aufgabe';
   pruefe();
 });
-$('leeren').addEventListener('click', function(){ setzeZ(0); alles(); });
+$('leeren').addEventListener('click', function(){ setzeZ(0); [].forEach.call($('stage').querySelectorAll('[data-i]'), function(t){ t.setAttribute('fill', '#fff'); }); animiereTeile(); text(); });
 
-alles();
+alles(false);
 })();
 </script>
 </body>

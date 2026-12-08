@@ -121,4 +121,25 @@ MB.kommaSprungSVG = function(p){
     + '<text x="214" y="38" text-anchor="middle" font-size="16" font-weight="800" fill="#493870">' + dTxt + '</text>'
     + '</svg>';
 };
+
+MB.r1 = function(x){ return Math.round(x * 10) / 10; };
+
+MB.anim = function(von, ziel, dauer, onFrame, onDone){
+  if (MB.reduziert || Math.abs(ziel - von) < 0.001){
+    onFrame(ziel, 1);
+    if (onDone) onDone();
+    return { stop: function(){} };
+  }
+  var id = null, t0 = null;
+  function step(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer);
+    var e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    onFrame(von + (ziel - von) * e, x);
+    if (x < 1) id = requestAnimationFrame(step);
+    else { id = null; onFrame(ziel, 1); if (onDone) onDone(); }
+  }
+  id = requestAnimationFrame(step);
+  return { stop: function(){ if (id !== null){ cancelAnimationFrame(id); id = null; } } };
+};
 })();

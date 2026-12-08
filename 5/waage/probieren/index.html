@@ -1,0 +1,181 @@
+<!DOCTYPE html>
+<html lang="de-CH">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#ffffff">
+<title>Balkenwaage: Probieren &amp; Probe · Mathematik für die Berufsschule</title>
+<meta name="description" content="Ausprobieren zu Dossier 8 «Gleichungen», Seite 4: Zahl x einsetzen, Waage kippt oder kommt ins Gleichgewicht, Probier-Tabelle ausfüllen.">
+<link rel="preload" href="../../../gemeinsam/schriften/archivo-latin-800.woff2" as="font" type="font/woff2" crossorigin>
+<link rel="stylesheet" href="../../../gemeinsam/stil.css">
+<link rel="stylesheet" href="../../d5.css">
+</head>
+<body>
+<main class="wrap wz">
+ <div class="run"><span>Dossier 8 · Ausprobieren · S. 4</span></div>
+ <h1 class="tt">Balkenwaage: Probieren &amp; Probe</h1>
+ <p class="lead" style="margin-bottom:6px">Verändern Sie <b>x</b>, bis links und rechts gleich schwer sind.</p>
+
+ <div class="app-karte">
+  <div class="stat-leiste">
+   <span>Gleichung: <b id="eq-label">2 · x + 1 = 9</b></span>
+   <button type="button" class="pill" id="b-zuf" style="min-height:40px;font-size:14px">Neue Gleichung</button>
+  </div>
+  <div class="stage" id="stage"></div>
+  <div class="regler-zeile">
+   <span class="regler-kopf">Testzahl: <button type="button" class="chip" id="ch-x">x = 2</button></span>
+   <div class="stepper">
+    <button type="button" id="b-minus" aria-label="x verkleinern">−</button>
+    <button type="button" id="b-plus" aria-label="x vergrössern">+</button>
+   </div>
+  </div>
+  <p class="meldung" id="meldung"></p>
+  <p class="erkl" id="erkl"></p>
+  <table class="ptab" id="ptab" aria-label="Probier-Tabelle">
+   <thead><tr><th>x</th><th id="th-links">2 · x + 1</th><th>rechts</th><th>Vergleich</th></tr></thead>
+   <tbody></tbody>
+  </table>
+ </div>
+
+ <div class="leiste">
+  <div class="zeile">
+   <button type="button" class="btn prim" id="b-test" style="flex:1">In Tabelle eintragen</button>
+   <button type="button" class="btn" id="b-neu">Zurücksetzen</button>
+  </div>
+ </div>
+
+ <a class="weiter" href="../../verstehen/"><span><b>Weiter üben</b><span>Trainer Gleichungen &amp; Probe (S. 5)</span></span><span aria-hidden="true">›</span></a>
+ <p class="fuss">Mathematik für die Berufsschule · FuturX. Diese Seite speichert nichts und sendet nichts.</p>
+</main>
+<script src="../../../gemeinsam/basis.js"></script>
+<script src="../../gleichung.js"></script>
+<script>
+(function(){
+'use strict';
+var D = MB.d5;
+var BEISPIELE = [
+  { a: 2, b: 1, xSoll: 4 },
+  { a: 3, b: 2, xSoll: 3 },
+  { a: 2, b: 4, xSoll: 5 },
+  { a: 4, b: 1, xSoll: 3 },
+  { a: 3, b: 4, xSoll: 4 },
+  { a: 2, b: 3, xSoll: 6 },
+  { a: 1, b: 5, xSoll: 7 },
+  { a: 4, b: 2, xSoll: 2 }
+];
+var idx = 0;
+var cur = { a: 2, b: 1, xSoll: 4 };
+var xTry = 2;
+var logRows = [];
+
+var waage = D.createWaage(document.getElementById('stage'));
+
+function linksTerm(a, b){
+  var s = a === 1 ? 'x' : (a + ' · x');
+  if (b > 0) s += ' + ' + b;
+  return s;
+}
+
+function render(){
+  var target = cur.a * cur.xSoll + cur.b;
+  var leftVal = cur.a * xTry + cur.b;
+  var diff = leftVal - target;
+  var eqStr = linksTerm(cur.a, cur.b) + ' = ' + target;
+
+  document.getElementById('eq-label').textContent = eqStr;
+  document.getElementById('th-links').textContent = linksTerm(cur.a, cur.b);
+  document.getElementById('ch-x').textContent = 'x = ' + xTry;
+  document.getElementById('b-minus').disabled = xTry <= 1;
+  document.getElementById('b-plus').disabled = xTry >= 12;
+
+  // Links schwerer -> linker Balken sinkt (negativer Winkel)
+  var tilt = diff === 0 ? 0 : Math.max(-13, Math.min(13, -diff * 1.4));
+  var st = diff === 0 ? 'gut' : 'falsch';
+  waage.tiltTo(tilt, {
+    a: cur.a,
+    b: cur.b,
+    c: 0,
+    d: target,
+    xVal: xTry,
+    remSide: null, remCount: 0, addSide: null, divideK: 0,
+    status: st,
+    subLeft: 'Links: ' + leftVal,
+    subRight: 'Rechts: ' + target,
+    eqText: ''
+  });
+
+  var meld = document.getElementById('meldung');
+  var erkl = document.getElementById('erkl');
+  if (diff === 0){
+    meld.className = 'meldung gut';
+    meld.textContent = 'Gleichgewicht! x = ' + xTry + ' stimmt.';
+    erkl.innerHTML = 'Probe: <b>' + (cur.a === 1 ? xTry : cur.a + ' · ' + xTry) + (cur.b ? ' + ' + cur.b : '') + ' = ' + target + ' ✓</b>';
+  } else if (diff < 0){
+    meld.className = 'meldung falsch';
+    meld.textContent = 'Links ist zu leicht (' + leftVal + ' < ' + target + ').';
+    erkl.textContent = 'Waage kippt nach rechts. Probieren Sie ein grösseres x.';
+  } else {
+    meld.className = 'meldung falsch';
+    meld.textContent = 'Links ist zu schwer (' + leftVal + ' > ' + target + ').';
+    erkl.textContent = 'Waage kippt nach links. Probieren Sie ein kleineres x.';
+  }
+
+  var tbody = document.querySelector('#ptab tbody');
+  tbody.innerHTML = logRows.map(function(row, i){
+    var isLast = i === logRows.length - 1;
+    var ok = row.links === row.rechts;
+    var cmp = ok ? '= Gleich!' : row.links < row.rechts ? '< zu klein' : '> zu gross';
+    return '<tr class="' + (ok ? 'ok ' : '') + (isLast ? 'neu' : '') + '"><td>' + row.x + '</td><td>' + row.links + '</td><td>' + row.rechts + '</td><td>' + cmp + '</td></tr>';
+  }).join('');
+}
+
+function eintrag(){
+  var target = cur.a * cur.xSoll + cur.b;
+  var leftVal = cur.a * xTry + cur.b;
+  if (!logRows.some(function(r){ return r.x === xTry; })){
+    logRows.push({ x: xTry, links: leftVal, rechts: target });
+    if (logRows.length > 5) logRows.shift();
+  }
+  render();
+}
+
+document.getElementById('b-minus').addEventListener('click', function(){
+  if (xTry > 1){ xTry--; eintrag(); }
+});
+document.getElementById('b-plus').addEventListener('click', function(){
+  if (xTry < 12){ xTry++; eintrag(); }
+});
+document.getElementById('b-test').addEventListener('click', eintrag);
+document.getElementById('b-neu').addEventListener('click', function(){
+  xTry = Math.max(1, cur.xSoll - 2);
+  logRows = [{ x: xTry, links: cur.a * xTry + cur.b, rechts: cur.a * cur.xSoll + cur.b }];
+  render();
+});
+document.getElementById('b-zuf').addEventListener('click', function(){
+  idx = (idx + 1) % BEISPIELE.length;
+  cur = BEISPIELE[idx];
+  xTry = cur.xSoll > 2 ? cur.xSoll - 2 : 1;
+  logRows = [{ x: xTry, links: cur.a * xTry + cur.b, rechts: cur.a * cur.xSoll + cur.b }];
+  render();
+});
+document.getElementById('ch-x').addEventListener('click', function(){
+  D.openBlatt({
+    titel: 'Zahl für x wählen',
+    start: xTry,
+    min: 1,
+    max: 12,
+    hinweis: 'Ganze Zahl von 1 bis 12',
+    onOk: function(v){
+      xTry = Math.max(1, Math.min(12, Math.round(v)));
+      eintrag();
+    }
+  });
+});
+
+logRows = [{ x: 2, links: 5, rechts: 9 }];
+render();
+window.D5_APP = { setX: function(v){ xTry = v; eintrag(); }, getState: function(){ return { cur: cur, xTry: xTry, deg: waage.deg }; } };
+})();
+</script>
+</body>
+</html>

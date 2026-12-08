@@ -48,11 +48,46 @@
 'use strict';
 var D = MB.d4;
 var STUFEN = [0.01, 0.1, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10]; /* 1 cm³, 10 cm³, 100..1000 cm³ */
-var S = { idx: 2, falle: false }; /* startet bei 1 Bodenschicht = 100 cm³ */
+var S = { idx: 2, falle: false, animMode: null, animVal: 1 }; /* startet bei 1 Bodenschicht = 100 cm³ */
+var anim = null;
+
+function stopAnim(){
+  if (anim){ cancelAnimationFrame(anim); anim = null; S.animMode = null; }
+}
+
+function zeichneWuerfel(){
+  var val = STUFEN[S.idx], opts = {};
+  if (S.animMode === 'bar') opts.barProg = S.animVal;
+  else if (S.animMode === 'slab') opts.slabProg = S.animVal;
+  else if (S.animMode === 'drop') opts.dropProg = S.animVal;
+  else if (S.animMode === 'fill') opts.fillH = S.animVal;
+  document.getElementById('stage').innerHTML = D.wuerfelSvg(val, S.falle, opts);
+}
+
+function starteAnim(mode, von, ziel, dauer, liveNum){
+  stopAnim();
+  if (MB.reduziert){ S.animMode = null; render(); return; }
+  S.animMode = mode; S.animVal = von;
+  var t0 = null;
+  function bild(t){
+    if (t0 === null) t0 = t;
+    var x = Math.min(1, (t - t0) / dauer), e = x < 0.5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+    S.animVal = von + (ziel - von) * e;
+    zeichneWuerfel();
+    if (liveNum){
+      var cm = Math.round(S.animVal * 100);
+      document.getElementById('v-cm').textContent = D.fmt(cm);
+      document.getElementById('v-lit').textContent = '(= ' + D.fmt(cm / 1000) + ' l)';
+    }
+    if (x < 1) anim = requestAnimationFrame(bild);
+    else { anim = null; S.animMode = null; render(); }
+  }
+  anim = requestAnimationFrame(bild);
+}
 
 function render(){
   var val = STUFEN[S.idx], cm3 = Math.round(val * 100);
-  document.getElementById('stage').innerHTML = D.wuerfelSvg(val, S.falle);
+  zeichneWuerfel();
   document.getElementById('v-cm').textContent = D.fmt(cm3);
   document.getElementById('v-lit').textContent = '(= ' + D.fmt(cm3 / 1000) + ' l)';
 
@@ -75,12 +110,28 @@ function render(){
   document.getElementById('b-reset').disabled = S.idx === 0 && !S.falle;
 }
 
-document.getElementById('b-next').addEventListener('click', function(){ S.falle = false; if (S.idx < STUFEN.length - 1) S.idx++; render(); });
-document.getElementById('b-all').addEventListener('click', function(){ S.falle = false; S.idx = STUFEN.length - 1; render(); });
-document.getElementById('b-reset').addEventListener('click', function(){ S.falle = false; S.idx = 0; render(); });
-document.getElementById('b-falle').addEventListener('click', function(){ S.falle = !S.falle; if (S.falle) S.idx = 2; render(); });
+document.getElementById('b-next').addEventListener('click', function(){
+  S.falle = false;
+  if (S.idx >= STUFEN.length - 1) return;
+  S.idx++;
+  var v = STUFEN[S.idx];
+  render();
+  if (v === 0.1) starteAnim('bar', 0, 1, 520, true);
+  else if (v === 1) starteAnim('slab', 0, 1, 580, true);
+  else if (v >= 2) starteAnim('drop', 0, 1, 360, false);
+});
+document.getElementById('b-all').addEventListener('click', function(){
+  S.falle = false;
+  var curV = Math.max(1, STUFEN[S.idx]);
+  S.idx = STUFEN.length - 1;
+  render();
+  if (curV < 10) starteAnim('fill', curV, 10, 950, true);
+});
+document.getElementById('b-reset').addEventListener('click', function(){ stopAnim(); S.falle = false; S.idx = 0; render(); });
+document.getElementById('b-falle').addEventListener('click', function(){ stopAnim(); S.falle = !S.falle; if (S.falle) S.idx = 2; render(); });
 
 render();
+starteAnim('slab', 0, 1, 650, true);
 })();
 </script>
 </body>
